@@ -4,3 +4,4 @@ out/
 # VC long-form working media (large)
 public/vc2/*.wav
 public/vc2/*.mp3
+public_bm/bm/*.mp4
