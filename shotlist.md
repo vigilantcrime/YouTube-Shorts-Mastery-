@@ -334,3 +334,13 @@ Every scene sits in ONE continuous world; the camera glides between them (bezier
 | 65 | 5:36.79 | Callback montage: £1,500 / calendar tick / sick day / Wales route | glide → (drift ↓), zoom 1 |
 | 66 | 5:43.16 | 'Irresponsible?' or 'Catching its breath?' + breathing rings | glide → (drift ↑), zoom 1 |
 | 67 | 5:47.28 | Struck 'Like the game' / 'Like the sickie' + giant +56%, fade to black | glide → (drift ↓), zoom 1 |
+
+---
+
+# Brink's-Mat long-form (Case Map, 16:9): renders and moves now used
+| # | Time | Setting | Lighting | Move |
+|---|---|---|---|---|
+| R1 | 0:38 | Trading-estate warehouse row, Unit 7 sign, box van, runway lights beyond a fence | Pre-dawn navy + sodium-orange lamp pools, wet tarmac | **Jib swing** (boom arc pivoting behind the lens, dropping to the frontage) |
+| R2 | 1:31 | Bullion vault: pallet stacks of crosshatched gold bars, cage mesh wall | Single cold torch beam sweeping, dust motes | **Pedestal lift** (pure vertical rise, lens level) |
+| R3 | 2:29 | Smelter bench: tipped crucible, glowing stream, ingot mould, copper-coin pile | Furnace orange + cold blue rim | **Pour-follow** (target locked to the falling stream's edge, slide over the coins) |
+Map-world moves: perspective map flights with zoom dips (estate → globe → Hong Kong arc, Old Bailey, Kent, Europe arcs, M25 ring, Curse Map, Bank of England, UK pull-back with gold specks). Graphic: vault-door wheel spin + door swing.
