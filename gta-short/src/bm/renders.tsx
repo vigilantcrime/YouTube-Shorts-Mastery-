@@ -246,7 +246,8 @@ export const R3: React.FC<{lt: number; dur: number}> = ({lt, dur}) => {
       {/* ingot mould filling */}
       <group position={[lip[0], 0.98, lip[2]]}>
         <mesh><boxGeometry args={[0.9, 0.16, 0.38]} /><primitive object={A.mould} attach="material" /></mesh>
-        <mesh position={[0, 0.02 + 0.05 * fill, 0]}><boxGeometry args={[0.78, 0.02 + 0.1 * fill, 0.27]} /><meshStandardMaterial color="#ffc050" emissive="#ff9020" emissiveIntensity={3.6 * (0.3 + 0.7 * fill)} metalness={0.6} roughness={0.25} /></mesh>
+        <mesh position={[0, 0.0805, 0]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[0.8, 0.29]} /><meshStandardMaterial color="#0b0b0c" roughness={0.9} /></mesh>
+        <mesh position={[0, 0.082, 0]} rotation={[-Math.PI / 2, 0, 0]} scale={[0.25 + 0.75 * fill, 1, 1]}><planeGeometry args={[0.78, 0.27]} /><meshStandardMaterial color="#ffc050" emissive="#ff9020" emissiveIntensity={3.6 * (0.3 + 0.7 * fill)} metalness={0.6} roughness={0.25} /></mesh>
         <Glow p={[0, 0.2, 0.05]} s={0.6 + fill * 0.9} c="#ffa030" o={0.7 * fill} />
       </group>
       {/* earlier bars cooling beside it */}
