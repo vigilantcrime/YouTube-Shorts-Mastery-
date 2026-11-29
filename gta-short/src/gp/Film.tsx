@@ -57,7 +57,7 @@ const project = (v: View, p: {x: number; y: number; z: number}) => {
 };
 
 /* ---------- schedule: when each monitor powers on ---------- */
-const ON = [c('informant') - 0.2, c('doorbell'), c('bus'), c('shop'), c('britain'), 0.4, c('dpia'), c('motorway'), c('anpr'), c('tpac'), c('fullfact'), c('software')];
+const ON = [c('informant') - 0.2, c('doorbell'), c('bus'), c('shop'), c('britain'), 0.4, c('dpia'), c('motorway'), c('anpr'), c('tpac'), c('famously') - 0.4, c('software')];
 const LABEL = ['CAM 01 · HIGH ST (COUNCIL)', 'CAM 02 · DOORBELL', 'CAM 03 · BUS FRONT', 'CAM 04 · SHOP', 'TACTICAL MAP', 'GAME LOGIC', 'INTEL', 'CAM 05 · M-WAY', 'ANPR · LIVE READS', 'TPAC', 'FIREARMS', 'LINK ANALYSIS'];
 
 /* ---------- monitor contents ---------- */
@@ -148,6 +148,11 @@ const Intel: React.FC<{t: number}> = ({t}) => {
     <div style={{fontFamily: FONT.mono, fontSize: 26, color: K.ink, marginTop: 8, opacity: k01(t, c('tpac'), c('tpac') + 0.4)}}>TACTICAL PURSUIT AND CONTAINMENT</div>
     <div style={{display: 'flex', gap: 14, marginTop: 30}}>{['STINGER', 'THE BOX', 'STATIC STOP'].map((s, i) => <div key={s} style={{padding: '12px 18px', border: `2px solid ${K.bat}`, borderRadius: 8, fontFamily: FONT.mono, fontSize: 22, color: K.ink, opacity: k01(t, c('threemoves') + i * 0.3, c('threemoves') + 0.3 + i * 0.3)}}>{String(i + 1).padStart(2, '0')} {s}</div>)}</div>
   </Card>;
+  if (t < c('contract') - 0.4) return <Card title="BIGGEST KNOWN POLICE DEAL IN ENGLAND SO FAR" src="THE REGISTER, 13 NOV 2026">
+    <div style={{fontFamily: FONT.display, fontSize: 130, color: K.ink, lineHeight: 1, opacity: k01(t, c('deal'), c('deal') + 0.4)}}>PALANTIR</div>
+    <div style={{fontFamily: FONT.mono, fontSize: 24, color: K.bat, marginTop: 14, opacity: k01(t, c('forces'), c('forces') + 0.4)}}>BEDFORDSHIRE · CAMBRIDGESHIRE · HERTFORDSHIRE</div>
+    <div style={{fontFamily: FONT.mono, fontSize: 18, color: K.mute, marginTop: 6, opacity: k01(t, c('forces'), c('forces') + 0.4)}}>LED BY CAMBRIDGESHIRE CONSTABULARY</div>
+  </Card>;
   if (t < c('nectar')) return <Card title="CONTRACT AWARD" src="THE REGISTER, 13 NOV 2026">
     <div style={{display: 'flex', alignItems: 'baseline', gap: 26}}><div style={{fontFamily: FONT.display, fontSize: 110, color: K.ink, lineHeight: 1}}>£{(10.1 * Easing.out(Easing.cubic)(k01(t, c('m101'), c('m101') + 1.2))).toFixed(1)}M</div><div style={{fontFamily: FONT.mono, fontSize: 24, color: K.bat}}>5 YEARS · TO OCT 2031</div></div>
     <div style={{fontFamily: FONT.mono, fontSize: 24, color: K.ink, marginTop: 12, opacity: k01(t, c('forces'), c('forces') + 0.4)}}>BEDFORDSHIRE · CAMBRIDGESHIRE · HERTFORDSHIRE</div>
@@ -219,7 +224,7 @@ const content = (i: number, t: number): React.ReactNode => {
     case 8: return <AnprLog t={t} />;
     case 9: return t < c('stinger') - 0.3 ? <TpacStandby t={t} /> : <Tactics t={t} t1={c('stinger')} t2={c('box')} t3={c('static')} />;
     case 10: return <Firearms t={t} />;
-    case 11: return <LinkChart t={t} t0={c('palantir') + 1} t1={c('sits')} />;
+    case 11: return <LinkChart t={t} t0={c('software') + 0.8} t1={c('sits')} />;
   }
   return null;
 };

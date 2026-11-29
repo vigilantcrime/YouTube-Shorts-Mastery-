@@ -81,7 +81,7 @@ def engine(d=6): n = int(d * SR); tt = np.arange(n) / SR; x = 2 * ((np.cumsum(55
 def riser(d, f0=120, f1=1400): n = int(d * SR); tt = np.arange(n) / SR; f = f0 * (f1 / f0) ** (tt / d); return (np.sin(2 * np.pi * np.cumsum(f) / SR) * 0.4 + bp(noise(d), 600, 7000) * 0.3) * (tt / d) ** 2
 
 S = lambda x, at, g=1.0, pan=0.0: place(sfx, x, at, g, pan)
-ON = [c('informant') - 0.2, c('doorbell'), c('bus'), c('shop'), c('britain'), 0.4, c('dpia'), c('motorway'), c('anpr'), c('tpac'), c('fullfact'), c('software')]
+ON = [c('informant') - 0.2, c('doorbell'), c('bus'), c('shop'), c('britain'), 0.4, c('dpia'), c('motorway'), c('anpr'), c('tpac'), c('famously') - 0.4, c('software')]
 for i, t0 in enumerate(ON): S(crt_on(), t0, 0.35, (i % 4 - 1.5) / 2)
 for k in R_KEYS: S(squelch(), c(k) - 0.4, 0.5)
 for k in V_KEYS: S(thud(50, 0.8), c(k) - 0.1, 0.6); S(squelch(), c(k) + 0.9, 0.3); S(flap(12), c(k) + 1.6, 0.55)
