@@ -6,7 +6,7 @@ SB=/tmp/claude-0/-home-user-YouTube-Shorts-Mastery-/6185ca79-affc-5c77-a075-fed7
 BR=/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell
 SCALE=${SCALE:-1.3333}; CRF=${CRF:-15}
 cd /home/user/YouTube-Shorts-Mastery-/gta-short
-R="./node_modules/.bin/remotion render --gl=swangle --browser-executable=$BR --timeout=300000 --concurrency=4 --log=error --muted --image-format=jpeg --jpeg-quality=95"
+R="./node_modules/.bin/remotion render --gl=angle --browser-executable=$BR --timeout=300000 --concurrency=4 --log=error --muted --image-format=jpeg --jpeg-quality=95"
 mkdir -p $SB/bm/seg
 if [ ! -f public_bm/bm/r3.mp4 ]; then
   rm -rf $SB/bm/bundle; ./node_modules/.bin/remotion bundle src/index.ts --out-dir=$SB/bm/bundle --public-dir=public_bm --log=error >/dev/null 2>&1
