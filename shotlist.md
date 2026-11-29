@@ -344,3 +344,11 @@ Every scene sits in ONE continuous world; the camera glides between them (bezier
 | R2 | 1:31 | Bullion vault: pallet stacks of crosshatched gold bars, cage mesh wall | Single cold torch beam sweeping, dust motes | **Pedestal lift** (pure vertical rise, lens level) |
 | R3 | 2:29 | Smelter bench: tipped crucible, glowing stream, ingot mould, copper-coin pile | Furnace orange + cold blue rim | **Pour-follow** (target locked to the falling stream's edge, slide over the coins) |
 Map-world moves: perspective map flights with zoom dips (estate → globe → Hong Kong arc, Old Bailey, Kent, Europe arcs, M25 ring, Curse Map, Bank of England, UK pull-back with gold specks). Graphic: vault-door wheel spin + door swing.
+
+---
+
+# GTA 6 Players Wouldn't Survive British Police (long-form, "THE CONTROL ROOM"): moves/settings now used
+One unbroken camera inside a police control room: a curved 4×3 monitor wall that powers on screen by screen as Britain's score grows, with a split-flap scoreboard above.
+Moves: **wall-arc swing** (camera swings back along the curved wall between screens) · **screen-to-screen glide** · **tilt up to the split-flap board** · **dive through the glass into the alley feed** (final shot).
+Settings: CCTV high street, doorbell cam, bus-front cam, shop interior cam (outfit change), motorway pole cam (chase), rear alley (final), top-down tactical town map with ANPR gates, TPAC top-down tactics board (stinger/box/static stop, Battenburg cars), synthwave "game logic" screen, ANPR live-read log, 1-in-20 officer grid, escalation ladder, Palantir link chart.
+Captions: dispatch-log strip (timestamped "CTRL ›" radio-log lines).

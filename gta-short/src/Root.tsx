@@ -35,12 +35,14 @@ import {VcThumb} from './vc/Thumb';
 import {AgentReel, AB_FRAMES} from './AgentReel';
 import {BmR} from './bm/Test';
 import {BmThumb} from './bm/Thumb';
+import {GpFilm, GP_DUR} from './gp/Film';
 import {BmFilm, BM_DUR, rFrames} from './bm/Film';
 
 export const FPS = 30;
 export const Root = () => (
   <>
     <Composition id="BmFilm" component={BmFilm} durationInFrames={Math.round(BM_DUR * 30)} fps={30} width={1920} height={1080} />
+    <Composition id="GpFilm" component={GpFilm} durationInFrames={Math.round(GP_DUR * 30)} fps={30} width={1920} height={1080} />
     <Composition id="BmThumb" component={BmThumb} durationInFrames={1} fps={30} width={1280} height={720} />
     <Composition id="BmR" component={BmR} durationInFrames={225} fps={30} width={1920} height={1080} defaultProps={{which: 'r1' as const}} calculateMetadata={({props}) => ({durationInFrames: rFrames(props.which)})} />
     <Composition id="AgentReel" component={AgentReel} durationInFrames={AB_FRAMES} fps={30} width={1080} height={1920} />
