@@ -37,12 +37,14 @@ import {BmR} from './bm/Test';
 import {BmThumb} from './bm/Thumb';
 import {GpFilm, GP_DUR} from './gp/Film';
 import {GpThumb} from './gp/Thumb';
+import {GpThumb2} from './gp/Thumb2';
 import {BmFilm, BM_DUR, rFrames} from './bm/Film';
 
 export const FPS = 30;
 export const Root = () => (
   <>
     <Composition id="BmFilm" component={BmFilm} durationInFrames={Math.round(BM_DUR * 30)} fps={30} width={1920} height={1080} />
+    <Composition id="GpThumb2" component={GpThumb2} durationInFrames={1} fps={30} width={1280} height={720} />
     <Composition id="GpThumb" component={GpThumb} durationInFrames={1} fps={30} width={1280} height={720} />
     <Composition id="GpFilm" component={GpFilm} durationInFrames={Math.round(GP_DUR * 30)} fps={30} width={1920} height={1080} />
     <Composition id="BmThumb" component={BmThumb} durationInFrames={1} fps={30} width={1280} height={720} />
