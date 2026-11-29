@@ -404,8 +404,8 @@ export const BmFilm: React.FC = () => {
       </Enter>
 
       {/* ============ S15 police, confession ============ */}
-      <Enter t={t} t0={c('howknow')} t1={c('confessed')} x={960} y={260} from="pop"><Big text="HOW DID THEY KNOW?" size={92} /></Enter>
-      <Enter t={t} t0={c('answer')} t1={c('confessed')} x={960} y={420} from="pop"><Chip text="→ THE ANSWER POINTED AT THE GUARDS" v="blue" size={26} /></Enter>
+      <Enter t={t} t0={c('howknow')} t1={c('holdup') - 0.35} x={960} y={260} from="pop"><Big text="HOW DID THEY KNOW?" size={92} /></Enter>
+      <Enter t={t} t0={c('answer')} t1={c('holdup') - 0.35} x={960} y={420} from="pop"><Chip text="→ THE ANSWER POINTED AT THE GUARDS" v="blue" size={26} /></Enter>
       <Enter t={t} t0={c('holdup') - 0.3} t1={c('dec84')} x={110} y={210} anchor="tl" from="left">
         <div style={{position: 'relative'}}><Dossier name="ANTHONY BLACK" role="THE INSIDE MAN" id="FILE 01" lines={['Didn\'t hold up', ...(t > c('names') ? ['Named names'] : [])]} w={640} />
           <div style={{position: 'absolute', right: -40, top: 205}}><Stamp t={t} t0={c('confessed')} text="CONFESSED" size={58} /></div>
