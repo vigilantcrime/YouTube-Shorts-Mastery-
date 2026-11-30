@@ -16,17 +16,17 @@ const W = 1920, H = 1080;
 const VC = {navy: '#0A1A3A', ink: '#050B1A', blue: '#2F7BFF', blueL: '#8FC1FF', red: '#FF2E4A', white: '#FFFFFF', mute: '#9DB4D8', tape: '#FFD400', paper: '#F3EFE6'};
 
 /* ---------- gameplay shots: [film start, clip, source in, move] ---------- */
-type Move = 'in' | 'out' | 'left' | 'right' | 'rise' | 'drift' | 'roll';
+type Move = 'in' | 'out' | 'left' | 'right' | 'rise' | 'drift' | 'roll' | 'still';
 const SHOT = (k: string | number, clip: 1 | 2 | 3, src: number, mv: Move): [number, number, number, Move] => [typeof k === 'number' ? k : c(k), clip, src, mv];
 const SHOTS: [number, number, number, Move][] = [
-  SHOT(0, 1, 114, 'in'), SHOT('gps', 2, 140, 'left'), SHOT('scores', 1, 20, 'out'), SHOT('unsettling', 3, 0, 'drift'), SHOT('copies', 3, 30, 'in'), SHOT('tonight', 2, 158, 'rise'),
+  SHOT(0, 1, 0, 'still'), SHOT('parent', 3, 0, 'drift'), SHOT('copies', 3, 30, 'in'), SHOT('tonight', 2, 158, 'rise'),
   SHOT('ch1', 2, 5, 'right'), SHOT('witness', 1, 45, 'in'), SHOT('alarm', 2, 60, 'out'), SHOT('description', 2, 75, 'drift'), SHOT('hat', 2, 85, 'left'), SHOT('outfit', 2, 95, 'roll'),
   SHOT('trunk', 2, 124, 'in'), SHOT('mask', 2, 100, 'out'), SHOT('neverface', 2, 108, 'rise'), SHOT('gpsc', 2, 140, 'right'), SHOT('outrun', 2, 135, 'drift'), SHOT('app', 2, 150, 'in'),
-  SHOT('profile', 2, 50, 'out'), SHOT('love', 1, 0, 'left'), SHOT('ankle', 1, 3, 'in'), SHOT('escape', 1, 55, 'drift'), SHOT('question', 2, 165, 'rise'),
+  SHOT('profile', 2, 50, 'out'), SHOT('love', 1, 12, 'left'), SHOT('ankle', 1, 15, 'in'), SHOT('escape', 1, 55, 'drift'), SHOT('question', 2, 165, 'rise'),
   SHOT('whoswatching', 3, 10, 'in'), SHOT('shiny', 3, 20, 'roll'), SHOT('noaccounts', 3, 36, 'out'), SHOT('stolen', 3, 44, 'drift'), SHOT('privacy', 2, 154, 'left'), SHOT('page', 2, 170, 'right'),
   SHOT('told2', 2, 115, 'in'), SHOT('stored', 2, 120, 'out'), SHOT('standard', 1, 60, 'drift'),
   SHOT('strange', 3, 2, 'in'), SHOT('compete', 3, 30, 'drift'), SHOT('think2', 1, 25, 'out'), SHOT(c('think2') + 1.8, 2, 62, 'left'), SHOT(c('think2') + 3.4, 2, 145, 'right'), SHOT('exactly', 3, 40, 'in'),
-  SHOT('p2', 2, 112, 'rise'), SHOT('analysis', 2, 30, 'drift'), SHOT('p3', 1, 0, 'in'), SHOT('notproof', 2, 20, 'out'), SHOT('build', 2, 40, 'left'),
+  SHOT('p2', 2, 112, 'rise'), SHOT('analysis', 2, 30, 'drift'), SHOT('p3', 1, 40, 'in'), SHOT('notproof', 2, 20, 'out'), SHOT('build', 2, 40, 'left'),
   SHOT('together', 2, 128, 'rise'), SHOT('t1', 1, 45, 'in'), SHOT('miners', 3, 12, 'drift'), SHOT('perfect', 1, 114, 'out'), SHOT('t2', 3, 30, 'in'), SHOT('t3', 2, 110, 'left'),
   SHOT('t4', 2, 150, 'drift'), SHOT('dark', 1, 50, 'out'), SHOT('fair', 2, 20, 'rise'), SHOT('ordinary', 1, 62, 'right'), SHOT('borderlands', 3, 48, 'in'), SHOT('limit', 2, 153, 'drift'),
   SHOT('irony', 1, 66, 'in'), SHOT('smart', 2, 165, 'out'), SHOT('comments', 1, 120, 'drift'),
@@ -36,12 +36,13 @@ const BANNED: [number, number][] = [[73.5, 114], [136.5, 170]];
 SHOTS.forEach((s, i) => { const end = (SHOTS[i + 1]?.[0] ?? GX_DUR) - s[0] + s[2]; if (s[1] === 1) for (const [a, b] of BANNED) if (s[2] < b && end > a) throw new Error(`shot ${i} uses banned clip-1 range ${a}-${b}`); if (s[1] === 3 && end > 59.4) throw new Error(`shot ${i} overruns clip 3`); });
 
 /* card-stage windows: gameplay blurs and dims behind explanation cards */
-const STAGE: [string, string][] = [['tonight', 'ch1'], ['profile', 'love'], ['stolen', 'privacy'], ['guidelines', 'told2'], ['p1', 'compete'], ['p2', 'analysis'], ['segments', 'analysis'], ['ranked', 't1'], ['limit', 'irony'], ['comments', 'end']];
+const STAGE: [string, string][] = [['profile', 'love'], ['stolen', 'privacy'], ['guidelines', 'told2'], ['p1', 'compete'], ['p2', 'analysis'], ['segments', 'analysis'], ['ranked', 't1'], ['limit', 'irony'], ['comments', 'end']];
 const stageAt = (t: number) => { let a = 0; for (const [s, e] of STAGE) a = Math.max(a, inOut(t, c(s) - 0.1, c(e) + 0.1, 0.35, 0.35)); return a; };
 
 const moveTf = (mv: Move, lt: number, d: number) => {
   const k = Math.min(1, lt / Math.max(1, d)); const e = Easing.inOut(Easing.sin)(k);
   switch (mv) {
+    case 'still': return 'none';
     case 'in': return `scale(${1.04 + 0.08 * e})`;
     case 'out': return `scale(${1.13 - 0.08 * e})`;
     case 'left': return `scale(1.1) translateX(${30 - 60 * e}px)`;
@@ -54,7 +55,7 @@ const moveTf = (mv: Move, lt: number, d: number) => {
 const Gameplay: React.FC<{t: number}> = ({t}) => {
   const st = stageAt(t);
   return (
-    <AbsoluteFill style={{filter: `saturate(${0.9 - 0.3 * st}) contrast(1.06) blur(${14 * st}px) brightness(${1 - 0.55 * st})`, transform: `scale(${1 + 0.05 * st})`}}>
+    <AbsoluteFill style={{filter: `saturate(${0.95 - 0.1 * st}) contrast(1.06) brightness(${1 - 0.28 * st})`}}>
       {SHOTS.map((s, i) => {
         const t0 = s[0], t1 = SHOTS[i + 1]?.[0] ?? GX_DUR; const f0 = Math.round(t0 * GX_FPS), dur = Math.max(1, Math.round(t1 * GX_FPS) - f0);
         if (t < t0 - 0.1 || t > t1 + 0.1) return null; const lt = t - t0; const whip = 1 - rp(lt, 0, 0.17, 0, 1, Easing.out(Easing.quad));
@@ -152,6 +153,49 @@ const Meter: React.FC<{t: number; t0: number; label: string; up: boolean; col: s
     <div style={{fontFamily: FONT.mono, fontSize: 18, color: VC.mute, marginTop: 8}}>CRIMINAL PROFILE</div>
   </div>); };
 
+/* ---------- intro: a police surveillance HUD locks onto Jason and Lucia, then the twist ---------- */
+const Bracket: React.FC<{x: number; y: number; w: number; h: number; col: string; k: number; label?: string; sub?: string; dx?: number}> = ({x, y, w, h, col, k, label, sub, dx = 0}) => {
+  const s = 1.7 - 0.7 * k; const L = 26;
+  return (
+    <div style={{position: 'absolute', left: x - (w * s) / 2, top: y - (h * s) / 2, width: w * s, height: h * s, opacity: Math.min(1, k * 2)}}>
+      <svg width={w * s} height={h * s} style={{position: 'absolute', overflow: 'visible'}}>{[[0, 0, 1, 1], [w * s, 0, -1, 1], [0, h * s, 1, -1], [w * s, h * s, -1, -1]].map(([px, py, dx, dy], i) =>
+        <path key={i} d={`M${px} ${py + dy * L} L${px} ${py} L${px + dx * L} ${py}`} stroke={col} strokeWidth={5} fill="none" />)}</svg>
+      {label && k > 0.6 && <div style={{position: 'absolute', left: '50%', bottom: '100%', transform: `translate(calc(-50% + ${dx}px),-10px)`, whiteSpace: 'nowrap', textAlign: 'center'}}>
+        <div style={{display: 'inline-block', padding: '6px 12px', background: col, fontFamily: FONT.mono, fontSize: 20, color: '#fff', letterSpacing: '0.1em'}}>{label}</div>
+        {sub && <div style={{fontFamily: FONT.mono, fontSize: 16, color: '#fff', marginTop: 4, textShadow: '0 2px 6px #000'}}>{sub}</div>}</div>}
+    </div>
+  );
+};
+const IntroHud: React.FC<{t: number}> = ({t}) => {
+  const end = c('parent'); if (t > end + 0.4) return null;
+  const a = 1 - rp(t, end - 0.2, end + 0.3); const glitch = t > c('unsettling') && t < c('parent') ? (Math.floor(t * 14) % 5 === 0 ? 1 : 0) : 0;
+  const hudCol = t > c('unsettling') ? VC.red : '#ffffff'; const scan = ((t * 0.45) % 1) * H;
+  const lock = (t0: number) => rp(t, t0, t0 + 0.45, 0, 1, Easing.out(Easing.cubic));
+  const rows: [string, string, string][] = [['face', 'FACE', 'MATCHED'], ['car0', 'VEHICLE', 'GPS TRACKER FITTED'], ['scores', 'CRIMINAL PROFILE', 'SCORING…']];
+  return (
+    <AbsoluteFill style={{opacity: a, transform: glitch ? 'translateX(8px)' : undefined}}>
+      <svg width={W} height={H} style={{position: 'absolute'}}>{[[60, 60, 1, 1], [W - 60, 60, -1, 1], [60, H - 60, 1, -1], [W - 60, H - 60, -1, -1]].map(([x, y, dx, dy], i) =>
+        <path key={i} d={`M${x} ${y + dy * 70} L${x} ${y} L${x + dx * 70} ${y}`} stroke={hudCol} strokeWidth={4} fill="none" opacity={0.9} />)}
+        <rect x={0} y={scan} width={W} height={3} fill={hudCol} opacity={0.25} /></svg>
+      <div style={{position: 'absolute', left: 0, right: 0, top: 70, textAlign: 'center', fontFamily: FONT.mono, fontSize: 22, letterSpacing: '0.3em', color: hudCol, textShadow: '0 2px 8px #000'}}>
+        <span style={{color: VC.red, opacity: Math.floor(t * 2) % 2 ? 1 : 0.3}}>●</span> LIVE · SUBJECT TRACKING · LEONIDA</div>
+      <Bracket x={790} y={450} w={140} h={165} col={VC.red} k={lock(c('face') - 0.3)} label="SUBJECT 01 · FACE MATCH" sub="LUCIA" dx={-120} />
+      <Bracket x={1050} y={450} w={140} h={165} col={VC.red} k={lock(c('face') + 0.4)} label="SUBJECT 02 · FACE MATCH" sub="JASON" dx={130} />
+      <Bracket x={920} y={760} w={520} h={560} col={VC.blue} k={lock(c('gps'))} />
+      <div style={{position: 'absolute', right: 80, top: 190, width: 430, padding: '20px 24px', background: 'rgba(5,11,26,0.72)', border: `2px solid ${hudCol}`, borderRadius: 10, opacity: rp(t, c('face') - 0.2, c('face') + 0.2)}}>
+        <div style={{fontFamily: FONT.mono, fontSize: 18, letterSpacing: '0.24em', color: VC.blueL, marginBottom: 12}}>SUBJECT FILE</div>
+        {rows.map(([k, l, v]) => <div key={k} style={{display: 'flex', justifyContent: 'space-between', gap: 10, padding: '9px 0', borderTop: '1px solid rgba(143,193,255,0.25)', opacity: rp(t, c(k) - 0.1, c(k) + 0.25)}}>
+          <span style={{fontFamily: FONT.hero, fontSize: 26, color: '#fff'}}>{l}</span><span style={{fontFamily: FONT.mono, fontSize: 18, color: k === 'scores' ? VC.tape : VC.red, alignSelf: 'center'}}>{v}</span></div>)}
+        <div style={{height: 10, background: '#1b2433', borderRadius: 5, marginTop: 10, opacity: rp(t, c('scores'), c('scores') + 0.3)}}><div style={{width: `${30 + 50 * rp(t, c('scores'), c('scores') + 2)}%`, height: '100%', background: VC.tape, borderRadius: 5}} /></div>
+      </div>
+      {t > c('unsettling') && <div style={{position: 'absolute', left: 0, right: 0, top: 220, display: 'flex', justifyContent: 'center', opacity: rp(t, c('unsettling'), c('unsettling') + 0.25)}}>
+        <div style={{padding: '12px 26px', background: VC.red, fontFamily: FONT.mono, fontSize: 26, letterSpacing: '0.18em', color: '#fff'}}>⚠ THE MOST UNSETTLING SURVEILLANCE…</div></div>}
+      {t > c('notinside') && <div style={{position: 'absolute', left: 0, right: 0, top: 430, display: 'flex', justifyContent: 'center', transform: `scale(${1.3 - 0.3 * rp(t, c('notinside'), c('notinside') + 0.3)})`}}>
+        <div style={{fontFamily: FONT.hero, fontSize: 132, lineHeight: 0.95, color: '#fff', textAlign: 'center', textShadow: `${glitch ? 10 : 4}px 0 0 rgba(255,46,74,0.85), -${glitch ? 10 : 4}px 0 0 rgba(47,123,255,0.85), 0 10px 40px rgba(0,0,0,0.85)`}}>MIGHT NOT BE<br />INSIDE THE GAME</div></div>}
+    </AbsoluteFill>
+  );
+};
+
 /* ---------- the film ---------- */
 export const GxFilm: React.FC = () => {
   const ok = useFonts(); const t = useCurrentFrame() / GX_FPS; if (!ok) return <AbsoluteFill style={{background: VC.ink}} />;
@@ -162,20 +206,16 @@ export const GxFilm: React.FC = () => {
       <Gameplay t={t} />
       <AbsoluteFill style={{background: 'radial-gradient(ellipse 85% 80% at 50% 50%, rgba(0,0,0,0) 60%, rgba(0,0,0,0.5) 100%)'}} />
 
-      {/* ===== HOOK ===== */}
-      <Spot t={t} t0={0.3} t1={T('gps') - 0.1} x={1835} y={45} rx={120} ry={60} label="WANTED" lx={1700} ly={120} />
-      <Pill t={t} t0={0.9} t1={T('gps')} x={560} y={300} text="REMEMBER YOUR FACE" icon="👁" v="blue" />
-      <Pill t={t} t0={2.1} t1={T('gps')} x={620} y={390} text="YOUR CAR" icon="🚗" v="dark" />
-      <Spot t={t} t0={T('gps')} t1={T('scores') - 0.1} x={115} y={960} rx={140} ry={95} label="GPS TRACKER" lx={300} ly={830} />
-      <Pill t={t} t0={T('scores')} t1={T('unsettling')} x={960} y={330} text="CRIMINAL PROFILE SCORE" icon="📊" v="red" size={40} />
-      <Enter t={t} t0={T('notinside')} t1={T('parent') - 0.1} x={960} y={420} from="pop"><Title text={'NOT INSIDE\nTHE GAME'} size={130} red /></Enter>
-      <Enter t={t} t0={T('parent')} t1={T('tonight') - 0.1} x={960} y={360} from="up"><Panel title="TAKE-TWO INTERACTIVE · ROCKSTAR'S PARENT COMPANY" w={1040} accent={VC.red}>
-        <div style={{fontFamily: FONT.hero, fontSize: 54, color: '#fff', lineHeight: 1.1}}>A PATENT FOR A SYSTEM THAT <span style={{color: VC.red}}>LEARNS HOW YOU PLAY</span>{t > T('copies') ? ' — AND COPIES YOU' : ''}</div></Panel></Enter>
-      {win('tonight', 'ch1') && <AbsoluteFill style={{alignItems: 'center', justifyContent: 'center'}}><div style={{display: 'flex', gap: 34}}>
+      {/* ===== HOOK: live surveillance HUD over the beach ===== */}
+      <IntroHud t={t} />
+      <Enter t={t} t0={T('parent')} t1={T('tonight') - 0.1} x={1390} y={330} from="right"><Panel title="TAKE-TWO · ROCKSTAR'S PARENT COMPANY" w={820} accent={VC.red}>
+        <div style={{fontFamily: FONT.hero, fontSize: 46, color: '#fff', lineHeight: 1.1}}>OWNS A PATENT FOR A SYSTEM THAT <span style={{color: VC.red}}>LEARNS HOW YOU PLAY</span></div>
+        {t > T('copies') && <div style={{fontFamily: FONT.hero, fontSize: 64, color: VC.tape, marginTop: 10, textShadow: '6px 0 0 rgba(47,123,255,0.6)'}}>…AND COPIES YOU</div>}</Panel></Enter>
+      {win('tonight', 'ch1') && <div style={{position: 'absolute', left: 0, right: 0, top: 640, display: 'flex', justifyContent: 'center', gap: 28}}>
         {[['tonight', '01', 'CONFIRMED', VC.blue], ['patented', '02', 'PATENTED', VC.tape], ['theories', '03', 'THEORIES', VC.red]].map(([k, n, l, col]) => { const k0 = T(k); const kk = rp(t, k0, k0 + 0.45, 0, 1, Easing.out(Easing.back(1.4)));
-          return <div key={l} style={{width: 420, height: 300, borderRadius: 18, background: 'rgba(5,11,26,0.92)', border: `3px solid ${col}`, transform: `translateY(${(1 - kk) * 60}px) rotateY(${(1 - kk) * 70}deg)`, opacity: kk, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', boxShadow: `0 0 50px ${col}44`}}>
-            <div style={{fontFamily: FONT.mono, fontSize: 26, letterSpacing: '0.3em', color: col}}>FILE {n}</div><div style={{fontFamily: FONT.hero, fontSize: 66, color: '#fff', marginTop: 10}}>{l}</div></div>; })}
-      </div></AbsoluteFill>}
+          return <div key={l} style={{width: 360, padding: '20px 0', borderRadius: 16, background: 'rgba(5,11,26,0.82)', border: `3px solid ${col}`, transform: `translateY(${(1 - kk) * 50}px)`, opacity: kk, textAlign: 'center', boxShadow: `0 0 40px ${col}44`}}>
+            <div style={{fontFamily: FONT.mono, fontSize: 22, letterSpacing: '0.3em', color: col}}>FILE {n}</div><div style={{fontFamily: FONT.hero, fontSize: 56, color: '#fff', marginTop: 6}}>{l}</div></div>; })}
+      </div>}
 
       {/* ===== FILE 01 ===== */}
       <Pill t={t} t0={T('witness')} t1={T('description')} x={1400} y={260} text="A WITNESS SEES IT" icon="👁" v="blue" />
