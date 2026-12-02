@@ -40,12 +40,12 @@ export const Stage: React.FC<{cam: Cam; fade?: number; ground?: boolean; mark?: 
 );
 
 export type Cap = [number, number, string];
-export const Caption: React.FC<{f: number; caps: Cap[]; good: RegExp; bad: RegExp; top?: number}> = ({f, caps, good, bad, top = 430}) => {
+export const Caption: React.FC<{f: number; caps: Cap[]; good: RegExp; bad: RegExp; top?: number; backdrop?: boolean}> = ({f, caps, good, bad, top = 430, backdrop}) => {
   const c = caps.find(([a, b]) => f >= a && f < b); if (!c) return null;
   const [a, b, text] = c; const shown = text.slice(0, Math.floor((f - a) * 1.8));
   return (
     <div style={{position: 'absolute', left: 40, right: 40, top, textAlign: 'center', fontFamily: 'Mono', fontSize: 40, lineHeight: 1.5, letterSpacing: '0.15em', color: '#fff', opacity: clamp01((b - f) / 8), textShadow: '0 0 18px rgba(255,255,255,0.35), 0 2px 0 #000'}}>
-      {shown.split('\n').map((line, i) => <div key={i}>{line.split(' ').map((w, j) => <span key={j} style={{color: good.test(w) ? LIME : bad.test(w) ? RED : '#fff'}}>{w} </span>)}</div>)}
+      {shown.split('\n').map((line, i) => <div key={i}><span style={backdrop ? {background: 'rgba(0,0,0,0.72)', padding: '4px 14px', borderRadius: 10, boxDecorationBreak: 'clone', WebkitBoxDecorationBreak: 'clone'} : undefined}>{line.split(' ').map((w, j) => <span key={j} style={{color: good.test(w) ? LIME : bad.test(w) ? RED : '#fff'}}>{w} </span>)}</span></div>)}
     </div>
   );
 };

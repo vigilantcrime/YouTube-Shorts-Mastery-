@@ -406,3 +406,7 @@ Props: battery HUD 100%→12%→100%, plug-in red cables with lime pulses travel
 ## GOAT OF UGC Reel 7: "The Copy" (one continuous shot, 26s)
 World: a stage floor with two spotlights (lime for him, pink-red for the copy), a foreground crowd silhouette. Moves: **metronome roll** (camera tilts ±1.2° on every beat) → **dead-still hold** when the rhythm breaks → **flood widen** as his light fills the floor.
 Props: 8-pose dance vocabulary with keyed timing, delayed copy that tangles and falls, red COPY stamp, foreground crowd that turns.
+
+## GOAT OF UGC Reel 8: "Fair Weather" (one continuous shot, 26.7s)
+World: rolling terrain with a small hill and a huge summit, lime sun, red storm clouds, red rain, lightning. Moves: **party hold** → **storm sway** (lightning jolts) → **uphill tracking climb** along the terrain → **sunrise lift** → **valley pull-back** (z 0.6) to show them sliding down.
+Props: terrain-following IK walk, lime sun ×2 (second one bigger), red rain streaks, lightning silhouette flash, crowd sliding back down the slope, caption backdrop band.
