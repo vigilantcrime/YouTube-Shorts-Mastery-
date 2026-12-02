@@ -14,3 +14,18 @@ He floated on all of it, and it always comes back on them. 🐐
 They threw stones. He caught every one and built with them. 🗼
 Now they have to look up. 🐐
 #mindset #haters #buildinpublic #entrepreneur #motivation #goatofugc
+
+**16 · The Wind**
+"You'll never fly." So they tried to blow him away. 🌬️
+The harder they blew, the higher he flew. Keep blowing. 🐐
+#mindset #haters #rise #creator #motivation #goatofugc
+
+**17 · The Arrows**
+They took aim at him. Every shot missed and stuck. 🏹
+He climbed every one, and now it flies his flag. 🐐
+#mindset #haters #resilience #entrepreneur #motivation #goatofugc
+
+**18 · The Rope**
+They wanted to drag him down, so they pulled harder. 🪢
+Every pull raised him. Let them pull. 🐐
+#mindset #haters #levelup #creator #motivation #goatofugc
