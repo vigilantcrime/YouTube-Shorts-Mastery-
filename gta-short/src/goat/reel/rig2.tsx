@@ -117,3 +117,9 @@ export const pointAt = (f: number): Pose => { const s = Math.sin(f * 0.6); retur
 export const walkFK = (p: number): Pose => { const s = Math.sin(p), c = Math.cos(p); return {t: 176, h: 178, lu: -22 * s, lf: -22 * s + 14, ru: 22 * s, rf: 22 * s + 14, lt: 26 * s, ls: 26 * s - 18 * Math.max(0, c), rt: -26 * s, rs: -26 * s - 18 * Math.max(0, -c)}; };
 export const flip = (p: Pose): Pose => ({t: -p.t, h: -p.h, lu: -p.lu, lf: -p.lf, ru: -p.ru, rf: -p.rf, lt: -p.lt, ls: -p.ls, rt: -p.rt, rs: -p.rs});
 export const PROUD_P: Pose = {t: 180, h: 186, lu: 24, lf: 16, ru: -24, rf: -16, lt: 9, ls: 4, rt: -9, rs: -4};
+
+/* re-solve one arm of an existing pose to reach a target (keeps the rest of the body) */
+export const armTo = (j: J, side: 'l' | 'r', target: P, hint = -1): J => {
+  const W = reach(j.S, target, LEN.ua + LEN.fa - 0.5); const E = bend(j.S, W, LEN.ua, LEN.fa, hint, 0.4);
+  return side === 'l' ? {...j, lE: E, lW: W} : {...j, rE: E, rW: W};
+};

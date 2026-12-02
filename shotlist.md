@@ -398,3 +398,7 @@ Props: lime idea-orb, red knife glint, back wound that heals to a lime scar, gre
 ## GOAT OF UGC Reel 5: "The Bucket" (one continuous shot, 26.7s)
 World: a giant steel bucket (cutaway) full of red-eyed figures, then a vast lime-lit plain outside. Moves: **height-follow tilt** (camera rises a third of his climb) → **drag-down jolts** → **rim-rise** → **ultra pull-out reveal** (z 1.2 → 0.4, the bucket becomes tiny).
 Props: steel bucket with handle, two-row crowd, wall-grip IK climb, ankle grabs, kick-off, rim balance, lime horizon with monoliths.
+
+## GOAT OF UGC Reel 6: "The Battery" (one continuous shot, 26s)
+World: void floor, a glowing hero with a battery HUD, red cables with lime energy pulses. Moves: **aura breathe-out** (z 1.7 → 1.2 as they surround him) → **sag-drift** (camera dips with his collapse) → **rip jolts** → **flare pull-back** with radial rays.
+Props: battery HUD 100%→12%→100%, plug-in red cables with lime pulses travelling, drainers who glow with his light then go grey, single-arm rip IK, inflowing recharge particles, lime floor grid.
