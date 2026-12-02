@@ -4,7 +4,7 @@
    rockets up through their floors, they collapse → blurred end card with two lines. Silent: the owner adds music. */
 import React from 'react';
 import {AbsoluteFill, useCurrentFrame} from 'remotion';
-import {useFonts} from '../../vc/kit';
+import {textW, useFonts} from '../../vc/kit';
 import {CJ, Chibi, Face, LIE_PHONE, Look, P, PHONE_STAND, Pose, SIT_DESK, SIT_EDGE, STAND, cfk, clamp01, ease, flipP, kk, lerp, mixPose, withArm} from './Chibi';
 
 export const NIGHT_DUR = 615;
@@ -32,7 +32,7 @@ const Txt: React.FC<{x: number; y: number; s: number; c: string; children: React
   <text x={x} y={y} fontFamily={font} fontSize={s} fill={c} textAnchor={anchor} opacity={o} letterSpacing={ls} stroke={OUT} strokeWidth={s * 0.09} paintOrder="stroke" strokeLinejoin="round">{children}</text>
 );
 const Pill: React.FC<{x: number; y: number; text: string; good: boolean; o: number; s?: number}> = ({x, y, text, good, o, s = 1}) => {
-  const w = text.length * 15 * s + 34; const c = good ? LIME : RED;
+  const w = textW(text, 'HeroBlack', 24, 0.5) + 44; const c = good ? LIME : RED;
   return <g opacity={o} transform={`translate(${x} ${y}) scale(${s})`} style={{filter: `drop-shadow(0 0 10px ${c})`}}><rect x={-w / 2} y={-22} width={w} height={44} rx={22} fill={good ? '#0F1606' : '#1E0709'} stroke={c} strokeWidth={3} /><text x={0} y={9} textAnchor="middle" fontFamily="HeroBlack" fontSize={24} fill={c} letterSpacing={0.5}>{text}</text></g>;
 };
 const pulse = (f: number, t0: number, dur = 46) => { const lf = f - t0; if (lf < 0 || lf > dur) return 0; return clamp01(lf / 6) * clamp01((dur - lf) / 10); };
@@ -107,7 +107,7 @@ const BankBlock: React.FC<{v: string; c: string; bag: number; cash: number; o?: 
     <Bag x={870} y={FLOOR - 28 * bag} s={bag} cash={cash} />
   </g>
 );
-const Zz: React.FC<{f: number; x: number; y: number}> = ({f, x, y}) => <g>{[0, 1, 2].map((i) => { const k = ((f * 0.02 + i / 3) % 1); return <text key={i} x={x + k * 26} y={y - k * 50} fontFamily="HeroBlack" fontSize={14 + k * 14} fill="#fff" opacity={Math.sin(k * Math.PI) * 0.85}>z</text>; })}</g>;
+const Zz: React.FC<{f: number; x: number; y: number; rise?: number}> = ({f, x, y, rise = 50}) => <g>{[0, 1, 2].map((i) => { const k = ((f * 0.02 + i / 3) % 1); return <text key={i} x={x + k * 26} y={y - k * rise} fontFamily="HeroBlack" fontSize={14 + k * 14} fill="#fff" opacity={Math.sin(k * Math.PI) * 0.85}>z</text>; })}</g>;
 
 /* ---------- people ---------- */
 const LOW: Look = {top: '#80828C', pants: '#4A4C55', shoes: '#2A2A30', hair: 'messy', hairColor: '#2E2E34'};
@@ -145,7 +145,7 @@ const LowRoom: React.FC<{f: number; s: Story}> = ({f, s}) => {
     </Shell>
   );
 };
-const Bubble: React.FC<{x: number; y: number; text: string; o: number}> = ({x, y, text, o}) => { const w = text.length * 22 + 40; return <g opacity={o} transform={`translate(${x} ${y}) scale(${0.7 + 0.3 * o})`}><rect x={-w / 2} y={-28} width={w} height={56} rx={16} fill="#fff" stroke={OUT} strokeWidth={4} /><path d="M10 26 l 16 22 l 6 -24 z" fill="#fff" stroke={OUT} strokeWidth={4} strokeLinejoin="round" /><rect x={8} y={20} width={26} height={10} fill="#fff" /><text x={0} y={11} textAnchor="middle" fontFamily="HeroBlack" fontSize={30} fill={OUT}>{text}</text></g>; };
+const Bubble: React.FC<{x: number; y: number; text: string; o: number}> = ({x, y, text, o}) => { const w = textW(text, 'HeroBlack', 30) + 44; return <g opacity={o} transform={`translate(${x} ${y}) scale(${0.7 + 0.3 * o})`}><rect x={-w / 2} y={-28} width={w} height={56} rx={16} fill="#fff" stroke={OUT} strokeWidth={4} /><path d="M10 26 l 16 22 l 6 -24 z" fill="#fff" stroke={OUT} strokeWidth={4} strokeLinejoin="round" /><rect x={8} y={20} width={26} height={10} fill="#fff" /><text x={0} y={11} textAnchor="middle" fontFamily="HeroBlack" fontSize={30} fill={OUT}>{text}</text></g>; };
 const MidRoom: React.FC<{f: number; s: Story}> = ({f, s}) => {
   const up = kk(f, T.DAWN + 8, T.DAWN + 18), fall = kk(f, T.FALL + 6, T.FALL + 20);
   const mi = s.mid.length; const v = s.mid[Math.min(mi - 1, Math.floor((Math.min(f, T.DAWN) / T.DAWN) * mi))];
@@ -186,13 +186,13 @@ const HeroRoom: React.FC<{f: number; s: Story}> = ({f, s}) => {
       <ellipse cx={330} cy={150} rx={130} ry={90} fill="#BFD4FF" opacity={0.12 + 0.03 * Math.sin(f * 0.3)} style={{filter: 'blur(14px)'}} />
       {win1 > 0 && <ellipse cx={330} cy={150} rx={170} ry={110} fill={LIME} opacity={0.35 * win1} style={{filter: 'blur(18px)'}} />}
       {(!s.prop || s.prop === 'laptop') && <g><rect x={370} y={62} width={196} height={76} rx={6} fill="#EDE6D2" stroke={OUT} strokeWidth={3} /><circle cx={386} cy={76} r={6} fill="#E0B000" /><text x={468} y={94} textAnchor="middle" fontFamily="Mono" fontSize={22} fill={OUT}>{s.board[0]}</text><text x={468} y={122} textAnchor="middle" fontFamily="Mono" fontSize={14} fill="#444">{s.board[1]}</text></g>}
-      {[[586, 66, LIME], [618, 66, '#9FD3FF'], [586, 96, '#FF9AB0']].map(([x, y, c], i) => <rect key={i} x={x as number} y={y as number} width={26} height={26} fill={c as string} stroke={OUT} strokeWidth={2} />)}
+      {s.prop !== 'ring' && [[586, 66, LIME], [618, 66, '#9FD3FF'], [586, 96, '#FF9AB0']].map(([x, y, c], i) => <rect key={i} x={x as number} y={y as number} width={26} height={26} fill={c as string} stroke={OUT} strokeWidth={2} />)}
       <g><rect x={120} y={200} width={64} height={12} rx={4} fill="#2B2B33" stroke={OUT} strokeWidth={3} /><rect x={118} y={128} width={12} height={84} rx={4} fill="#2B2B33" stroke={OUT} strokeWidth={3} /><rect x={150} y={212} width={8} height={36} fill="#2B2B33" /></g>
       <g><rect x={230} y={182} width={370} height={12} rx={3} fill="#3A2C24" stroke={OUT} strokeWidth={3} /><rect x={250} y={194} width={10} height={54} fill="#3A2C24" /><rect x={570} y={194} width={10} height={54} fill="#3A2C24" /></g>
       <g><rect x={270} y={176} width={70} height={8} rx={2} fill="#C9CCD4" stroke={OUT} strokeWidth={2} /><path d="M340 182 L 376 112" stroke="#C9CCD4" strokeWidth={9} strokeLinecap="round" /><path d="M340 182 L 376 112" stroke={win1 > 0.3 ? LIME : '#D8E4FF'} strokeWidth={4} strokeLinecap="round" style={{filter: `drop-shadow(0 0 10px ${win1 > 0.3 ? LIME : '#BFD4FF'})`}} /></g>
       {[430, 462, 494].map((x, i) => <g key={x}><rect x={x} y={160} width={22} height={22} rx={3} fill="#F2F1EC" stroke={OUT} strokeWidth={2.5} /><rect x={x} y={166} width={22} height={6} fill="#C46A3A" />{i === 2 && <path d={`M${x + 8} 156 q 4 -10 0 -18 M${x + 14} 156 q 4 -10 0 -18`} stroke="#fff" strokeOpacity={0.4} strokeWidth={2} fill="none" />}</g>)}
       {s.prop === 'mic' && <g><path d="M430 182 v-48" stroke="#2B2B33" strokeWidth={6} /><path d="M430 134 l -150 -36" stroke="#2B2B33" strokeWidth={5} /><rect x={262} y={86} width={22} height={36} rx={11} fill="#3A3A44" stroke={OUT} strokeWidth={3} /><path d="M196 96 q 30 -40 60 0" stroke="#111" strokeWidth={6} fill="none" /><rect x={680} y={72} width={70} height={100} rx={8} fill="#1C1C24" stroke={OUT} strokeWidth={3} /><circle cx={715} cy={102} r={18} fill="#2E2E38" stroke={LIME} strokeWidth={2} opacity={0.8 + 0.2 * Math.sin(f * 0.5)} /><circle cx={715} cy={148} r={12} fill="#2E2E38" stroke={LIME} strokeWidth={2} /></g>}
-      {s.prop === 'ring' && <g><path d="M470 182 v-80" stroke="#2B2B33" strokeWidth={5} /><circle cx={470} cy={90} r={44} fill="none" stroke="#FFF6D8" strokeWidth={10} style={{filter: 'drop-shadow(0 0 16px #FFF6D8)'}} /><rect x={459} y={74} width={22} height={36} rx={4} fill="#111" stroke={OUT} strokeWidth={2} /><circle cx={470} cy={84} r={4} fill="#FF3B4E" opacity={Math.sin(f * 0.3) > 0 ? 1 : 0.2} /><ellipse cx={330} cy={150} rx={170} ry={100} fill="#FFF6D8" opacity={0.08} style={{filter: 'blur(14px)'}} />{[[520, 150], [552, 160], [584, 150]].map(([x, y], i) => <rect key={i} x={x} y={y} width={26} height={30} rx={3} fill={['#F3D3E0', '#D8F0FF', '#FFE6B0'][i]} stroke={OUT} strokeWidth={2.5} />)}</g>}
+      {s.prop === 'ring' && <g><path d="M596 182 v-38" stroke="#2B2B33" strokeWidth={5} /><circle cx={596} cy={106} r={38} fill="none" stroke="#FFF6D8" strokeWidth={9} style={{filter: 'drop-shadow(0 0 16px #FFF6D8)'}} /><rect x={586} y={91} width={20} height={32} rx={4} fill="#111" stroke={OUT} strokeWidth={2} /><circle cx={596} cy={100} r={4} fill="#FF3B4E" opacity={Math.sin(f * 0.3) > 0 ? 1 : 0.2} /><ellipse cx={330} cy={150} rx={170} ry={100} fill="#FFF6D8" opacity={0.08} style={{filter: 'blur(14px)'}} />{[[648, 152], [680, 160], [712, 152]].map(([x, y], i) => <rect key={i} x={x} y={y} width={26} height={30} rx={3} fill={['#F3D3E0', '#D8F0FF', '#FFE6B0'][i]} stroke={OUT} strokeWidth={2.5} />)}<rect x={630} y={182} width={120} height={10} rx={3} fill="#3A2C24" stroke={OUT} strokeWidth={3} /><rect x={736} y={192} width={8} height={56} fill="#3A2C24" /></g>}
       {s.prop === 'charts' && <g><rect x={430} y={70} width={150} height={100} rx={6} fill="#0B0F14" stroke="#C9CCD4" strokeWidth={4} />{Array.from({length: 9}).map((_, i) => { const up = i % 3 !== 1; const h = 10 + ((i * 37) % 30); const y = 150 - i * 7 - h; return <g key={i}><line x1={446 + i * 15} y1={y - 6} x2={446 + i * 15} y2={y + h + 6} stroke={up ? LIME : RED} strokeWidth={2} /><rect x={442 + i * 15} y={y} width={8} height={h} fill={up ? LIME : RED} /></g>; })}<rect x={500} y={170} width={10} height={12} fill="#C9CCD4" /></g>}
       <Chibi j={heroNight(f, s.prop ?? 'laptop')} look={HERO} face={win1 > 0.2 ? 'smile' : f > 140 && f < 186 ? 'tired' : 'focus'} facing={1} lit={win1 > 0.2 ? 'rgba(212,255,30,0.6)' : 'rgba(191,212,255,0.35)'} />
       <Pill x={470} y={40} text={s.win1} good o={win1} s={1.05} />
@@ -209,10 +209,10 @@ const HeroRoom: React.FC<{f: number; s: Story}> = ({f, s}) => {
   const success = (
     <Shell th={{wall: '#16220A', plank: '#101A06', trim: LIME, label: s.rooms[2]}} f={f} glow={1} cover={covered(f, 2)}>
       {Array.from({length: 16}).map((_, i) => { const x = (i * 71) % 1040 + 20, y = 30 + ((i * 47 + f * (0.6 + (i % 3) * 0.3)) % 210); return <text key={i} x={x} y={RH - y} fontFamily="HeroBlack" fontSize={i % 2 ? 18 : 12} fill={i % 3 ? LIME : '#FFE27A'} opacity={0.5 + 0.4 * Math.sin(f * 0.2 + i)}>{i % 2 ? '+' : '•'}</text>; })}
-      <Txt x={150} y={104} s={50} c={LIME}>{s.sign}</Txt>
+      <Txt x={28} y={104} s={Math.min(50, Math.floor(50 * 290 / textW(s.sign, 'HeroBlack', 50)))} c={LIME} anchor="start">{s.sign}</Txt>
       <Bed blanket={LIME} cover={sit < 0.5} gold />
       <Stand glow={LIME} />
-      {sit < 0.5 ? <g><HeadOnPillow look={HERO} face="sleep" f={f} /><Zz f={f} x={92} y={128} /></g> : <g><Chibi j={heroDayJ} look={HERO} face="smug" facing={1} /><Phone p={[heroDayJ.rW[0] + 4, heroDayJ.rW[1] - 10]} glow={LIME} /></g>}
+      {sit < 0.5 ? <g><HeadOnPillow look={HERO} face="sleep" f={f} /><Zz f={f} x={160} y={168} rise={34} /></g> : <g><Chibi j={heroDayJ} look={HERO} face="smug" facing={1} /><Phone p={[heroDayJ.rW[0] + 4, heroDayJ.rW[1] - 10]} glow={LIME} /></g>}
       {s.win.map((txt, i) => <Pill key={i} x={490} y={92 + (i % 2) * 34} text={txt} good o={pulse(f, T.FLIP + 14 + i * 30, 40)} s={0.95} />)}
       <g>
         <text x={736} y={176} textAnchor="end" fontFamily="Mono" fontSize={15} fill="#fff" opacity={f >= T.TW0 - 2 ? 0 : 0.85} letterSpacing={1}>BANK ACCOUNT</text>
