@@ -1,284 +1,299 @@
-/* GOAT OF UGC — Reel 2 "Leeches wait for you to fall" (1080×1920, 30 fps, 28.5 s).
-   Same glowing stick-figure world as Reel 1. Eight scenes, eight settings, eight lights, eight camera moves,
-   none used in any earlier video and none repeated here:
-   S1 shatter drop · S2 odometer roll · S3 autofocus hunt · S4 elastic squash-stretch · S5 vignette choke ·
-   S6 seasick sway (settles) · S7 accordion fold-out · S8 aperture-shutter close */
+/* GOAT OF UGC — Reel 2 v2 "Leeches wait for you to fall" (1080×1920, 30 fps, 31 s).
+   ONE continuous shot in one world: a 700K tower collapses under him → he lands, gets up, builds a floating
+   staircase from 0 to 100K block by block while the friends laugh and walk off → the 100K block cracks, he hangs
+   by his fingertips and the friends come back as leeches hanging off his legs → he kicks them into the void,
+   climbs back, a door of light opens: £70,000 → he turns and puts a finger to his lips.
+   Feet/hands are planted with IK, falls are ballistic, figures get sub-frame motion blur, the camera never cuts. */
 import React from 'react';
 import {AbsoluteFill, useCurrentFrame} from 'remotion';
 import {useFonts} from '../../vc/kit';
 import {Mark} from '../kit';
-import {Floor, Laptop, Svg, lin} from './Reel1';
-import {FIG_LIME, FIG_RED, Fig, LOOK_UP, PROUD, SHUSH, STAND, k01, mix, point, reachIn, typeChair, walk} from './stick';
+import {BlurFig, CROUCH, FLAIL, Figure, HANG, J, KNEEL, LEG, LIE, LOOK_DOWN, Look, P, PULLUP, SHUSH, STAND, clamp01, ease, fk, fkFeet, fkHang, fkLow, flip, hangSwing, ik, kk, laugh, lerp, lp, mixJ, mixPose, moveJ, pointAt, rotJ, sm, walkFK} from './rig2';
 
-export const R2_DUR = 855;
-const W = 1080, H = 1920, LIME = FIG_LIME, RED = FIG_RED;
-const SC = {s1: [0, 105], s2: [105, 210], s3: [210, 330], s4: [330, 435], s5: [435, 540], s6: [540, 645], s7: [645, 750], s8: [750, 855]} as const;
-const CAPS: [number, number, string][] = [
-  [6, 105, 'HE LOST A 700K PAGE.'],
-  [112, 210, 'SO HE STARTED AGAIN.\nFROM ZERO.'],
-  [216, 330, 'HIS FRIENDS CALLED HIM BROKE.\nTHEN THEY LEFT.'],
-  [336, 435, 'HE NEVER GAVE UP.\n100,000 SUBSCRIBERS.'],
-  [440, 540, 'THEN HE GOT DEMONETISED.\nAND THEY CAME BACK.'],
-  [545, 645, 'LEECHES WAIT FOR YOU TO FALL.\nHE DIDN\'T CARE.'],
-  [650, 750, 'ONE DEAL.\n£70,000.'],
-  [756, 855, 'AND HE KEPT HIS MOUTH SHUT.'],
-];
-const GOOD = /^(700K|AGAIN\.|ZERO\.|100,000|SUBSCRIBERS\.|£70,000\.|SHUT\.|DEAL\.)$/;
-const BAD = /^(LOST|BROKE\.|LEFT\.|DEMONETISED\.|BACK\.|LEECHES|FALL\.)$/;
+export const R2_DUR = 930;
+const W = 1080, H = 1920, LIME = '#D4FF1E', RED = '#FF2D3A';
+const FPS = 30, G = 1050; // px/s²
 
-/* ---------- S1: the lost page — a floating profile card over a lone figure. Move: SHATTER DROP ---------- */
-const PageCard: React.FC<{f: number}> = ({f}) => {
-  const crack = k01(f, 34, 52), dead = k01(f, 48, 60);
+/* ---------------- world layout ---------------- */
+const BW = 210, BT = 62, BX = [700, 850, 1000, 860, 720, 580, 440, 300], LABEL = ['0', '1K', '5K', '10K', '25K', '50K', '75K', '100K'];
+const TOP = (i: number) => -80 - i * 115;
+const BWi = (i: number) => (i === 7 ? 360 : BW);
+const ARRIVE = [214, 285, 322, 392, 419, 446, 473, 500]; // frame the lead foot lands on block i
+const TOWER_H = 125, TOWER_N = 9, TOWER_TOP = -TOWER_H * TOWER_N;
+const EDGE: P = [190, TOP(7)]; // broken edge he hangs from
+const DOOR_X = 400;
+
+/* ---------------- hero: footstep plan (IK phases) ---------------- */
+type Step = {foot: 'L' | 'R'; a: number; b: number; to: P};
+const STEPS: Step[] = (() => {
+  const s: Step[] = [];
+  s.push({foot: 'R', a: 200, b: 212, to: [612, 0]});
+  s.push({foot: 'L', a: 210, b: 224, to: [668, TOP(0)]});
+  s.push({foot: 'R', a: 222, b: 236, to: [708, TOP(0)]});
+  let lead: 'L' | 'R' = 'L';
+  for (let i = 1; i < 8; i++) {
+    const d = Math.sign(BX[i] - BX[i - 1]); const t = ARRIVE[i];
+    s.push({foot: lead, a: t - 13, b: t, to: [BX[i] - d * (i === 7 ? 0 : 34), TOP(i)]});
+    s.push({foot: lead === 'L' ? 'R' : 'L', a: t - 2, b: t + 11, to: [BX[i] + d * (i === 7 ? -40 : 6), TOP(i)]});
+    lead = lead === 'L' ? 'R' : 'L';
+  }
+  s.push({foot: 'L', a: 716, b: 728, to: [262, TOP(7)]}); s.push({foot: 'R', a: 726, b: 738, to: [304, TOP(7)]});
+  s.push({foot: 'L', a: 790, b: 802, to: [344, TOP(7)]}); s.push({foot: 'R', a: 800, b: 812, to: [372, TOP(7)]});
+  return s;
+})();
+const footAt = (foot: 'L' | 'R', f: number, start: P, from: number): P => {
+  let pos = start;
+  for (const st of STEPS) {
+    if (st.foot !== foot || st.b <= from) continue;
+    if (f >= st.b) { pos = st.to; continue; }
+    if (f > st.a) { const k = ease((f - st.a) / (st.b - st.a)); const lift = 34 + Math.max(0, pos[1] - st.to[1]) * 0.6; const p = lp(pos, st.to, k); return [p[0], p[1] - Math.sin(k * Math.PI) * lift]; }
+    break;
+  }
+  return pos;
+};
+const heroIK = (f: number, startL: P, startR: P, from: number): J => {
+  const lF = footAt('L', f, startL, from), rF = footAt('R', f, startR, from);
+  const mid = lp(lF, rF, 0.5);
+  const nxt = STEPS.find((st) => st.b > f && st.b > from); const face = nxt ? (Math.abs(nxt.to[0] - mid[0]) < 4 ? 1 : Math.sign(nxt.to[0] - mid[0])) : 1;
+  let hy = mid[1] - LEG * 0.9; for (const ft of [lF, rF]) { const dx = ft[0] - mid[0]; hy = Math.max(hy, ft[1] - Math.sqrt(Math.max(1, (LEG * 0.985) ** 2 - dx * dx))); }
+  const moving = STEPS.some((st) => st.b > from && f > st.a && f < st.b);
+  const hip: P = [mid[0] + face * 6, hy + (moving ? -4 : Math.sin(f * 0.12) * 1.5)];
+  const sw = clamp01(Math.abs(lF[0] - rF[0]) / 90) * (lF[0] - rF[0] > 0 ? 1 : -1);
+  const S: P = [hip[0], hip[1] - 78];
+  return ik({hip, t: 180 - face * (moving ? 9 : 3), h: 180 - face * (moving ? 6 : 2), lF, rF, face,
+    lW: [S[0] - sw * 30 + face * 8, S[1] + 88], rW: [S[0] + sw * 30 + face * 8, S[1] + 88]});
+};
+const FALL_T0 = 46, FALL_T1 = 92;
+const HIP0: P = [540, TOWER_TOP - LEG - 4];
+const fallHip = (f: number): P => { const t = (f - FALL_T0) / FPS; const T1 = (FALL_T1 - FALL_T0) / FPS; const yEnd = -34; const g = 2 * (yEnd - HIP0[1]) / (T1 * T1); return [lerp(540, 512, clamp01(t / T1)), HIP0[1] + 0.5 * g * t * t]; };
+
+/* hanging chain (hero + leeches) */
+const hangHero = (f: number): J => {
+  const kick = f > 646 && f < 670 ? Math.sin(((f - 646) / 24) * Math.PI) : 0;
+  const p = hangSwing(f, 0); const pk = {...p, rt: p.rt - 75 * kick, rs: p.rs - 40 * kick, lt: p.lt + 10 * kick};
+  return fkHang(pk, [EDGE[0] - 4, EDGE[1]]);
+};
+const ikA = (ff: number) => heroIK(ff, [553, 0], [569, 0], 0);
+const ikB = (ff: number) => heroIK(ff, [EDGE[0] + 20, TOP(7)], [EDGE[0] + 44, TOP(7)], 700);
+const hero = (f: number): J => {
+  if (f < FALL_T0) { const look = kk(f, 26, 40); return fkFeet(mixPose({...STAND, h: 180 + Math.sin(f * 0.1) * 2}, LOOK_DOWN, look), 540, TOWER_TOP); }
+  if (f < FALL_T1) {
+    const hip = fallHip(f); const rot = -(f - FALL_T0) * 2.4; const air = moveJ(rotJ(fk(FLAIL(f), [0, 0]), [0, 0], rot), hip[0], hip[1]);
+    if (f > FALL_T1 - 5) return mixJ(air, fkLow(LIE, 512, 0), kk(f, FALL_T1 - 5, FALL_T1));
+    return air;
+  }
+  if (f < 124) { const b = f < 100 ? Math.sin(((f - FALL_T1) / 8) * Math.PI) * 10 : 0; return moveJ(fkLow({...LIE, h: LIE.h + Math.sin(f * 0.1) * 2}, 512, 0), 0, -b); }
+  if (f < 154) return mixJ(fkLow(LIE, 512, 0), fkFeet(KNEEL, 545, 0), kk(f, 124, 154));
+  if (f < 186) return mixJ(fkFeet(KNEEL, 545, 0), fkFeet(STAND, 561, 0), kk(f, 154, 186));
+  if (f < 206) return mixJ(fkFeet({...STAND, h: 172}, 561, 0), ikA(f), kk(f, 194, 206));
+  if (f < 528) return ikA(f);
+  const top = ikA(527);
+  if (f < 542) { const k = kk(f, 528, 542); return rotJ(moveJ(top, -k * 40, 0), top.lF, -k * 20); }
+  if (f < 556) { const k = kk(f, 542, 556, sm); const air = moveJ(fk(FLAIL(f), [0, 0]), lerp(top.H[0] - 60, EDGE[0], k), lerp(top.H[1], EDGE[1] + 200, k)); return mixJ(air, hangHero(f), k); }
+  if (f < 670) return hangHero(f);
+  const edgeTop: P = [EDGE[0] + 30, TOP(7)];
+  const pu2 = moveJ(fkHang(PULLUP, [EDGE[0] + 6, EDGE[1] + 6]), 0, -95);
+  if (f < 690) return mixJ(hangHero(669), pu2, kk(f, 670, 690));
+  if (f < 704) return mixJ(pu2, fkFeet(CROUCH, edgeTop[0] + 6, edgeTop[1]), kk(f, 690, 704));
+  if (f < 716) return mixJ(fkFeet(CROUCH, edgeTop[0] + 6, edgeTop[1]), ikB(716), kk(f, 704, 716));
+  if (f < 834) return ikB(f);
+  const end = ikB(833); const fs = fkFeet(flip(STAND), end.H[0], TOP(7));
+  if (f < 846) return mixJ(end, fs, kk(f, 834, 846));
+  return mixJ(fs, fkFeet(flip(SHUSH), end.H[0], TOP(7)), kk(f, 850, 866));
+};
+const heroFinger = (f: number) => kk(f, 856, 868);
+
+/* leeches: the friends come back, hanging off each other below him */
+const LEECH_IN = [574, 592, 610];
+const leech = (i: number, f: number): {j: J; vis: number} | null => {
+  const t0 = LEECH_IN[i]; if (f < t0 - 16) return null;
+  const anchor = (ff: number): P => {
+    if (i === 0) return hangHero(ff).lF; if (i === 1) return hangHero(ff).rF;
+    const pj = leech(0, ff)?.j; return pj ? lp(pj.lF, pj.rF, 0.5) : [EDGE[0], EDGE[1] + 600];
+  };
+  const DROP = 656 + i * 3;
+  const swing = (ff: number) => 13 * Math.sin(ff * 0.17 + i * 2.1) + (i === 0 ? -8 : i === 1 ? 8 : 0);
+  const hangAt = (ff: number, a: P) => { const j0 = fkHang(hangSwing(ff, i * 1.7 + 1), [a[0], a[1] + 6]); return rotJ(j0, a, swing(ff)); };
+  if (f < t0) {
+    const k = (f - (t0 - 16)) / 16; const target = anchor(t0); const from: P = [target[0] + (i === 1 ? 190 : -190), -40];
+    const pos = lp(from, target, ease(k)); const j = fkHang({...HANG, lt: 30, ls: -30, rt: -20, rs: 30}, [pos[0], pos[1] - Math.sin(k * Math.PI) * 120]);
+    return {j, vis: clamp01(k * 2)};
+  }
+  if (f < DROP) return {j: hangAt(f, anchor(f)), vis: 1};
+  const a0 = anchor(DROP); const t = (f - DROP) / FPS; const spin = (i % 2 ? 1 : -1) * (f - DROP) * (6 + i * 1.5);
+  const j0 = hangAt(DROP, a0); const j1 = mixJ(j0, moveJ(fk(FLAIL(f + i * 9), [0, 0]), j0.H[0], j0.H[1]), clamp01((f - DROP) / 6));
+  const c = j1.H; const j = moveJ(rotJ(j1, c, spin), (i - 1) * 70 * t, 0.5 * G * t * t + 30 * t);
+  const low = Math.max(j.H[1], j.Hd[1], j.lF[1], j.rF[1]); if (low > -10) { const lift = low + 10; return {j: moveJ(j, 0, -lift), vis: clamp01(1 - (f - DROP - 20) / 10)}; }
+  return {j, vis: 1};
+};
+
+/* friends on the ground: they become the leeches later */
+const FRIENDS: [number, number, number][] = [[300, 0.8, 1], [410, 0.86, 1], [930, 0.86, -1], [1040, 0.8, -1]];
+const friend = (i: number, f: number): {j: J; o: number; s: number} | null => {
+  const [x0, s, side] = FRIENDS[i]; if (f < 130 || f > 400) return null;
+  const leave = kk(f, 300 + i * 6, 392 + i * 4, (x) => x);
+  const dirAway = x0 < 700 ? -1 : 1; const x = x0 + dirAway * leave * 620;
+  let pose = f < 300 + i * 6 ? (Math.floor(f / 40 + i) % 2 ? laugh(f + i * 11) : pointAt(f + i * 7)) : walkFK(f * 0.32 + i);
+  const faceRight = f < 300 + i * 6 ? side > 0 : dirAway > 0; if (!faceRight) pose = flip(pose);
+  const j0 = fkFeet(pose, 0, 0); const j = {} as J;
+  (Object.keys(j0) as (keyof J)[]).forEach((key) => { j[key] = [x + j0[key][0] * s, -(1 - s) * 60 + j0[key][1] * s]; });
+  return {j, o: clamp01((f - 130) / 20) * (1 - clamp01((leave - 0.6) / 0.4)), s};
+};
+const TAUNTS: [number, string, number][] = [[214, 'BROKE', 1], [236, 'FLOP', 2], [258, 'GET A JOB', 0], [280, 'NOBODY WATCHES', 3]];
+
+/* ---------------- camera (never cuts) ---------------- */
+type Cam = {x: number; y: number; z: number; r: number};
+const KF: [number, Cam][] = [[0, {x: 540, y: -760, z: 0.84, r: 0}], [44, {x: 540, y: -900, z: 1.0, r: 0}], [96, {x: 528, y: -150, z: 1.6, r: 0}], [130, {x: 556, y: -150, z: 1.66, r: 0}], [200, {x: 620, y: -175, z: 1.5, r: 0}], [262, {x: 690, y: -250, z: 1.3, r: 0}], [330, {x: 770, y: -380, z: 1.25, r: 0}]];
+const kfAt = (f: number): Cam => {
+  if (f <= KF[0][0]) return KF[0][1];
+  for (let i = 0; i < KF.length - 1; i++) { const [a, A] = KF[i], [b, B] = KF[i + 1]; if (f <= b) { const k = ease((f - a) / (b - a)); return {x: lerp(A.x, B.x, k), y: lerp(A.y, B.y, k), z: lerp(A.z, B.z, k), r: lerp(A.r, B.r, k)}; } }
+  return KF[KF.length - 1][1];
+};
+const mixC = (a: Cam, b: Cam, k: number): Cam => ({x: lerp(a.x, b.x, k), y: lerp(a.y, b.y, k), z: lerp(a.z, b.z, k), r: lerp(a.r, b.r, k)});
+const camAt = (f: number): Cam => {
+  const h = hero(f); let c = kfAt(f);
+  if (f > FALL_T0 - 4 && f < 100) { const w = sm((f - (FALL_T0 - 4)) / 10) * (1 - sm((f - 92) / 8)); c = mixC(c, {x: lerp(540, h.H[0], 0.6), y: h.H[1] - 150, z: lerp(1.0, 1.5, clamp01((f - FALL_T0) / 46)), r: -6 * Math.sin(clamp01((f - FALL_T0) / 46) * Math.PI)}, w); }
+  if (f >= 340) { const hf = hero(Math.min(f, 527)); c = mixC(c, {x: lerp(560, hf.H[0], 0.62), y: hf.H[1] - 10, z: 1.28, r: 0}, sm((f - 340) / 40)); }
+  if (f >= 520) c = mixC(c, {x: EDGE[0] + 90, y: EDGE[1] + 300, z: 1.08, r: 0}, sm((f - 520) / 40));
+  if (f >= 690) c = mixC(c, {x: lerp(330, 300, clamp01((f - 760) / 170)), y: lerp(-1030, -1070, clamp01((f - 760) / 170)), z: 1.32, r: 0}, sm((f - 690) / 50));
+  if (f >= 92 && f < 110) { const a = (1 - (f - 92) / 18) * 16; c = {...c, x: c.x + Math.sin(f * 2.1) * a, y: c.y + Math.cos(f * 2.7) * a}; }
+  if (f >= 656 && f < 668) { const a = (1 - (f - 656) / 12) * 8; c = {...c, x: c.x + Math.sin(f * 2.3) * a}; }
+  return c;
+};
+
+/* ---------------- set pieces ---------------- */
+const Block: React.FC<{i: number; f: number}> = ({i, f}) => {
+  const t = ARRIVE[i] - 14; const k = clamp01((f - t) / 12); if (k <= 0) return null;
+  const w = BWi(i), x = BX[i] - w / 2, y = TOP(i); const isTop = i === 7;
+  const red = isTop && f >= 528 && f < 700 ? 1 : 0; const crack = isTop ? clamp01((f - 530) / 10) * (f < 700 ? 1 : 0) : 0;
+  const cut = isTop && f >= 540 && f < 700 ? 70 : 0;
+  const col = red ? RED : LIME; const glow = i === 7 && f < 528 ? 18 : 8;
   return (
-    <g transform="translate(240 690)">
-      <rect x={0} y={0} width={600} height={330} rx={30} fill="#111113" stroke={dead > 0.5 ? RED : '#fff'} strokeOpacity={0.35 + 0.4 * dead} strokeWidth={3} />
-      <circle cx={95} cy={95} r={58} fill="none" stroke="#fff" strokeWidth={6} opacity={1 - 0.6 * dead} />
-      <text x={95} y={112} textAnchor="middle" fontFamily="Anton" fontSize={46} fill="#fff" opacity={1 - 0.6 * dead}>UK</text>
-      <text x={185} y={82} fontFamily="Anton" fontSize={84} fill={dead > 0.5 ? '#666' : LIME} style={{filter: dead > 0.5 ? undefined : `drop-shadow(0 0 14px ${LIME})`}}>700K</text>
-      <text x={188} y={126} fontFamily="Mono" fontSize={24} letterSpacing="0.16em" fill="#fff" opacity={0.7}>FOLLOWERS</text>
-      {Array.from({length: 6}).map((_, i) => <rect key={i} x={30 + i * 92} y={180} width={84} height={84} rx={8} fill="#2A2A2C" opacity={1 - 0.7 * dead} />)}
-      <g opacity={crack}><path d="M300 0 L 280 90 L 330 150 L 270 240 L 300 330 M280 90 L 180 120 M330 150 L 450 130 L 520 200 M270 240 L 150 280" stroke={RED} strokeWidth={4} fill="none" style={{filter: `drop-shadow(0 0 8px ${RED})`}} /></g>
-      <g opacity={dead} transform={`translate(300 300) scale(${1 + (1 - dead) * 1.5})`}>
-        <rect x={-170} y={-38} width={340} height={70} rx={10} fill="#000" stroke={RED} strokeWidth={5} />
-        <text x={0} y={14} textAnchor="middle" fontFamily="Anton" fontSize={44} letterSpacing="0.08em" fill={RED}>ACCOUNT LOST</text>
-      </g>
+    <g opacity={k} transform={`translate(0 ${(1 - k) * 30})`} style={{filter: `drop-shadow(0 0 ${glow}px ${col})`}}>
+      <polygon points={`${x + cut},${y} ${x + w},${y} ${x + w + 20},${y - 16} ${x + cut + 20},${y - 16}`} fill={col} opacity={0.85} />
+      <rect x={x + cut} y={y} width={w - cut} height={BT} fill={red ? '#1A0507' : '#10140A'} stroke={col} strokeWidth={3} />
+      <polygon points={`${x + w},${y} ${x + w + 20},${y - 16} ${x + w + 20},${y + BT - 16} ${x + w},${y + BT}`} fill={red ? '#40080D' : '#2A3409'} />
+      <text x={x + cut + (w - cut) / 2} y={y + BT / 2 + 15} textAnchor="middle" fontFamily="Anton" fontSize={red ? 30 : 40} letterSpacing="0.04em" fill={col}>{red ? 'DEMONETISED' : LABEL[i]}</text>
+      {crack > 0 && <path d={`M${x + 160} ${y} l -14 22 l 18 14 l -20 26 M${x + 160} ${y + 22} l -40 8 M${x + 250} ${y} l 10 30 l -14 32`} stroke="#fff" strokeWidth={3} fill="none" opacity={crack} />}
     </g>
   );
 };
-const S1World: React.FC<{f: number}> = ({f}) => (
-  <AbsoluteFill style={{background: '#000'}}>
-    <Svg z={1.15} py={1300}>
-      <ellipse cx={540} cy={860} rx={420} ry={260} fill={k01(f, 48, 60) > 0.5 ? RED : LIME} opacity={0.08} style={{filter: 'blur(60px)'}} />
-      <PageCard f={f} />
-      <Floor y={1300} tint="#0F0F11" />
-      <Fig x={540} y={1300} pose={mix(LOOK_UP, {...LOOK_UP, h: 150, t: 172}, k01(f, 55, 75))} s={1.12} />
-    </Svg>
-  </AbsoluteFill>
+const BrokenPiece: React.FC<{f: number}> = ({f}) => {
+  if (f < 540 || f > 600) return null; const t = (f - 540) / FPS;
+  const x = BX[7] - 180, y = TOP(7) + 0.5 * G * t * t;
+  return <g transform={`translate(${x - 60 * t} ${y}) rotate(${-t * 90} 35 30)`} opacity={1 - (f - 540) / 60} style={{filter: `drop-shadow(0 0 8px ${RED})`}}><rect x={0} y={0} width={70} height={BT} fill="#1A0507" stroke={RED} strokeWidth={3} /></g>;
+};
+const Tower: React.FC<{f: number}> = ({f}) => {
+  if (f > 110) return null;
+  const crack = clamp01((f - 24) / 18); const brk = f - 44;
+  const pieces: React.ReactNode[] = [];
+  for (let b = 0; b < TOWER_N; b++) {
+    const y = -TOWER_H * (b + 1); const isTop = b === TOWER_N - 1;
+    for (let h = 0; h < 2; h++) {
+      const x = 540 - 150 + h * 150; let tx = 0, ty = 0, rr = 0, o = 1;
+      if (brk > 0) { const dly = (TOWER_N - 1 - b) * 1.2; const t = Math.max(0, brk - dly) / FPS; const sd = Math.sin(b * 7.3 + h * 3.1); tx = (h ? 1 : -1) * (60 + 90 * Math.abs(sd)) * t; ty = -80 * t + 0.5 * 900 * t * t; rr = (h ? 1 : -1) * (40 + 60 * Math.abs(sd)) * t; o = clamp01(1 - t / 0.9); }
+      pieces.push(
+        <g key={b + ':' + h} transform={`translate(${tx} ${ty}) rotate(${rr} ${x + 75} ${y + TOWER_H / 2})`} opacity={o}>
+          <rect x={x} y={y} width={150} height={TOWER_H - 6} fill={brk > 0 ? '#2A1114' : '#E8E8E2'} stroke={crack > 0.5 ? RED : '#9A9A94'} strokeWidth={2} />
+          {!isTop && <rect x={x + 18} y={y + 52} width={114} height={12} rx={6} fill="#C9C9C3" opacity={brk > 0 ? 0 : 1} />}
+        </g>,
+      );
+    }
+  }
+  return (
+    <g>
+      {pieces}
+      <text x={540} y={TOWER_TOP + 84} textAnchor="middle" fontFamily="Anton" fontSize={70} fill={crack > 0.5 ? RED : '#0B0B0C'} opacity={brk > 0 ? clamp01(1 - brk / 6) : 1}>700K</text>
+      {crack > 0 && brk < 0 && <path d={`M540 ${TOWER_TOP} l -20 60 l 30 50 l -40 90 l 25 70 l -30 120 l 20 100 l -25 140 l 30 160 l -20 200`} stroke={RED} strokeWidth={5} fill="none" pathLength={1} strokeDasharray="1" strokeDashoffset={1 - crack} style={{filter: `drop-shadow(0 0 10px ${RED})`}} />}
+    </g>
+  );
+};
+const Door: React.FC<{f: number}> = ({f}) => {
+  const o = kk(f, 748, 782); if (o <= 0) return null;
+  const y1 = TOP(7), h = 260, w = 132; const amt = Math.round(lerp(0, 70000, kk(f, 772, 818)));
+  return (
+    <g>
+      {Array.from({length: 9}).map((_, i) => { const a = (-80 + i * 20 + Math.sin(f * 0.02 + i) * 3) * Math.PI / 180; const cx = DOOR_X, cy = y1 - h / 2; return <polygon key={i} points={`${cx},${cy} ${cx + Math.sin(a) * 1400 - 40},${cy - Math.cos(a) * 1400} ${cx + Math.sin(a) * 1400 + 40},${cy - Math.cos(a) * 1400}`} fill={LIME} opacity={0.05 * o} />; })}
+      <ellipse cx={DOOR_X} cy={y1 - h / 2} rx={260 * o} ry={340 * o} fill={LIME} opacity={0.18} style={{filter: 'blur(40px)'}} />
+      <rect x={DOOR_X - (w / 2) * o} y={y1 - h} width={w * o} height={h} fill="url(#doorG)" style={{filter: `drop-shadow(0 0 30px ${LIME})`}} />
+      <rect x={DOOR_X - w / 2 - 8} y={y1 - h - 8} width={w + 16} height={h + 8} fill="none" stroke="#fff" strokeOpacity={0.5 * o} strokeWidth={4} />
+      <polygon points={`${DOOR_X - w / 2},${y1} ${DOOR_X + w / 2},${y1} ${DOOR_X + w / 2 + 160},${y1 + 4} ${DOOR_X - w / 2 - 160},${y1 + 4}`} fill={LIME} opacity={0.4 * o} style={{filter: 'blur(4px)'}} />
+      <text x={DOOR_X} y={y1 - h - 70} textAnchor="middle" fontFamily="Anton" fontSize={118} fill={LIME} opacity={kk(f, 768, 780)} style={{filter: `drop-shadow(0 0 22px ${LIME})`}}>£{amt.toLocaleString('en-GB')}</text>
+      <text x={DOOR_X} y={y1 - h - 30} textAnchor="middle" fontFamily="Mono" fontSize={24} letterSpacing="0.3em" fill="#fff" opacity={kk(f, 800, 815) * 0.8}>ONE DEAL</text>
+    </g>
+  );
+};
+const Sparks: React.FC<{f: number}> = ({f}) => (
+  <g>{ARRIVE.map((t, i) => { const lf = f - t; if (lf < 0 || lf > 22) return null; return <g key={i}>{Array.from({length: 10}).map((_, k) => { const a = (k / 10) * Math.PI + Math.PI; const d = lf * (5 + (k % 3) * 2); return <circle key={k} cx={BX[i] + Math.cos(a) * d * 1.6} cy={TOP(i) + Math.sin(a) * d * 0.7 + lf * lf * 0.12} r={3.4 * (1 - lf / 22)} fill={LIME} />; })}</g>; })}</g>
 );
-const SHARDS: number[][] = [[0, 0, 420, 0, 300, 520, 0, 700], [420, 0, 1080, 0, 1080, 300, 620, 520, 300, 520], [1080, 300, 1080, 900, 700, 980, 620, 520], [0, 700, 300, 520, 620, 520, 700, 980, 380, 1150, 0, 1060], [0, 1060, 380, 1150, 420, 1500, 0, 1600], [380, 1150, 700, 980, 1080, 900, 1080, 1400, 760, 1460, 420, 1500], [0, 1600, 420, 1500, 760, 1460, 600, 1920, 0, 1920], [760, 1460, 1080, 1400, 1080, 1920, 600, 1920]];
-const S1: React.FC<{f: number}> = ({f}) => {
-  const br = f - 78; // shatter starts
-  if (br < 0) return <S1World f={f} />;
-  return (
-    <AbsoluteFill style={{background: '#000'}}>
-      {SHARDS.map((p, i) => {
-        const pts = []; for (let k = 0; k < p.length; k += 2) pts.push(`${p[k]}px ${p[k + 1]}px`);
-        const dly = (i % 4) * 2; const t = Math.max(0, br - dly);
-        const dy = 0.9 * t * t, rot = (i % 2 ? 1 : -1) * t * (0.6 + (i % 3) * 0.3), dx = (i % 3 - 1) * t * 2.2;
-        return <div key={i} style={{position: 'absolute', inset: 0, clipPath: `polygon(${pts.join(',')})`, transform: `translate(${dx}px ${dy}px) rotate(${rot}deg)`, opacity: lin(t, 14, 26, 1, 0)}}><S1World f={f} /></div>;
-      })}
-      <svg width={W} height={H} style={{position: 'absolute', inset: 0}}>{br < 4 && SHARDS.map((p, i) => <polygon key={i} points={p.join(' ')} fill="none" stroke="#fff" strokeOpacity={0.5} strokeWidth={2} />)}</svg>
-    </AbsoluteFill>
-  );
+const Dust: React.FC<{f: number}> = ({f}) => {
+  const lf = f - FALL_T1; if (lf < 0 || lf > 40) return null;
+  return <g>{Array.from({length: 18}).map((_, k) => { const s = k % 2 ? 1 : -1; const d = Math.sqrt(lf) * (14 + (k % 5) * 8); return <circle key={k} cx={512 + s * d * 2.2} cy={-8 - Math.sin((k / 18) * Math.PI) * d * 0.5} r={10 + (k % 4) * 6} fill="#BFBFBA" opacity={0.28 * (1 - lf / 40)} style={{filter: 'blur(6px)'}} />; })}</g>;
 };
+const FAR = Array.from({length: 22}).map((_, i) => { const a = Math.sin(i * 12.9898) * 43758.5453; const r = a - Math.floor(a); const b = Math.sin(i * 78.233) * 12345.678; const r2 = b - Math.floor(b); return [-300 + r * 1700, -1700 + r2 * 1700, 50 + ((i * 37) % 90), 0.2 + ((i * 13) % 10) / 30] as const; });
 
-/* ---------- S2: from zero — a desk under one hanging bulb. Move: ODOMETER ROLL (frame rolls up a notch per tick) ---------- */
-const TICKS = [0, 3, 18, 64, 129, 287, 512, 846, 1247];
-const S2: React.FC<{f: number}> = ({f}) => {
-  const step = Math.min(TICKS.length - 1, Math.floor(f / 11)); const lf = f - step * 11;
-  const roll = step === 0 ? 0 : lin(lf, 0, 6, 70, 0); const mb = step === 0 ? 0 : lin(lf, 0, 6, 6, 0);
-  const v = TICKS[step].toLocaleString('en-GB');
+/* ---------------- frame ---------------- */
+const HERO_LOOK: Look = {color: '#F6F6F0', glow: 'rgba(255,255,255,0.55)', glowR: 10};
+const FRIEND_LOOK = (o: number): Look => ({color: '#8E8E8A', glow: 'rgba(255,45,58,0.25)', glowR: 6, eyes: 1, opacity: o});
+const LEECH_LOOK = (o: number): Look => ({color: '#A2A2A8', glow: 'rgba(255,45,58,0.3)', glowR: 7, eyes: 1, opacity: o});
+const World: React.FC<{f: number}> = ({f}) => {
+  const c = camAt(f); const sil = kk(f, 760, 800);
+  const heroLook: Look = sil > 0.5 ? {color: '#0B0B0C', outline: LIME, glow: LIME, glowR: 12, finger: heroFinger(f)} : HERO_LOOK;
+  const fade = 1 - kk(f, 884, 904);
   return (
-    <AbsoluteFill style={{background: '#000'}}>
-      <div style={{position: 'absolute', inset: 0, transform: `translateY(${roll}px)`, filter: `blur(${mb}px)`}}>
-        <Svg z={1.25} py={1300}>
-          <line x1={500} y1={0} x2={500} y2={830} stroke="#555" strokeWidth={3} />
-          <circle cx={500} cy={850} r={22} fill="#FFF6D8" style={{filter: 'drop-shadow(0 0 30px #FFF6D8)'}} />
-          <polygon points="500,860 260,1300 740,1300" fill="#FFF6D8" opacity={0.06} style={{filter: 'blur(8px)'}} />
-          <Floor y={1300} tint="#100F0D" />
-          {/* chair + desk */}
-          <path d="M360 1210 h70 M368 1210 v90 M424 1210 v90 M360 1210 v-90" stroke="#9A9A96" strokeWidth={7} strokeLinecap="round" fill="none" />
-          <path d="M470 1180 h220 M480 1180 v120 M680 1180 v120" stroke="#9A9A96" strokeWidth={7} strokeLinecap="round" fill="none" />
-          <Fig x={420} y={1300} pose={typeChair(f)} s={1.25} />
-          <Laptop x={620} y={1176} s={1.2} />
-        </Svg>
-        <div style={{position: 'absolute', left: 0, right: 0, top: 820, textAlign: 'center'}}>
-          <div style={{fontFamily: 'Anton', fontSize: 150, color: step === 0 ? '#fff' : LIME, lineHeight: 1, textShadow: step ? `0 0 24px ${LIME}` : 'none'}}>{v}</div>
-          <div style={{fontFamily: 'Mono', fontSize: 26, letterSpacing: '0.3em', color: '#fff', opacity: 0.7, marginTop: 6}}>SUBSCRIBERS</div>
-        </div>
-      </div>
-    </AbsoluteFill>
-  );
-};
-
-/* ---------- S3: the taunts — a bench under a streetlamp. Move: AUTOFOCUS HUNT (blur searches on every insult) ---------- */
-const TAUNTS: [number, string, number, number][] = [[10, 'BROKE', 250, 900], [26, 'FLOP', 800, 860], [42, 'GET A REAL JOB', 300, 1020], [58, 'NOBODY WATCHES', 760, 1000]];
-const FRIENDS3 = [[230, 1], [380, 0.95], [700, 0.95], [850, 1]] as const;
-const S3: React.FC<{f: number}> = ({f}) => {
-  let b = 0; TAUNTS.forEach(([t]) => { const d = f - t; if (d >= 0 && d < 12) b = Math.max(b, Math.sin((d / 12) * Math.PI) * 7 * Math.exp(-d * 0.08)); });
-  const leave = k01(f, 74, 118);
-  return (
-    <AbsoluteFill style={{background: '#000'}}>
-      <div style={{position: 'absolute', inset: 0, filter: `blur(${b}px)`}}>
-        <Svg z={1.12} py={1300}>
-          <path d="M880 1300 V 760 q0 -30 -40 -30 h-60" stroke="#666" strokeWidth={10} fill="none" />
-          <polygon points="770,740 560,1300 1000,1300" fill="#FFD9A0" opacity={0.07} style={{filter: 'blur(10px)'}} />
-          <circle cx={772} cy={742} r={14} fill="#FFE2B5" style={{filter: 'drop-shadow(0 0 20px #FFD9A0)'}} />
-          <Floor y={1300} tint="#100E0C" />
-          <path d="M430 1215 h220 M440 1215 v85 M640 1215 v85" stroke="#9A9A96" strokeWidth={8} strokeLinecap="round" fill="none" />
-          <Fig x={540} y={1215} pose={{...STAND, t: 168, h: 140, lt: 92, ls: 4, rt: 88, rs: -2, lu: 40, lf: 20, ru: 30, rf: 10}} s={1.2} grounded="hip" />
-          {FRIENDS3.map(([x, s], i) => {
-            const dirn = x < 540 ? -1 : 1; const xx = x + dirn * leave * 520;
-            return <Fig key={i} x={xx} y={1300} pose={leave > 0.02 ? walk(f * 0.35 + i) : point(f + i * 9)} s={1.15 * s} flip={leave > 0.02 ? dirn < 0 : x > 540} color="#BDBDB9" eye={1} glow={0.4} opacity={1 - leave * 0.8} />;
-          })}
-        </Svg>
-        <svg width={W} height={H} style={{position: 'absolute', inset: 0}}>
-          {TAUNTS.map(([t, txt, x, y], i) => {
-            const lf = f - t; if (lf < 0) return null; const sc = lf < 6 ? 0.5 + lf / 12 + Math.sin(lf) * 0.05 : 1; const o = lin(f, 70, 84, 1, 0);
-            const w = txt.length * 26 + 60;
-            return <g key={i} transform={`translate(${x} ${y}) scale(${sc}) rotate(${i % 2 ? 4 : -4})`} opacity={o}>
-              <rect x={-w / 2} y={-40} width={w} height={74} rx={37} fill={RED} />
-              <path d={`M${i % 2 ? 20 : -20} 30 l ${i % 2 ? 18 : -18} 26 l ${i % 2 ? -2 : 2} -26 z`} fill={RED} />
-              <text x={0} y={12} textAnchor="middle" fontFamily="Anton" fontSize={40} fill="#fff" letterSpacing="0.04em">{txt}</text>
-            </g>;
-          })}
-        </svg>
-      </div>
-    </AbsoluteFill>
-  );
-};
-
-/* ---------- S4: never gave up — he rises on a stack of lime milestone blocks. Move: ELASTIC SQUASH-STRETCH per milestone ---------- */
-const MS: [number, string][] = [[6, '1K'], [26, '10K'], [46, '25K'], [64, '50K'], [82, '100K']];
-const S4: React.FC<{f: number}> = ({f}) => {
-  let sq = 0; MS.forEach(([t]) => { const d = f - t; if (d >= 0 && d < 14) sq = Math.max(sq, Math.exp(-d * 0.3) * Math.cos(d * 0.9)); });
-  const n = MS.filter(([t]) => f >= t).length; const lastT = n ? MS[n - 1][0] : 0; const grow = n ? k01(f, lastT, lastT + 6) : 0;
-  const stackH = (n - 1 + grow) * 90; const top = 1340 - Math.max(0, stackH) - (n ? 0 : 0);
-  const cnt = Math.round(lin(f, 0, 86, 1247, 100000));
-  return (
-    <AbsoluteFill style={{background: '#000'}}>
-      <div style={{position: 'absolute', inset: 0, transform: `scale(${1 + 0.05 * sq}, ${1 - 0.05 * sq})`, transformOrigin: '540px 1340px'}}>
-        <Svg z={1.0} py={1340}>
-          <ellipse cx={540} cy={1100} rx={420} ry={420} fill={LIME} opacity={0.08 + 0.03 * n} style={{filter: 'blur(70px)'}} />
-          <Floor y={1340} tint="#0E1108" />
-          {[[150, 0.62], [930, 0.62]].map(([x, s], i) => <Fig key={i} x={x} y={1340 - 120} pose={{...STAND, h: i ? 196 : 164}} s={0.95 * s} flip={i === 1} color="#6A6A68" eye={0.9} glow={0.15} opacity={0.6} />)}
-          {MS.slice(0, n).map(([, l], i) => {
-            const isLast = i === n - 1; const h = isLast ? 90 * grow : 90;
-            return <g key={i}><rect x={400} y={1340 - i * 90 - h} width={280} height={h - 6} rx={10} fill={i === MS.length - 1 ? LIME : '#1C2208'} stroke={LIME} strokeWidth={3} style={{filter: `drop-shadow(0 0 ${i === n - 1 ? 18 : 6}px ${LIME})`}} />
-              {h > 50 && <text x={540} y={1340 - i * 90 - h / 2 + 14} textAnchor="middle" fontFamily="Anton" fontSize={40} fill={i === MS.length - 1 ? '#0B0B0C' : LIME}>{l}</text>}</g>;
-          })}
-          <Fig x={540} y={top} pose={f > 82 ? PROUD : walk(f * 0.4)} s={1.15} glow={1.2} />
-        </Svg>
-        <div style={{position: 'absolute', left: 0, right: 0, top: 1440, textAlign: 'center', fontFamily: 'Anton', fontSize: 150, color: LIME, textShadow: `0 0 24px ${LIME}`, opacity: k01(f, 0, 8)}}>{cnt.toLocaleString('en-GB')}</div>
-      </div>
-    </AbsoluteFill>
-  );
-};
-
-/* ---------- S5: demonetised — red under-glow, they return. Move: VIGNETTE CHOKE (dark edges close in) ---------- */
-const S5: React.FC<{f: number}> = ({f}) => {
-  const ch = lin(f, 0, 105, 900, 360);
-  const stamp = k01(f, 8, 18);
-  const ret = k01(f, 30, 95);
-  return (
-    <AbsoluteFill style={{background: '#000'}}>
-      <Svg z={1.15} py={1300}>
-        <ellipse cx={540} cy={1330} rx={600} ry={160} fill={RED} opacity={0.18 + 0.08 * Math.sin(f * 0.4)} style={{filter: 'blur(50px)'}} />
-        <Floor y={1300} tint="#140708" />
-        {[[-140, 1], [-60, 0.8], [1220, 1], [1140, 0.8]].map(([x0, s], i) => {
-          const tx = x0 < 540 ? 330 - i * 40 : 750 + (i - 2) * 40; const x = x0 + (tx - x0) * ret;
-          return <Fig key={i} x={x} y={1300 - (1 - s) * 160} pose={ret < 0.98 ? walk(f * 0.33 + i) : STAND} s={1.15 * s} flip={x0 > 540} color="#A9A6A6" eye={1} glow={0.35} />;
+    <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={{position: 'absolute', inset: 0}}>
+      <defs>
+        <linearGradient id="gnd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#141416" /><stop offset="1" stopColor="#000" /></linearGradient>
+        <linearGradient id="doorG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#FFFFFF" /><stop offset="1" stopColor={LIME} /></linearGradient>
+        <clipPath id="below"><rect x={-4000} y={0} width={9000} height={4000} /></clipPath>
+      </defs>
+      <g opacity={fade} transform={`translate(540 1150) rotate(${c.r}) scale(${c.z}) translate(${-c.x} ${-c.y})`}>
+        <g transform={`translate(${c.x * 0.6} ${c.y * 0.6})`}>{FAR.map(([x, y, w, o], i) => <rect key={i} x={x} y={y} width={w} height={w * 0.28} fill="#151517" stroke="#26262A" strokeWidth={2} opacity={o} />)}</g>
+        <rect x={-3000} y={0} width={7000} height={3000} fill="url(#gnd)" />
+        <line x1={-3000} y1={0} x2={4000} y2={0} stroke="#fff" strokeOpacity={0.2} strokeWidth={2} />
+        <text x={700} y={300} textAnchor="middle" fontFamily="Mono" fontSize={22} letterSpacing="0.5em" fill="#fff" opacity={0.1}>GOATOFUGC</text>
+        <g clipPath="url(#below)"><g transform="scale(1 -1)" opacity={0.16} style={{filter: 'blur(3px)'}}>
+          {f < 400 && <Figure j={hero(f)} look={HERO_LOOK} />}
+          {[0, 1, 2, 3].map((i) => { const fr = friend(i, f); return fr ? <Figure key={i} j={fr.j} look={FRIEND_LOOK(fr.o)} s={fr.s} /> : null; })}
+        </g></g>
+        <Tower f={f} />
+        {BX.map((_, i) => <Block key={i} i={i} f={f} />)}
+        <BrokenPiece f={f} />
+        <Sparks f={f} />
+        <Door f={f} />
+        {[0, 1, 2, 3].map((i) => { const fr = friend(i, f); return fr ? <Figure key={i} j={fr.j} look={FRIEND_LOOK(fr.o)} s={fr.s} /> : null; })}
+        {TAUNTS.map(([t, txt, fi], i) => {
+          const lf = f - t; if (lf < 0 || lf > 70) return null; const fr = friend(fi, t); if (!fr) return null;
+          const [x, y] = fr.j.Hd;
+          return <text key={i} x={x + (fi < 2 ? -30 : 30)} y={y - 50 - lf * 2.2} textAnchor="middle" fontFamily="Anton" fontSize={txt.length > 8 ? 40 : 54} letterSpacing="0.04em" fill={RED} opacity={clamp01(lf / 6) * clamp01((70 - lf) / 30)} style={{filter: `blur(${Math.max(0, lf - 40) / 8}px) drop-shadow(0 0 10px ${RED})`}}>{txt}</text>;
         })}
-        <Fig x={540} y={1300} pose={{...STAND, h: 168, t: 176}} s={1.25} />
-      </Svg>
-      <div style={{position: 'absolute', left: 0, right: 0, top: 830, display: 'flex', justifyContent: 'center', opacity: stamp}}>
-        <div style={{transform: `rotate(-6deg) scale(${1 + (1 - stamp) * 1.4})`, border: `7px solid ${RED}`, borderRadius: 14, padding: '10px 30px 6px', fontFamily: 'Anton', fontSize: 84, color: RED, letterSpacing: '0.06em', textShadow: `0 0 20px ${RED}`}}>DEMONETISED</div>
-      </div>
-      <AbsoluteFill style={{background: `radial-gradient(ellipse ${ch}px ${ch * 1.5}px at 540px 1150px, transparent 55%, #000 100%)`}} />
-    </AbsoluteFill>
+        {f > 552 && f < 700 && [[-60, 0], [80, 60], [260, 20], [400, 90], [-160, 120], [180, 160]].map(([dx, dy], i) => <g key={i} opacity={clamp01((f - 552 - i * 3) / 10) * clamp01((690 - f) / 20)} style={{filter: `drop-shadow(0 0 8px ${RED})`}}><ellipse cx={EDGE[0] + dx - 9} cy={EDGE[1] + 640 + dy} rx={5} ry={3} fill={RED} /><ellipse cx={EDGE[0] + dx + 9} cy={EDGE[1] + 640 + dy} rx={5} ry={3} fill={RED} /></g>)}
+        {[2, 1, 0].map((i) => { const l = leech(i, f); return l ? <BlurFig key={i} at={(ff) => leech(i, ff)?.j ?? l.j} f={f} look={LEECH_LOOK(l.vis)} /> : null; })}
+        <Dust f={f} />
+        <BlurFig at={hero} f={f} look={heroLook} />
+      </g>
+    </svg>
   );
 };
 
-/* ---------- S6: the leeches close in; he walks out. Move: SEASICK SWAY that settles when he moves ---------- */
-const S6: React.FC<{f: number}> = ({f}) => {
-  const go = k01(f, 50, 100); const amp = 1 - go;
-  const rot = Math.sin(f * 0.13) * 3.2 * amp, tx = Math.sin(f * 0.09) * 26 * amp, ty = Math.cos(f * 0.11) * 14 * amp;
-  const ring = [[330, 1], [420, 0.82], [660, 0.82], [750, 1], [540, 0.7]] as const;
-  return (
-    <AbsoluteFill style={{background: '#000'}}>
-      <div style={{position: 'absolute', inset: 0, transform: `translate(${tx}px, ${ty}px) rotate(${rot}deg)`}}>
-        <Svg z={1.2} py={1300}>
-          <ellipse cx={540} cy={1250} rx={360} ry={90} fill={RED} opacity={0.12 * amp + 0.03} style={{filter: 'blur(40px)'}} />
-          <Floor y={1300} tint="#0D0B0C" />
-          {ring.map(([x, s], i) => <Fig key={i} x={x} y={1300 - (1 - s) * 170} pose={reachIn(f, i)} s={1.12 * s} flip={x > 540} color="#9E9A9A" eye={1} glow={0.3} opacity={0.9} />)}
-          <Fig x={540 + go * 520} y={1300 + go * 30} pose={go > 0.02 ? walk(f * 0.36) : STAND} s={1.25 + go * 0.05} glow={1.1} />
-        </Svg>
-      </div>
-    </AbsoluteFill>
-  );
-};
-
-/* ---------- S7: the deal — a bright white void, a handshake, the payment. Move: ACCORDION FOLD-OUT ---------- */
-const S7World: React.FC<{f: number}> = ({f}) => {
-  const shake = k01(f, 20, 34); const pay = k01(f, 44, 58);
-  const amt = Math.round(lin(f, 46, 70, 0, 70000));
-  return (
-    <AbsoluteFill style={{background: 'radial-gradient(ellipse at 50% 60%, #1D2209 0%, #050603 70%)'}}>
-      <Svg z={1.15} py={1300}>
-        <Floor y={1300} tint="#151A07" edge={0.4} />
-        <Fig x={400} y={1300} pose={mix(STAND, {...STAND, ru: 80, rf: 88}, shake)} s={1.25} glow={1.2} />
-        <Fig x={680} y={1300} pose={mix(STAND, {...STAND, ru: 80, rf: 88}, shake)} s={1.25} flip color="#E8E8E2" />
-        <rect x={700} y={1180} width={70} height={50} rx={6} fill="none" stroke="#E8E8E2" strokeWidth={7} />
-      </Svg>
-      <div style={{position: 'absolute', left: 140, right: 140, top: 1420, background: '#0E0F0A', border: `3px solid ${LIME}`, borderRadius: 28, padding: '28px 34px', transform: `translateY(${(1 - pay) * 60}px)`, opacity: pay, boxShadow: `0 0 40px rgba(212,255,30,0.25)`}}>
-        <div style={{display: 'flex', alignItems: 'center', gap: 14}}>
-          <div style={{width: 46, height: 46, borderRadius: 23, background: LIME, color: '#0B0B0C', fontFamily: 'UIBold', fontSize: 30, display: 'flex', alignItems: 'center', justifyContent: 'center'}}>✓</div>
-          <div style={{fontFamily: 'Mono', fontSize: 26, letterSpacing: '0.16em', color: '#fff'}}>PAYMENT RECEIVED</div>
-        </div>
-        <div style={{fontFamily: 'Anton', fontSize: 140, color: LIME, lineHeight: 1.05, marginTop: 10, textShadow: `0 0 24px ${LIME}`}}>£{amt.toLocaleString('en-GB')}</div>
-        <div style={{fontFamily: 'Mono', fontSize: 24, letterSpacing: '0.14em', color: '#fff', opacity: 0.7}}>ONE BRAND DEAL</div>
-      </div>
-    </AbsoluteFill>
-  );
-};
-const S7: React.FC<{f: number}> = ({f}) => {
-  const bands = 4; const bh = H / bands;
-  return (
-    <AbsoluteFill style={{background: '#000', perspective: 1600}}>
-      {Array.from({length: bands}).map((_, i) => {
-        const k = k01(f, i * 5, i * 5 + 16); const ang = (1 - k) * (i % 2 ? -90 : 90);
-        return <div key={i} style={{position: 'absolute', left: 0, top: i * bh, width: W, height: bh, overflow: 'hidden', transform: `rotateX(${ang}deg)`, transformOrigin: i % 2 ? '50% 0%' : '50% 100%', filter: `brightness(${0.4 + 0.6 * k})`}}>
-          <div style={{position: 'absolute', left: 0, top: -i * bh, width: W, height: H}}><S7World f={f} /></div>
-        </div>;
-      })}
-    </AbsoluteFill>
-  );
-};
-
-/* ---------- S8: silence — backlit alone, finger to lips. Move: APERTURE-SHUTTER CLOSE ---------- */
-const S8: React.FC<{f: number}> = ({f}) => {
-  const sh = k01(f, 66, 96); const fin = k01(f, 6, 22);
-  const blades = 7;
-  return (
-    <AbsoluteFill style={{background: '#000'}}>
-      <Svg z={1.3} py={1300}>
-        <ellipse cx={540} cy={1060} rx={260} ry={420} fill={LIME} opacity={0.22} style={{filter: 'blur(60px)'}} />
-        <Floor y={1300} tint="#0B0D06" />
-        {[[110, 0.5], [980, 0.5], [200, 0.42], [900, 0.42]].map(([x, s], i) => <Fig key={i} x={x} y={1300 - 210 - i * 10} pose={STAND} s={s} color="#444" eye={1} glow={0} opacity={0.6} />)}
-        <g style={{filter: `drop-shadow(0 0 3px ${LIME}) drop-shadow(0 0 14px ${LIME})`}}><Fig x={540} y={1300} pose={mix(STAND, SHUSH, fin)} s={1.35} finger={fin} color="#0B0B0C" glow={0} /></g>
-      </Svg>
-      {sh > 0 && (() => {
-        const r = (1 - sh) * 1500, cx = 540, cy = 1050, rot = sh * 60;
-        const pts = Array.from({length: blades}).map((_, i) => { const a = ((i / blades) * 360 + rot) * Math.PI / 180; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; });
-        const hole = pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join('') + 'Z';
-        return <svg width={W} height={H} style={{position: 'absolute', inset: 0}}>
-          <path d={`M0 0H${W}V${H}H0Z ${hole}`} fill="#060606" fillRule="evenodd" />
-          {pts.map(([x, y], i) => { const [x2, y2] = pts[(i + 1) % blades]; const dx = x2 - x, dy = y2 - y; return <line key={i} x1={x} y1={y} x2={x + dx * 6} y2={y + dy * 6} stroke="#2A2A2A" strokeWidth={3} />; })}
-        </svg>;
-      })()}
-      <div style={{position: 'absolute', left: 0, right: 0, top: 1000, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16, opacity: k01(f, 92, 102)}}>
-        <div style={{width: 120, height: 120, borderRadius: 60, background: LIME, display: 'flex', alignItems: 'center', justifyContent: 'center'}}><Mark size={100} /></div>
-        <div style={{fontFamily: 'Mono', fontSize: 30, letterSpacing: '0.3em', color: '#fff'}}>@GOATOFUGC</div>
-      </div>
-    </AbsoluteFill>
-  );
-};
-
+/* ---------------- captions ---------------- */
+const CAPS: [number, number, string][] = [
+  [10, 118, 'HE LOST A 700K PAGE.'],
+  [128, 250, 'SO HE STARTED AGAIN.\nFROM ZERO.'],
+  [258, 372, 'THEY CALLED HIM BROKE.\nTHEN THEY LEFT.'],
+  [380, 512, 'HE KEPT BUILDING.\n100,000 SUBSCRIBERS.'],
+  [520, 640, 'THE DAY HE GOT DEMONETISED,\nTHEY CAME BACK.'],
+  [646, 740, 'LEECHES WAIT FOR YOU TO FALL.'],
+  [748, 840, 'ONE DEAL. £70,000.'],
+  [848, 900, 'HE NEVER SAID A WORD.'],
+];
+const GOOD = /^(700K|AGAIN\.|ZERO\.|BUILDING\.|100,000|SUBSCRIBERS\.|£70,000\.|DEAL\.|WORD\.)$/;
+const BAD = /^(LOST|BROKE\.|LEFT\.|DEMONETISED,|BACK\.|LEECHES|FALL\.)$/;
 const Caption: React.FC<{f: number}> = ({f}) => {
   const c = CAPS.find(([a, b]) => f >= a && f < b); if (!c) return null;
-  const [a, b, text] = c; const shown = text.slice(0, Math.floor((f - a) * 1.7));
+  const [a, b, text] = c; const shown = text.slice(0, Math.floor((f - a) * 1.8));
   return (
-    <div style={{position: 'absolute', left: 50, right: 50, top: 470, textAlign: 'center', fontFamily: 'Mono', fontSize: 38, lineHeight: 1.5, letterSpacing: '0.16em', color: '#fff', opacity: lin(f, b - 8, b, 1, 0), textShadow: '0 0 18px rgba(255,255,255,0.35)'}}>
+    <div style={{position: 'absolute', left: 40, right: 40, top: 430, textAlign: 'center', fontFamily: 'Mono', fontSize: 40, lineHeight: 1.5, letterSpacing: '0.15em', color: '#fff', opacity: clamp01((b - f) / 8), textShadow: '0 0 18px rgba(255,255,255,0.35), 0 2px 0 #000'}}>
       {shown.split('\n').map((line, i) => <div key={i}>{line.split(' ').map((w, j) => <span key={j} style={{color: GOOD.test(w) ? LIME : BAD.test(w) ? RED : '#fff'}}>{w} </span>)}</div>)}
     </div>
   );
@@ -287,20 +302,22 @@ const Caption: React.FC<{f: number}> = ({f}) => {
 export const GoatReel2: React.FC = () => {
   const ok = useFonts(); const f = useCurrentFrame();
   if (!ok) return null;
-  const on = (k: keyof typeof SC) => f >= SC[k][0] && f < SC[k][1];
-  const lf = (k: keyof typeof SC) => f - SC[k][0];
+  const endK = kk(f, 900, 914);
   return (
-    <AbsoluteFill style={{background: '#000', overflow: 'hidden'}}>
-      {on('s1') && <S1 f={lf('s1')} />}
-      {on('s2') && <S2 f={lf('s2')} />}
-      {on('s3') && <S3 f={lf('s3')} />}
-      {on('s4') && <S4 f={lf('s4')} />}
-      {on('s5') && <S5 f={lf('s5')} />}
-      {on('s6') && <S6 f={lf('s6')} />}
-      {on('s7') && <S7 f={lf('s7')} />}
-      {on('s8') && <S8 f={lf('s8')} />}
+    <AbsoluteFill style={{background: 'radial-gradient(ellipse at 50% 45%, #0B0B0D 0%, #000 75%)', overflow: 'hidden'}}>
+      <World f={f} />
       <Caption f={f} />
-      <AbsoluteFill style={{background: 'radial-gradient(ellipse at 50% 55%, transparent 55%, rgba(0,0,0,0.7) 100%)', pointerEvents: 'none'}} />
+      <AbsoluteFill style={{background: 'radial-gradient(ellipse at 50% 55%, transparent 52%, rgba(0,0,0,0.75) 100%)', pointerEvents: 'none'}} />
+      <svg width={W} height={H} style={{position: 'absolute', inset: 0, mixBlendMode: 'overlay', opacity: 0.08, pointerEvents: 'none'}}>
+        <filter id="gr"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves={2} seed={f % 7} /></filter>
+        <rect width="100%" height="100%" filter="url(#gr)" />
+      </svg>
+      {endK > 0 && (
+        <AbsoluteFill style={{alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: 22, opacity: endK}}>
+          <div style={{width: 150, height: 150, borderRadius: 75, background: LIME, display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 0 60px rgba(212,255,30,0.5)', transform: `scale(${0.9 + 0.1 * endK})`}}><Mark size={124} /></div>
+          <div style={{fontFamily: 'Mono', fontSize: 32, letterSpacing: '0.32em', color: '#fff'}}>@GOATOFUGC</div>
+        </AbsoluteFill>
+      )}
     </AbsoluteFill>
   );
 };

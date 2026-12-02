@@ -369,16 +369,20 @@ Format: 2D glowing stick figures on a black void with a glossy reflective floor.
 
 Props now used: stick-figure rig, evil-eye almond, goat horns on a figure, laptop line-icon, +£ ticks, MONETISATION bars card, NOT ELIGIBLE / MONETISED stamps, barn doors, iris mask.
 
-## GOAT OF UGC Reel 2: "Leeches wait for you to fall" (stick-figure allegory, 9:16, 28.5s, no VO)
-| # | Beat | Setting | Lighting | Camera move |
-|---|---|---|---|---|
-| 1 | "He lost a 700K page." | Floating 700K profile card over a lone figure; red cracks, ACCOUNT LOST | Lime halo that turns red | **Shatter drop** (frame breaks into shards that fall) |
-| 2 | "So he started again. From zero." | Desk and chair under one hanging bulb, subscriber odometer 0 → 1,247 | Warm bare bulb cone | **Odometer roll** (frame rolls up a notch on each tick) |
-| 3 | "His friends called him broke. Then they left." | Bench under a streetlamp, red taunt bubbles (BROKE / FLOP / GET A REAL JOB / NOBODY WATCHES), friends walk off | Sodium streetlamp | **Autofocus hunt** (blur searches on each insult) |
-| 4 | "He never gave up. 100,000 subscribers." | Lime milestone blocks stack under him (1K → 100K), big counter on the floor | Growing lime halo | **Elastic squash-stretch** on each milestone |
-| 5 | "Then he got demonetised. And they came back." | DEMONETISED stamp, red-eyed friends walk back in | Pulsing red under-glow | **Vignette choke** (dark edges close in) |
-| 6 | "Leeches wait for you to fall. He didn't care." | Ring of reaching leeches, he walks out of it | Red pool fading out | **Seasick sway** that settles when he moves |
-| 7 | "One deal. £70,000." | Handshake with a briefcase figure, PAYMENT RECEIVED £70,000 card | Lime-tinted clean void | **Accordion fold-out** (four bands unfold) |
-| 8 | "And he kept his mouth shut." | Backlit silhouette, finger to lips, tiny leeches far away | Lime backlight | **Aperture-shutter close** to the @goatofugc mark |
+## GOAT OF UGC Reel 2 v2: "Leeches wait for you to fall" (ONE continuous shot, 9:16, 31s, no VO)
+v1 (8 hard-cut scenes with UI cards) was rejected by the owner as slop. v2 is a single world and a single unbroken camera.
+World: black void, glossy floor, a white 700K tower, then a floating lime staircase (0 → 100K) built block by block, and a door of light.
+Rig: joints-based figures with IK-planted feet and hands, ballistic falls, motion blur from sub-frame samples, red-eyed friends who become the leeches.
 
-Props now used: profile card with crack, shards, hanging bulb, desk/chair, odometer counter, streetlamp + bench, taunt bubbles, milestone block stack, DEMONETISED stamp, leech ring, briefcase, payment card, shush pose, aperture blades.
+| Phase | Beat | What happens | Light | Camera |
+|---|---|---|---|---|
+| 1 | "He lost a 700K page." | Tower cracks red and disintegrates, he free-falls tumbling and lands | Cold white void | **Free-fall chase** (camera drops with him, rolls 6°, lands with a jolt) |
+| 2 | "So he started again. From zero." | Lies winded, kneels, stands; block "0" materialises with sparks | Floor-level grey | **Floor-hug settle** (low, tight, drifting with him) |
+| 3 | "They called him broke. Then they left." | Friends laugh/point, red taunt words rise and smoke away, then they walk off | Red rim on friends | **Widening rise** (eases up and out to the staircase) |
+| 4 | "He kept building. 100,000 subscribers." | IK climb up the switchback staircase 1K → 100K | Lime block glow | **Climb-lock follow** (camera locked to his hip, zigzagging) |
+| 5 | "The day he got demonetised, they came back." | 100K block turns red, cracks, breaks; he slips and hangs by his fingers; red eyes in the dark; three leeches leap up and hang off his legs | Red | **Drop-and-hold** (falls to frame the chain below) |
+| 6 | "Leeches wait for you to fall." | He kicks, the leech chain tumbles into the void, he pulls himself up | Red to neutral | **Kick-jolt then rise** |
+| 7 | "One deal. £70,000." | Door of light opens, rays, £70,000 counts up, he becomes a lime-rimmed silhouette | Lime/white door light | **Door-side glide** (slow sideways rise) |
+| 8 | "He never said a word." | Turns back, finger to lips, world fades, goat mark | Lime backlight | **Fade-out hold to the mark** |
+
+Props now used: 700K tower, floating lime step-blocks with labels, broken red block, red taunt smoke-words, leech chain, door of light with rays, £ counter, red eyes in the void.
