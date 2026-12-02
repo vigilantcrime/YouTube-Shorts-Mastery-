@@ -402,3 +402,7 @@ Props: steel bucket with handle, two-row crowd, wall-grip IK climb, ankle grabs,
 ## GOAT OF UGC Reel 6: "The Battery" (one continuous shot, 26s)
 World: void floor, a glowing hero with a battery HUD, red cables with lime energy pulses. Moves: **aura breathe-out** (z 1.7 → 1.2 as they surround him) → **sag-drift** (camera dips with his collapse) → **rip jolts** → **flare pull-back** with radial rays.
 Props: battery HUD 100%→12%→100%, plug-in red cables with lime pulses travelling, drainers who glow with his light then go grey, single-arm rip IK, inflowing recharge particles, lime floor grid.
+
+## GOAT OF UGC Reel 7: "The Copy" (one continuous shot, 26s)
+World: a stage floor with two spotlights (lime for him, pink-red for the copy), a foreground crowd silhouette. Moves: **metronome roll** (camera tilts ±1.2° on every beat) → **dead-still hold** when the rhythm breaks → **flood widen** as his light fills the floor.
+Props: 8-pose dance vocabulary with keyed timing, delayed copy that tangles and falls, red COPY stamp, foreground crowd that turns.
