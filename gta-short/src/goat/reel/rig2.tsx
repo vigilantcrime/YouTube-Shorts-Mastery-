@@ -116,3 +116,4 @@ export const laugh = (f: number): Pose => { const s = Math.sin(f * 0.85); return
 export const pointAt = (f: number): Pose => { const s = Math.sin(f * 0.6); return {t: 184 + 2 * s, h: 190 + 3 * s, lu: 20, lf: 10, ru: 96, rf: 94, lt: 6, ls: 2, rt: -8, rs: -4}; };
 export const walkFK = (p: number): Pose => { const s = Math.sin(p), c = Math.cos(p); return {t: 176, h: 178, lu: -22 * s, lf: -22 * s + 14, ru: 22 * s, rf: 22 * s + 14, lt: 26 * s, ls: 26 * s - 18 * Math.max(0, c), rt: -26 * s, rs: -26 * s - 18 * Math.max(0, -c)}; };
 export const flip = (p: Pose): Pose => ({t: -p.t, h: -p.h, lu: -p.lu, lf: -p.lf, ru: -p.ru, rf: -p.rf, lt: -p.lt, ls: -p.ls, rt: -p.rt, rs: -p.rs});
+export const PROUD_P: Pose = {t: 180, h: 186, lu: 24, lf: 16, ru: -24, rf: -16, lt: 9, ls: 4, rt: -9, rs: -4};

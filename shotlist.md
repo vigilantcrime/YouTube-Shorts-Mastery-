@@ -386,3 +386,7 @@ Rig: joints-based figures with IK-planted feet and hands, ballistic falls, motio
 | 8 | "He never said a word." | Turns back, finger to lips, world fades, goat mark | Lime backlight | **Fade-out hold to the mark** |
 
 Props now used: 700K tower, floating lime step-blocks with labels, broken red block, red taunt smoke-words, leech chain, door of light with rays, £ counter, red eyes in the void.
+
+## GOAT OF UGC Reel 3: "The Step" (one continuous shot, 28s)
+World: void floor, a high lime platform, his own zigzag staircase rising above it to a summit. Moves: low tracking walk-in → **weight-dip hold** on the kneeling back → **reach-up tilt** → **zigzag climb-lock** → **collapse wide-out** (pull to 0.86 to show both levels) → **summit settle**.
+Props: all-fours human step, rope-less platform, HAHA/LOL/BYE smoke-words, energy drain particles platform→him, tilting/crumbling platform, summit slab.
