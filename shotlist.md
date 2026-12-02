@@ -410,3 +410,7 @@ Props: 8-pose dance vocabulary with keyed timing, delayed copy that tangles and 
 ## GOAT OF UGC Reel 8: "Fair Weather" (one continuous shot, 26.7s)
 World: rolling terrain with a small hill and a huge summit, lime sun, red storm clouds, red rain, lightning. Moves: **party hold** → **storm sway** (lightning jolts) → **uphill tracking climb** along the terrain → **sunrise lift** → **valley pull-back** (z 0.6) to show them sliding down.
 Props: terrain-following IK walk, lime sun ×2 (second one bigger), red rain streaks, lightning silhouette flash, crowd sliding back down the slope, caption backdrop band.
+
+## GOAT OF UGC Reel 9: "The Table" (one continuous shot, 26.7s)
+World: a long grey dinner table with seated red-eyed guests and a stove, then a lime table built in the open, separated by a glass wall. Moves: **serving dolly** along the table → **yank-fall jolt** → **walk-out pan** → **plank-build glide** → **two-room wide** across the glass.
+Props: tray of glowing plates, eating guests, yanked chair, floor sit, the loyal one with a plate, planks flying into a lime table, lime chairs, glass wall with guests pressing on it, toast.
