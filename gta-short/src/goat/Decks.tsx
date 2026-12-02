@@ -250,23 +250,27 @@ const d6: Deck = {key: 'instagram', theme: 'ink', tag: 'PROOF · INSTAGRAM', til
   </>),
   () => {
     const t = useTh();
-    const S: [string, string, string, number][] = [['ig900.jpg', '900', 'The start', 0], ['ig4502.jpg', '4,502', 'May 2018', 0], ['ig694.jpg', '694K', 'Today', 0]];
+    const S: [string, string, string, number][] = [['ig900.jpg', '900', 'The start', 0], ['ig4502.jpg', '4,502', 'May 2018', 0], ['ig694.jpg', '694K', '2023', 0]];
     return (<>
       <Abs y={170}><Kick>The receipts</Kick></Abs>
       <Abs y={260}><Title size={112}>900 to 694K.<br /><Hi>Screenshots.</Hi></Title></Abs>
       <Abs y={540} style={{display: 'flex', gap: 18}}>
         {S.map(([s, v, l], k) => (
           <div key={k} style={{flex: 1}}>
-            <div style={{height: 470, borderRadius: 20, overflow: 'hidden', border: `3px solid ${k === 2 ? LIME : 'rgba(255,255,255,0.18)'}`}}><Img src={img(s)} style={{width: '100%', height: '100%', objectFit: 'cover', objectPosition: k === 2 ? 'top' : 'center'}} /></div>
+            <div style={{height: 400, borderRadius: 20, overflow: 'hidden', border: `3px solid ${k === 2 ? LIME : 'rgba(255,255,255,0.18)'}`}}><Img src={img(s)} style={{width: '100%', height: '100%', objectFit: 'cover', objectPosition: k === 2 ? 'top' : 'center'}} /></div>
             <div style={{fontFamily: 'Anton', fontSize: 64, color: k === 2 ? t.acc : t.fg, marginTop: 14, lineHeight: 1}}>{v}</div>
             <div style={{fontFamily: 'Mono', fontSize: 22, color: t.fg, opacity: 0.7, letterSpacing: '0.12em', textTransform: 'uppercase'}}>{l}</div>
           </div>
         ))}
       </Abs>
+      <Abs y={1050} style={{display: 'flex', gap: 16, alignItems: 'flex-start', padding: '18px 22px', borderRadius: 16, border: `2px solid ${t.line}`, background: '#151517'}}>
+        <div style={{fontFamily: 'Mono', fontSize: 22, color: '#0B0B0C', background: t.acc, padding: '4px 10px', flexShrink: 0}}>NOTE</div>
+        <div style={{fontFamily: 'In5', fontSize: 26, lineHeight: 1.3, color: t.fg}}>The 694K screenshot was taken in 2023, before we lost access to the account in a hack.</div>
+      </Abs>
     </>);
   },
   () => (<>
-    <Abs y={170}><Kick>Last 30 days</Kick></Abs>
+    <Abs y={170}><Kick>30 days · 2023</Kick></Abs>
     <Abs y={270}><Big v="6.8M" size={360} /></Abs>
     <Abs y={600}><Title size={92}>accounts reached<br />in <Hi>30 days.</Hi></Title></Abs>
     <Shot src="igdash.jpg" w={936} style={{left: 72, top: 870}} rot={-1} />

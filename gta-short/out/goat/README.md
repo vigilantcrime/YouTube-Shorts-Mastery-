@@ -50,7 +50,7 @@ This page starts at zero. Like you did. 🐐 Follow and watch it grow. DM "GOAT"
 #growthagency #socialmediagrowth #ugc #creators
 
 **6 · Instagram 694K**
-From 900 followers to the biggest UK drill page on Instagram. 6.8M accounts reached in the last 30 days. DM "PAGE" if you want one like it.
+From 900 followers to 694K and the biggest UK drill page on Instagram, reaching 6.8M accounts in 30 days (2023 screenshots, taken before we lost access to the account in a hack). DM "PAGE" if you want one like it.
 #instagramgrowth #ukdrill #pagegrowth #socialmediamarketing
 
 **7 · The GOAT system**
