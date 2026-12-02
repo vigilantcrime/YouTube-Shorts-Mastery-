@@ -18,7 +18,7 @@ class Mix:
         self.mus = np.zeros((2, self.N)); self.sfx = np.zeros((2, self.N)); self.wet = np.zeros((2, self.N))
     def _place(self, buf, x, at, g, pan):
         i = int(round(at * SR)); L = np.cos((pan + 1) * np.pi / 4) * g; R = np.sin((pan + 1) * np.pi / 4) * g
-        if i >= self.N: return
+        if i >= self.N or i + len(x) <= 0: return
         a = max(0, -i); j = min(self.N, i + len(x)); i0 = max(0, i)
         buf[0, i0:j] += L * x[a:a + j - i0]; buf[1, i0:j] += R * x[a:a + j - i0]
     def S(self, x, at, g=1.0, pan=0.0, rev=0.25): self._place(self.sfx, x, at, g, pan); self._place(self.wet, x, at, g * rev, pan)

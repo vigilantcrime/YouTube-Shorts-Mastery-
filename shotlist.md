@@ -422,3 +422,7 @@ Props: rope bridge (16 planks, hand ropes), anchor posts, red knife, the cut rop
 ## GOAT OF UGC Reel 11: "Masks" (one continuous shot, 26s)
 World: void floor, three masked friends, a tall mirror pane, a vertical wall of lime light. Moves: **back-turned glide** (slow lateral track that keeps the friends behind him in frame) → **mirror hold** → **follow into the light**.
 Props: white smiling masks that slip off when his back is turned and snap back when he glances, mirror showing the truth (knives), lime light wall, masks melting and dropping.
+
+## GOAT OF UGC Reel 12: "The Spotlight" (one continuous shot, 26s)
+World: void floor, one stage spotlight on a rig. Moves: **shove-jostle hold** (small jolts on each push) → **dark-side drift** → **light-swing follow** (the beam and camera both leave them) → **stage-widen pull-back**.
+Props: moving spotlight rig, figures lit/unlit by distance to the beam, shove poses, crowd posing in a stolen beam, lime stage floor.
