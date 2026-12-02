@@ -414,3 +414,7 @@ Props: terrain-following IK walk, lime sun ×2 (second one bigger), red rain str
 ## GOAT OF UGC Reel 9: "The Table" (one continuous shot, 26.7s)
 World: a long grey dinner table with seated red-eyed guests and a stove, then a lime table built in the open, separated by a glass wall. Moves: **serving dolly** along the table → **yank-fall jolt** → **walk-out pan** → **plank-build glide** → **two-room wide** across the glass.
 Props: tray of glowing plates, eating guests, yanked chair, floor sit, the loyal one with a plate, planks flying into a lime table, lime chairs, glass wall with guests pressing on it, toast.
+
+## GOAT OF UGC Reel 10: "The Bridge" (one continuous shot, 26.7s)
+World: two cliffs over a void (left grey, right lime and higher), a rope bridge with planks. Moves: **bridge-walk track** → **cut-snap swing follow** (camera swings with the bridge as it slams the wall) → **ladder-climb rise** → **summit wide** while the gap widens.
+Props: rope bridge (16 planks, hand ropes), anchor posts, red knife, the cut rope end falling, bridge-as-ladder, widening chasm.
