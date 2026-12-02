@@ -65,7 +65,8 @@ const Header: React.FC<{f: number; s: Story}> = ({f, s}) => {
 };
 
 /* ---------- room shell ---------- */
-const covered = (f: number, room: number) => { const k = kk(f, T.TW0, T.TW1); const at = [0.62, 0.3, 0.0][room]; return clamp01((k - at) / 0.08); };
+const towerTop = (f: number) => { const k = kk(f, T.TW0, T.TW1); const baseY = ROOM_Y[2] + FLOOR - 28 * 1.85 - 40; return lerp(baseY - 40, ROOM_Y[0] + 30, k); };
+const covered = (f: number, room: number) => (f < T.TW0 - 2 ? 0 : clamp01((ROOM_Y[room] + RH + 30 - towerTop(f)) / 50));
 type Theme = {wall: string; plank: string; trim: string; label: string};
 const Shell: React.FC<{th: Theme; children?: React.ReactNode; f: number; glow?: number; cover?: number}> = ({th, children, f, glow = 0, cover = 0}) => (
   <g>
@@ -214,7 +215,7 @@ const HeroRoom: React.FC<{f: number; s: Story}> = ({f, s}) => {
       {sit < 0.5 ? <g><HeadOnPillow look={HERO} face="sleep" f={f} /><Zz f={f} x={92} y={128} /></g> : <g><Chibi j={heroDayJ} look={HERO} face="smug" facing={1} /><Phone p={[heroDayJ.rW[0] + 4, heroDayJ.rW[1] - 10]} glow={LIME} /></g>}
       {s.win.map((txt, i) => <Pill key={i} x={490} y={92 + (i % 2) * 34} text={txt} good o={pulse(f, T.FLIP + 14 + i * 30, 40)} s={0.95} />)}
       <g>
-        <text x={736} y={176} textAnchor="end" fontFamily="Mono" fontSize={15} fill="#fff" opacity={0.85 * (1 - clamp01(tower * 6))} letterSpacing={1}>BANK ACCOUNT</text>
+        <text x={736} y={176} textAnchor="end" fontFamily="Mono" fontSize={15} fill="#fff" opacity={f >= T.TW0 - 2 ? 0 : 0.85} letterSpacing={1}>BANK ACCOUNT</text>
         {tower <= 0 && <Txt x={736} y={214} s={38} c={LIME} anchor="end">{money(bankV)}</Txt>}
         <Bag x={870} y={FLOOR - 28 * bag} s={bag} cash={6} />
       </g>
@@ -237,7 +238,8 @@ const Tower: React.FC<{f: number; s: Story}> = ({f, s}) => {
   const n = Math.max(1, Math.floor((baseY - topY) / 17));
   const v = Math.round(lerp(s.bank[s.bank.length - 1], s.final, k) / 100) * 100;
   return (
-    <g>
+    <g clipPath="url(#bldg)">
+      <defs><clipPath id="bldg"><rect x={0} y={ROOM_Y[0]} width={W} height={ROOM_Y[2] + RH - ROOM_Y[0]} /></clipPath></defs>
       {Array.from({length: n}).map((_, i) => <g key={i}><rect x={812 + (i % 3) * 2 - 2} y={baseY - (i + 1) * 17} width={116} height={15} rx={3} fill={i % 2 ? '#9CD12A' : '#B5E636'} stroke={OUT} strokeWidth={2.5} /><rect x={858} y={baseY - (i + 1) * 17 + 3} width={24} height={9} rx={4} fill="#6E9A10" /></g>)}
       {Array.from({length: 10}).map((_, i) => { const t = ((f * 0.05 + i * 0.1) % 1); return <rect key={i} x={830 + Math.sin(i * 3 + f * 0.1) * 60} y={topY - 20 - t * 70} width={22} height={12} rx={2} fill="#B5E636" stroke={OUT} strokeWidth={2} transform={`rotate(${f * 6 + i * 40} ${840 + Math.sin(i * 3) * 60} ${topY - 20 - t * 70})`} opacity={1 - t} />; })}
       <Txt x={790} y={topY + 18} s={40} c={LIME} anchor="end">{money(v)}</Txt>
@@ -264,7 +266,7 @@ export const NightScene: React.FC<{s: Story; f: number}> = ({s, f}) => (
     <g transform={`translate(0 ${ROOM_Y[1]})`}><MidRoom f={f} s={s} /></g>
     <g transform={`translate(0 ${ROOM_Y[2]})`}><HeroRoom f={f} s={s} /></g>
     <Tower f={f} s={s} />
-    {f > T.END_GHOST && <Txt x={540} y={ROOM_Y[1] + 130} s={40} c="#fff" o={0.55 * clamp01((f - T.END_GHOST) / 10)}>{s.end[0]}</Txt>}
+    {f > T.END_GHOST && <Txt x={400} y={ROOM_Y[1] + 96} s={s.end[0].length > 30 ? 32 : 38} c="#fff" o={0.55 * clamp01((f - T.END_GHOST) / 10)}>{s.end[0]}</Txt>}
   </svg>
 );
 
