@@ -439,3 +439,8 @@ Props: moving spotlight rig, figures lit/unlit by distance to the beam, shove po
   bookies "BET" + blowing slips vs. a money tree on a dusk hill · corridor job queue vs. office hiring desk · sofa + TV vs. marathon finish line ·
   airport arrivals vs. sunset beach deckchair · garage "COMING SOON" vs. LED "SOLD OUT" launch · seminar hall vs. agency client board
 - Items used: price tags, shopping bags, bills, betting slips, boarding passes, certificates, chains, watch, notifications, speech bubbles, skill badges, parcels, coin jar, camera/mic/light, takeaway bags, cups, envelopes
+
+## GOAT OF UGC Reels 13–15 ("they tried to bury him", reverse-engineered from a pit-and-shovel reel; one continuous shot each, 17–18 s)
+- **Reel 13 "The Pit":** a brick-lined shaft in the glossy floor, shovel crowd, insult dirt layers that fill the pit and rise into a mound, a floating lime trophy, layers rippling lime. Moves: **edge hold → drop-chase into the shaft (roll −2.5°) → layer-locked rise → trophy push → crane-out wide**.
+- **Reel 14 "The Flood":** a glass tank, scaffold with red jerry cans, red flood water, floating word-planks as a raft, overflow spill washing the crowd off, lime ledge. Moves: **wide establishing → push into the tank → buoyant rise with bob roll → spill pan left → settle wide**.
+- **Reel 15 "The Lighthouse":** thrown word-stones caught and stacked into a tower, a giant final stone cracking into a lime lamp, lantern house, sweeping lime beam onto the crowd. Moves: **close hold → stacking crane-up → dutch push (2.5°) on the crack → beam-follow pan down → wide settle**.
