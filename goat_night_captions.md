@@ -1,4 +1,4 @@
-# GOAT OF UGC: night series captions (10 videos, 20.5 s each, silent for your music)
+# GOAT OF UGC: night series captions (10 videos, 20.5 s each, full 1080×1920, SFX mixed in at −20 LUFS, room left for your music)
 
 **1 · Scrolled**
 Everyone's scrolling... except the creator. 📱
