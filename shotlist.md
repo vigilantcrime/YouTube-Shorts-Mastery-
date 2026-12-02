@@ -426,3 +426,16 @@ Props: white smiling masks that slip off when his back is turned and snap back w
 ## GOAT OF UGC Reel 12: "The Spotlight" (one continuous shot, 26s)
 World: void floor, one stage spotlight on a rig. Moves: **shove-jostle hold** (small jolts on each push) → **dark-side drift** → **light-swing follow** (the beam and camera both leave them) → **stage-widen pull-back**.
 Props: moving spotlight rig, figures lit/unlit by distance to the beam, shove poses, crowd posing in a stolen beam, lime stage floor.
+
+## GOAT OF UGC: "night shift" series (10 × 20.5 s, stacked 3-room cutaway, full 1080×1920): now used
+- Header with moon, analog clock and time label; three stacked rooms (red spender / grey sleeper / blue worker) with bank balances
+- Chibi characters; "5 YEARS LATER" flip of the hero room to lime; 7 AM alarm; speech bubbles; a cash tower climbing all three floors; blurred end card
+- Props: beds, phones, desks, laptops, whiteboard, sticky notes, mic + speaker, ring light + products, stock-chart monitor, money bags
+
+## GOAT OF UGC: split-screen series (10 × 14 s, reverse-engineered from a spotlit "price tag" split): now used
+- Act 1 framing: two spotlit columns with light cones, floor pools and a centre divider; mono label + counter above each; items pop onto the characters
+- Move: both turn and walk off while the camera pulls back (zoom out) into a lit world for each; counters lock red/lime; two-line mono message types on
+- Worlds/props used: rented flat vs. shopfront "GOAT CO." · car park + tow truck vs. van depot · pawn shop "WE BUY GOLD" vs. film set · bot audience vs. market stall queue ·
+  bookies "BET" + blowing slips vs. a money tree on a dusk hill · corridor job queue vs. office hiring desk · sofa + TV vs. marathon finish line ·
+  airport arrivals vs. sunset beach deckchair · garage "COMING SOON" vs. LED "SOLD OUT" launch · seminar hall vs. agency client board
+- Items used: price tags, shopping bags, bills, betting slips, boarding passes, certificates, chains, watch, notifications, speech bubbles, skill badges, parcels, coin jar, camera/mic/light, takeaway bags, cups, envelopes

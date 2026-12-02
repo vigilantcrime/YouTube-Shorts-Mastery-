@@ -53,6 +53,7 @@ import {GoatReel10, R10_DUR} from './goat/reel/Reel10';
 import {GoatReel11, R11_DUR} from './goat/reel/Reel11';
 import {GoatReel12, R12_DUR} from './goat/reel/Reel12';
 import {NightComp, NIGHT_DUR, STORIES} from './goat/tl/stories';
+import {PTComp, PT_DUR, PT_STORIES} from './goat/pt';
 import {BmFilm, BM_DUR, rFrames} from './bm/Film';
 
 export const FPS = 30;
@@ -60,6 +61,7 @@ export const Root = () => (
   <>
     <Composition id="BmFilm" component={BmFilm} durationInFrames={Math.round(BM_DUR * 30)} fps={30} width={1920} height={1080} />
     {STORIES.map((_, i) => <Composition key={i} id={`GoatNight${i + 1}`} component={NightComp(i)} durationInFrames={NIGHT_DUR} fps={30} width={1080} height={1920} />)}
+    {PT_STORIES.map((_, i) => <Composition key={`pt${i}`} id={`GoatPT${i + 1}`} component={PTComp(i)} durationInFrames={PT_DUR} fps={30} width={1080} height={1920} />)}
     <Composition id="GoatReel12" component={GoatReel12} durationInFrames={R12_DUR} fps={30} width={1080} height={1920} />
     <Composition id="GoatReel11" component={GoatReel11} durationInFrames={R11_DUR} fps={30} width={1080} height={1920} />
     <Composition id="GoatReel10" component={GoatReel10} durationInFrames={R10_DUR} fps={30} width={1080} height={1920} />
