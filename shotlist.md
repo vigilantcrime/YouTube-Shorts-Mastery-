@@ -418,3 +418,7 @@ Props: tray of glowing plates, eating guests, yanked chair, floor sit, the loyal
 ## GOAT OF UGC Reel 10: "The Bridge" (one continuous shot, 26.7s)
 World: two cliffs over a void (left grey, right lime and higher), a rope bridge with planks. Moves: **bridge-walk track** → **cut-snap swing follow** (camera swings with the bridge as it slams the wall) → **ladder-climb rise** → **summit wide** while the gap widens.
 Props: rope bridge (16 planks, hand ropes), anchor posts, red knife, the cut rope end falling, bridge-as-ladder, widening chasm.
+
+## GOAT OF UGC Reel 11: "Masks" (one continuous shot, 26s)
+World: void floor, three masked friends, a tall mirror pane, a vertical wall of lime light. Moves: **back-turned glide** (slow lateral track that keeps the friends behind him in frame) → **mirror hold** → **follow into the light**.
+Props: white smiling masks that slip off when his back is turned and snap back when he glances, mirror showing the truth (knives), lime light wall, masks melting and dropping.
