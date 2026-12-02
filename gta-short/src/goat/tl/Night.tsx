@@ -204,12 +204,12 @@ const HeroRoom: React.FC<{f: number; s: Story}> = ({f, s}) => {
   const bankV = Math.round((f < T.TW0 ? bankAt(f) : lerp(s.bank[s.bank.length - 1], s.final, tower)) / 100) * 100;
   const bag = lerp(1.15, 1.85, clamp01((f - T.FLIP) / 110));
   const sit = kk(f, T.FALL, T.FALL + 16);
-  const heroDay = cfk(mixPose(SIT_EDGE, {...SIT_EDGE, ru: 60, rf: 160, h: 176}, 1), [326, 194]);
+  const heroDay = cfk(mixPose(SIT_EDGE, {...SIT_EDGE, ru: 60, rf: 160, h: 176}, 1), [340, 194]);
   const heroDayJ = withArm(heroDay, 'r', [heroDay.Hd[0] + 30, heroDay.Hd[1] + 14], 1);
   const success = (
     <Shell th={{wall: '#16220A', plank: '#101A06', trim: LIME, label: s.rooms[2]}} f={f} glow={1} cover={covered(f, 2)}>
       {Array.from({length: 16}).map((_, i) => { const x = (i * 71) % 1040 + 20, y = 30 + ((i * 47 + f * (0.6 + (i % 3) * 0.3)) % 210); return <text key={i} x={x} y={RH - y} fontFamily="HeroBlack" fontSize={i % 2 ? 18 : 12} fill={i % 3 ? LIME : '#FFE27A'} opacity={0.5 + 0.4 * Math.sin(f * 0.2 + i)}>{i % 2 ? '+' : '•'}</text>; })}
-      <Txt x={28} y={104} s={Math.min(50, Math.floor(50 * 290 / textW(s.sign, 'HeroBlack', 50)))} c={LIME} anchor="start">{s.sign}</Txt>
+      <Txt x={28} y={104} s={Math.min(50, Math.floor(50 * 236 / textW(s.sign, 'HeroBlack', 50)))} c={LIME} anchor="start">{s.sign}</Txt>
       <Bed blanket={LIME} cover={sit < 0.5} gold />
       <Stand glow={LIME} />
       {sit < 0.5 ? <g><HeadOnPillow look={HERO} face="sleep" f={f} /><Zz f={f} x={160} y={168} rise={34} /></g> : <g><Chibi j={heroDayJ} look={HERO} face="smug" facing={1} /><Phone p={[heroDayJ.rW[0] + 4, heroDayJ.rW[1] - 10]} glow={LIME} /></g>}
