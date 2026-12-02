@@ -40,12 +40,14 @@ import {GpThumb} from './gp/Thumb';
 import {GpThumb2} from './gp/Thumb2';
 import {GxFilm, GX_DUR} from './gx/Film';
 import {GoatSlides, GoatLogo, GoatGrid} from './goat/Comps';
+import {GoatReel1, R1_DUR} from './goat/reel/Reel1';
 import {BmFilm, BM_DUR, rFrames} from './bm/Film';
 
 export const FPS = 30;
 export const Root = () => (
   <>
     <Composition id="BmFilm" component={BmFilm} durationInFrames={Math.round(BM_DUR * 30)} fps={30} width={1920} height={1080} />
+    <Composition id="GoatReel1" component={GoatReel1} durationInFrames={R1_DUR} fps={30} width={1080} height={1920} />
     <Composition id="GoatSlides" component={GoatSlides} durationInFrames={63} fps={30} width={1080} height={1350} />
     <Composition id="GoatLogo" component={GoatLogo} durationInFrames={3} fps={30} width={1080} height={1080} />
     <Composition id="GoatGrid" component={GoatGrid} durationInFrames={1} fps={30} width={1080} height={2090} />

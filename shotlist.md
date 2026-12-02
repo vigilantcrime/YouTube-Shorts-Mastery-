@@ -352,3 +352,19 @@ One unbroken camera inside a police control room: a curved 4×3 monitor wall tha
 Moves: **wall-arc swing** (camera swings back along the curved wall between screens) · **screen-to-screen glide** · **tilt up to the split-flap board** · **dive through the glass into the alley feed** (final shot).
 Settings: CCTV high street, doorbell cam, bus-front cam, shop interior cam (outfit change), motorway pole cam (chase), rear alley (final), top-down tactical town map with ANPR gates, TPAC top-down tactics board (stinger/box/static stop, Battenburg cars), synthwave "game logic" screen, ANPR live-read log, 1-in-20 officer grid, escalation ladder, Palantir link chart.
 Captions: dispatch-log strip (timestamped "CTRL ›" radio-log lines).
+
+---
+
+## GOAT OF UGC Reel 1: "Environment" (glowing stick-figure allegory, 9:16, 24.5s, no VO)
+Format: 2D glowing stick figures on a black void with a glossy reflective floor. One accent colour each: lime for growth and the supporter's goat horns, red for the evil eye. Typed, tracked mono caption in the upper third. GOATOFUGC is embossed on the floor face.
+
+| # | Beat | Setting | Lighting | Camera move |
+|---|---|---|---|---|
+| 1 | "He started making money online." | Dark bedroom floor, cross-legged at a laptop, a window behind, +£ ticks rising | Single lime laptop glow, faint moonlight | **Bokeh resolve** (defocused lime blobs sharpen) |
+| 2 | "His friends started watching. Not supporting." | Hall of five friends in depth rows, red evil eyes ignite | Cold overhead strip lights | **Spotlight-iris sweep** (the light hole travels right to left) |
+| 3 | "He couldn't even get monetised." | MONETISATION card in the foreground, NOT ELIGIBLE stamp, friends laughing | Red backlight bloom | **Heartbeat pulse** with an RGB split on each beat |
+| 4 | "He almost quit." | Empty void, hugging his knees, laptop shut, friends walk off | One cold top cone | **Clock-hand pivot** (the world turns about the bottom-left corner) |
+| 5 | "Until one person believed in him." | A lime-horned supporter walks in and pulls him up | Lime rim from the left | **Tilt-shift sweep** (sharp band travels down) |
+| 6 | "Sometimes your environment is everything." | Lime grid floor, clapping horned crowd, MONETISED stamp | Lime ambient glow | **Barn-door reveal** (two black panels part) |
+
+Props now used: stick-figure rig, evil-eye almond, goat horns on a figure, laptop line-icon, +£ ticks, MONETISATION bars card, NOT ELIGIBLE / MONETISED stamps, barn doors, iris mask.
