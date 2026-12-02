@@ -12,7 +12,7 @@ export const footAt = (steps: Step[], foot: 'L' | 'R', f: number, start: P): P =
   }
   return pos;
 };
-export type WalkOpts = {arms?: (f: number, S: P, face: number) => [P, P] | null; face?: (f: number) => number | null; lean?: number};
+export type WalkOpts = {arms?: (f: number, S: P, face: number) => [P, P] | null; face?: (f: number) => number | null; lean?: number; th?: (f: number, face: number) => {t?: number; h?: number; dy?: number} | null};
 export const makeWalker = (steps: Step[], startL: P, startR: P, o: WalkOpts = {}) => (f: number): J => {
   const lF = footAt(steps, 'L', f, startL), rF = footAt(steps, 'R', f, startR);
   const mid = lp(lF, rF, 0.5);
@@ -26,8 +26,9 @@ export const makeWalker = (steps: Step[], startL: P, startR: P, o: WalkOpts = {}
   const sw = clamp01(Math.abs(lF[0] - rF[0]) / 90) * (lF[0] - rF[0] > 0 ? 1 : -1);
   const S: P = [hip[0], hip[1] - 78];
   const arms = o.arms?.(f, S, face) ?? [[S[0] - sw * 30 + face * 8, S[1] + 88], [S[0] + sw * 30 + face * 8, S[1] + 88]] as [P, P];
-  const lean = o.lean ?? 1;
-  return ik({hip, t: 180 - face * (moving ? 9 : 3) * lean, h: 180 - face * (moving ? 6 : 2) * lean, lF, rF, face, lW: arms[0], rW: arms[1]});
+  const lean = o.lean ?? 1; const ov = o.th?.(f, face) ?? {};
+  if (ov.dy) hip[1] += ov.dy;
+  return ik({hip, t: ov.t ?? 180 - face * (moving ? 9 : 3) * lean, h: ov.h ?? 180 - face * (moving ? 6 : 2) * lean, lF, rF, face, lW: arms[0], rW: arms[1]});
 };
 /* walk on flat ground from x0 to x1 starting at frame a with given cadence; returns steps (alternating feet) */
 export const flatWalk = (x0: number, x1: number, y: number, a: number, cadence = 12, stride = 70, first: 'L' | 'R' = 'R'): Step[] => {

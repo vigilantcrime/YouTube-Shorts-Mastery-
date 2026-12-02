@@ -390,3 +390,7 @@ Props now used: 700K tower, floating lime step-blocks with labels, broken red bl
 ## GOAT OF UGC Reel 3: "The Step" (one continuous shot, 28s)
 World: void floor, a high lime platform, his own zigzag staircase rising above it to a summit. Moves: low tracking walk-in → **weight-dip hold** on the kneeling back → **reach-up tilt** → **zigzag climb-lock** → **collapse wide-out** (pull to 0.86 to show both levels) → **summit settle**.
 Props: all-fours human step, rope-less platform, HAHA/LOL/BYE smoke-words, energy drain particles platform→him, tilting/crumbling platform, summit slab.
+
+## GOAT OF UGC Reel 4: "The Knife" (one continuous shot, 26.7s)
+World: void floor, two figures arm in arm, a lime orb. Moves: **side-by-side tracking walk** → **stab push with roll** (z 1.8, −2°) → **orb-roll follow** → **thief chase pan** → **long return pan** → **orb-rise crane wide** (z 0.8).
+Props: lime idea-orb, red knife glint, back wound that heals to a lime scar, grey dead orb, palms-together ignition, rising orb-sun with rays, lime floor grid.
