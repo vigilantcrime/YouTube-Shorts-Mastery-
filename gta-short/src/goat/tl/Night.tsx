@@ -72,7 +72,7 @@ const toRoom = (x: number, y: number): P => [SX + x * SC, SY + y * SC];
 const TOWER_BASE = ROOM_Y[2] + toRoom(0, FLOOR - 28 * BAG_MAX - 40 * BAG_MAX)[1];
 const TOWER_X = toRoom(BAG_X, 0)[0];
 const towerTop = (f: number) => lerp(TOWER_BASE - 30, ROOM_Y[0] + 40, kk(f, T.TW0, T.TW1));
-const covered = (f: number, room: number) => (f < T.TW0 - 2 ? 0 : clamp01((ROOM_Y[room] + RH - towerTop(f)) / (RH - 220)));
+const covered = (f: number, room: number) => (f < T.TW0 - 2 ? 0 : clamp01((ROOM_Y[room] + RH - towerTop(f)) / (RH - 380)));
 type Theme = {wall: string; plank: string; trim: string; label: string};
 const Shell: React.FC<{th: Theme; children?: React.ReactNode; f: number; glow?: number; ui?: React.ReactNode}> = ({th, children, f, glow = 0, ui}) => (
   <g>
@@ -127,7 +127,7 @@ const Phone: React.FC<{p: P; glow: string; rot?: number}> = ({p, glow, rot = 0})
 const scrollHue = (f: number) => ['#FF5A7A', '#5AB8FF', '#FFD25A', '#8AFF8A', '#C77DFF'][Math.floor(f / 18) % 5];
 
 const LowRoom: React.FC<{f: number; s: Story}> = ({f, s}) => {
-  const up = kk(f, T.DAWN + 4, T.DAWN + 14), fall = kk(f, T.FALL, T.FALL + 14);
+  const up = kk(f, T.DAWN + 4, T.DAWN + 14), fall = kk(f, T.FALL - 6, T.FALL + 6);
   const hue = scrollHue(f);
   let person: React.ReactNode;
   if (up < 0.5) {
@@ -152,7 +152,7 @@ const LowRoom: React.FC<{f: number; s: Story}> = ({f, s}) => {
 };
 const Bubble: React.FC<{x: number; y: number; text: string; o: number}> = ({x, y, text, o}) => { const w = textW(text, 'HeroBlack', 30) + 44; return <g opacity={o} transform={`translate(${x} ${y}) scale(${0.7 + 0.3 * o})`}><rect x={-w / 2} y={-28} width={w} height={56} rx={16} fill="#fff" stroke={OUT} strokeWidth={4} /><path d="M10 26 l 16 22 l 6 -24 z" fill="#fff" stroke={OUT} strokeWidth={4} strokeLinejoin="round" /><rect x={8} y={20} width={26} height={10} fill="#fff" /><text x={0} y={11} textAnchor="middle" fontFamily="HeroBlack" fontSize={30} fill={OUT}>{text}</text></g>; };
 const MidRoom: React.FC<{f: number; s: Story}> = ({f, s}) => {
-  const up = kk(f, T.DAWN + 8, T.DAWN + 18), fall = kk(f, T.FALL + 6, T.FALL + 20);
+  const up = kk(f, T.DAWN + 8, T.DAWN + 18), fall = kk(f, T.FALL - 4, T.FALL + 8);
   const mi = s.mid.length; const v = s.mid[Math.min(mi - 1, Math.floor((Math.min(f, T.DAWN) / T.DAWN) * mi))];
   let person: React.ReactNode;
   if (up < 0.5) person = <g><HeadOnPillow look={MID} face="sleep" f={f} /><Zz f={f} x={92} y={128} /></g>;

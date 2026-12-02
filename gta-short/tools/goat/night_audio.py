@@ -127,8 +127,8 @@ mx.S(riser(fr(T['TW1'] - T['TW0'])), fr(T['TW0']), 0.6, 0.3, 0.4)
 for k, f0 in enumerate(range(T['TW0'], T['TW1'], 3)): mx.S(coin(76 + (k // 4) % 24), fr(f0), 0.07 + 0.08 * k / 32, 0.45, 0.2)
 mx.S(kaching(), fr(T['TW1']), 0.9, 0.45, 0.6); mx.S(impact(38, 1.8, 0.2), fr(T['TW1']), 0.75, 0.3, 0.6); mx.S(shimmer(1.2), fr(T['TW1']), 0.6, 0.45, 0.8)
 # they drop; he sits up and checks his phone
-mx.S(thud(), fr(T['FALL'] + 8), 0.7, LOW, 0.25); mx.S(spring(), fr(T['FALL'] + 8), 0.8, LOW, 0.3)
-mx.S(thud(), fr(T['FALL'] + 14), 0.65, MID, 0.25); mx.S(spring(), fr(T['FALL'] + 14), 0.8, MID, 0.3)
+mx.S(thud(), fr(T['FALL']), 0.7, LOW, 0.25); mx.S(spring(), fr(T['FALL']), 0.8, LOW, 0.3)
+mx.S(thud(), fr(T['FALL'] + 2), 0.65, MID, 0.25); mx.S(spring(), fr(T['FALL'] + 2), 0.8, MID, 0.3)
 mx.S(rustle(0.6), fr(T['FALL']), 0.45, HERO, 0.2); mx.S(notif(), fr(T['FALL'] + 20), 0.5, HERO, 0.4)
 
 # ---------- the end ----------
