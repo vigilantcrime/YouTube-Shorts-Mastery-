@@ -6,9 +6,9 @@ import {ARMS_UP, Glow, LIME, Street, Txt, front, runJ, seatJ, standJ} from '../K
 import {RED} from '../Items';
 import {fkFeet} from '../../reel/rig2';
 
-const RUN0 = 292, RUN1 = 322, TAPE = 260, POP = 300;
+const RUN0 = 292, RUN1 = 322, TAPE = 240, POP = 300;
 const mo = (v: number) => '£' + Math.round(v).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',') + '/MO';
-const runX = (f: number) => lerp(40, 344, kk(f, RUN0, RUN1, (x) => Math.min(1, Math.max(0, x))));
+const runX = (f: number) => lerp(40, 326, kk(f, RUN0, RUN1, (x) => Math.min(1, Math.max(0, x))));
 const Back: React.FC<EnvProps> = ({f, jr}) => {
   const broke = jr.H[0] > TAPE;
   return (
@@ -32,11 +32,11 @@ const Back: React.FC<EnvProps> = ({f, jr}) => {
       {[[100, 0.6], [250, 0.5], [400, 0.55]].map(([x, o], i) => <g key={i}><rect x={x - 4} y={-760} width={8} height={300} fill="#333" /><Glow x={x} y={-460} rx={40} ry={20} c="#F4F4F4" o={o as number} /><polygon points={`${x - 20},-460 ${x + 20},-460 ${x + 120},0 ${x - 120},0`} fill="#F4F4F4" opacity={0.03} /></g>)}
       {Array.from({length: 13}).map((_, i) => { const x = 22 + i * 37; const b = Math.sin(f * 0.4 + i * 1.7) * (f > RUN0 ? 5 : 1.5); return <g key={i} transform={`translate(${x} ${-70 + b})`} opacity={0.55}><circle cx={0} cy={-34} r={13} fill="#555" /><path d="M-20 0 Q -20 -22 0 -22 Q 20 -22 20 0 Z" fill="#4A4A4A" />{f > RUN0 + 20 && i % 3 === 0 && <path d={`M${-8} -40 l -10 -24`} stroke="#555" strokeWidth={7} strokeLinecap="round" />}</g>; })}
       <rect x={14} y={-56} width={480} height={10} fill="#3A3A3A" /><rect x={14} y={-46} width={480} height={4} fill="#222" />
-      <rect x={250} y={-430} width={12} height={430} fill="#2A2A2A" /><rect x={428} y={-430} width={12} height={430} fill="#2A2A2A" />
-      <rect x={238} y={-470} width={214} height={56} fill="#0D0D0D" stroke={LIME} strokeWidth={3} /><Txt x={345} y={-432} s={32} c={LIME} ls={0.22} glow>FINISH</Txt>
-      <rect x={270} y={-540} width={150} height={44} fill="#0D0D0D" stroke="#444" strokeWidth={2} /><Txt x={345} y={-510} s={20} c="#E8E8E8">2:58:{String(Math.min(59, 41 + Math.floor(Math.max(0, f - RUN0) / 30))).padStart(2, '0')}</Txt>
-      {!broke ? <line x1={256} y1={-150} x2={434} y2={-150} stroke="#F4F4F4" strokeWidth={4} /> : <g><path d={`M256 -150 Q 270 ${-110 + Math.sin(f * 0.3) * 6} 276 -70`} fill="none" stroke="#F4F4F4" strokeWidth={4} /><path d={`M434 -150 Q 420 ${-110 + Math.cos(f * 0.3) * 6} 414 -70`} fill="none" stroke="#F4F4F4" strokeWidth={4} /></g>}
-      {f > RUN1 - 4 && Array.from({length: 40}).map((_, i) => { const t = f - RUN1 + 4; const x = 250 + ((i * 53) % 190) + Math.sin(t * 0.1 + i) * 12; const y = -700 + ((t * (3 + (i % 4)) + i * 41) % 700); return <rect key={i} x={x} y={y} width={7} height={4} fill={i % 3 ? LIME : '#F4F4F4'} transform={`rotate(${t * 9 + i * 30} ${x} ${y})`} />; })}
+      <rect x={230} y={-430} width={12} height={430} fill="#2A2A2A" /><rect x={408} y={-430} width={12} height={430} fill="#2A2A2A" />
+      <rect x={218} y={-470} width={214} height={56} fill="#0D0D0D" stroke={LIME} strokeWidth={3} /><Txt x={325} y={-432} s={32} c={LIME} ls={0.22} glow>FINISH</Txt>
+      <rect x={250} y={-540} width={150} height={44} fill="#0D0D0D" stroke="#444" strokeWidth={2} /><Txt x={325} y={-510} s={20} c="#E8E8E8">2:58:{String(Math.min(59, 41 + Math.floor(Math.max(0, f - RUN0) / 30))).padStart(2, '0')}</Txt>
+      {!broke ? <line x1={236} y1={-150} x2={414} y2={-150} stroke="#F4F4F4" strokeWidth={4} /> : <g><path d={`M236 -150 Q 250 ${-110 + Math.sin(f * 0.3) * 6} 256 -70`} fill="none" stroke="#F4F4F4" strokeWidth={4} /><path d={`M414 -150 Q 400 ${-110 + Math.cos(f * 0.3) * 6} 394 -70`} fill="none" stroke="#F4F4F4" strokeWidth={4} /></g>}
+      {f > RUN1 - 4 && Array.from({length: 40}).map((_, i) => { const t = f - RUN1 + 4; const x = 230 + ((i * 53) % 190) + Math.sin(t * 0.1 + i) * 12; const y = -700 + ((t * (3 + (i % 4)) + i * 41) % 700); return <rect key={i} x={x} y={y} width={7} height={4} fill={i % 3 ? LIME : '#F4F4F4'} transform={`rotate(${t * 9 + i * 30} ${x} ${y})`} />; })}
       <rect x={14} y={0} width={480} height={30} fill="#141416" />
     </g>
   );
@@ -71,9 +71,9 @@ export const S07: Story = {
     after: (c) => {
       if (c.f < RUN0) return {j: standJ(c.to, {t: 172, h: 176, lu: 30, lf: 60, ru: -20, rf: 40, lt: 14, ls: 4, rt: -16, rs: -8}), side: 1, face: 1};
       if (c.f < RUN1 + 4) return {j: runJ(runX(c.f), (runX(c.f) - 40) / 26, 1), side: 1, face: 1};
-      return {j: mixJ(runJ(runX(RUN1 + 4), (runX(RUN1 + 4) - 40) / 26, 1), fkFeet(ARMS_UP(c.f), 344, 0), kk(c.f, RUN1 + 4, RUN1 + 14)), side: 1 - kk(c.f, RUN1 + 4, RUN1 + 14), face: 1};
+      return {j: mixJ(runJ(runX(RUN1 + 4), (runX(RUN1 + 4) - 40) / 26, 1), fkFeet(ARMS_UP(c.f), 326, 0), kk(c.f, RUN1 + 4, RUN1 + 14)), side: 1 - kk(c.f, RUN1 + 4, RUN1 + 14), face: 1};
     },
   },
   Back,
-  sfx: [[RUN0, 'run'], [314, 'tape'], [RUN1, 'cheer'], [POP, 'notif']],
+  sfx: [[RUN0, 'run'], [313, 'tape'], [RUN1, 'cheer'], [POP, 'notif']],
 };

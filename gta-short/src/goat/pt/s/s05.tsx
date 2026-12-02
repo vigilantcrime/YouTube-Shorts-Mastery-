@@ -10,7 +10,7 @@ const PLANT0 = 268, GROW0 = 290, GROW1 = 380;
 const Tree: React.FC<{f: number}> = ({f}) => {
   const g = kk(f, GROW0, GROW1, (x) => { const t = clamp01(x); return 1 - Math.pow(1 - t, 2.2); });
   if (f < PLANT0) return null;
-  const h = 440 * g; const x = 272;
+  const h = 500 * g; const x = 360;
   const blobs: [number, number, number][] = [[0, -1, 120], [-90, -0.86, 86], [92, -0.88, 90], [-40, -1.12, 92], [50, -1.14, 86], [-140, -0.72, 60], [140, -0.74, 62]];
   return (
     <g>
@@ -40,11 +40,11 @@ const Back: React.FC<EnvProps> = ({f}) => (
     {/* right: an open hill at dusk */}
     <rect x={14} y={-760} width={480} height={760} fill="url(#dusk)" />
     <defs><linearGradient id="dusk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#0E1016" /><stop offset="0.7" stopColor="#262A33" /><stop offset="1" stopColor="#3B3A36" /></linearGradient></defs>
-    <circle cx={400} cy={-160} r={46} fill="#F3E3B8" opacity={0.85} style={{filter: 'drop-shadow(0 0 30px #F3E3B8)'}} />
+    <circle cx={110} cy={-250} r={42} fill="#F3E3B8" opacity={0.85} style={{filter: 'drop-shadow(0 0 30px #F3E3B8)'}} />
     <path d="M14 -40 Q 160 -110 300 -70 Q 420 -40 494 -60 L 494 0 L 14 0 Z" fill="#1C2014" />
     <path d="M14 -10 Q 200 -40 494 -16 L 494 0 L 14 0 Z" fill="#232A16" />
     <Tree f={f} />
-    {f > GROW0 + 30 && <g opacity={kk(f, GROW0 + 30, GROW0 + 40)}><Txt x={250} y={-700} s={18} c="#C8C8C8">£50 A MONTH · 20 YEARS</Txt></g>}
+    {f > GROW0 + 30 && <g opacity={kk(f, GROW0 + 30, GROW0 + 40)}><Txt x={250} y={-740} s={18} c="#C8C8C8">£50 A MONTH · 20 YEARS</Txt></g>}
     <rect x={14} y={0} width={480} height={30} fill="#141611" />
   </g>
 );
@@ -67,7 +67,7 @@ export const S05: Story = {
     after: (c) => ({...front(_mp(ST, POCKETS_OUT, kk(c.f, c.arrive + 8, c.arrive + 22)), c.to), face: 1}),
   },
   R: {
-    label: 'INVESTS', to: 190,
+    label: 'INVESTS', to: 240,
     o: {top: 'shirt', topC: '#D2D2D2', bottom: 'trousers', botC: '#333', shoeC: '#1C1C1C', hair: 'short', hairC: '#1A1A1A'},
     pose: keyed([[0, ST], [14, HOLD]]),
     items: ([
@@ -80,7 +80,7 @@ export const S05: Story = {
     value: (f, base) => (f < GROW0 ? base : lerp(base, 96400, kk(f, GROW0, GROW1 + 10, (x) => Math.pow(Math.min(1, Math.max(0, x)), 2.6)))),
     after: (c) => {
       const k = kk(c.f, GROW0 - 8, GROW0 + 10);
-      const kn = kneelJ(c.to + 40, 1), up = front({t: 180, h: 192, lu: 12, lf: 6, ru: -12, rf: -6, lt: 7, ls: 2, rt: -7, rs: -2}, c.to + 8).j;
+      const kn = kneelJ(c.to + 58, 1), up = front({t: 180, h: 192, lu: 12, lf: 6, ru: -12, rf: -6, lt: 7, ls: 2, rt: -7, rs: -2}, c.to).j;
       return {j: k <= 0 ? kn : mixJ(kn, up, k), side: 1 - k, face: 1};
     },
   },

@@ -44,7 +44,7 @@ const Back: React.FC<EnvProps> = ({f}) => {
       <g transform="translate(108 -218)"><rect x={-24} y={-18} width={48} height={36} rx={3} fill="#E6E6E6" stroke="#000" strokeWidth={2} /><rect x={-16} y={-8} width={32} height={10} fill={LIME} /></g>
       <g transform={`translate(240 -160)`}><path d={`M-40 0 L 0 0 L 0 -26 L -40 -26 Z`} fill="#111" stroke="#666" strokeWidth={2} /><path d={`M-40 -26 L 0 -26 L ${clap ? -4 : 0} ${clap ? -30 : -46} L -40 -40 Z`} fill="#111" stroke="#EEE" strokeWidth={2} /></g>
       <Glow x={260} y={10} rx={240} ry={30} o={0.3} />
-      {f > 300 && <g opacity={kk(f, 300, 308)} transform={`translate(400 ${-430 - 10 * kk(f, 300, 320)})`}><rect x={-62} y={-16} width={124} height={32} rx={16} fill="#111" stroke={LIME} strokeWidth={2.5} /><Txt x={0} y={7} s={17} c={LIME}>+£4,000 SHOOT</Txt></g>}
+      {f > 300 && <g opacity={kk(f, 300, 308)} transform={`translate(320 ${-450 - 10 * kk(f, 300, 320)})`}><rect x={-88} y={-16} width={176} height={32} rx={16} fill="#111" stroke={LIME} strokeWidth={2.5} /><Txt x={0} y={7} s={17} c={LIME}>+£4,000 SHOOT</Txt></g>}
       <Street x0={14} x1={494} c="#191919" />
     </g>
   );
@@ -66,7 +66,7 @@ export const S03: Story = {
   id: 'wears_vs_uses',
   cap: ['HE WORE HIS MONEY.', 'HE PUT HIS TO WORK.'],
   L: {
-    label: 'WEARS IT', to: -180,
+    label: 'WEARS IT', to: -268,
     o: {top: 'shirt', topC: '#F1F1F1', bottom: 'trousers', botC: '#2C2C2C', shoeC: '#F4F4F4', shades: true, hair: 'short', hairC: '#151515'},
     pose: keyed([[0, ST], [14, COCKY], [40, CAP], [62, FLEX], [86, WRIST], [112, WIDE], [138, COCKY]]),
     items: [
@@ -83,7 +83,7 @@ export const S03: Story = {
     after: (c, j) => {
       const reach = kk(c.f, HAND - 14, HAND) * (1 - kk(c.f, SOLD + 4, SOLD + 16));
       const b = front({...POCKETS, h: 176}, c.to).j;
-      return {j: reach > 0 ? armTo(b, 'l', [lerp(b.lW[0], -170, reach), lerp(b.lW[1], -232, reach)], 1) : b, side: 0, face: 1};
+      return {j: reach > 0 ? armTo(b, 'l', [lerp(b.lW[0], -228, reach), lerp(b.lW[1], -236, reach)], 1) : b, side: 0, face: 1};
     },
   },
   R: {

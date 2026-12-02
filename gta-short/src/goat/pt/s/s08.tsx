@@ -34,7 +34,7 @@ const Back: React.FC<EnvProps> = ({f, jl, jr}) => (
     <g transform="translate(440 -110)"><path d="M0 0 Q -10 -180 6 -330" fill="none" stroke="#2B2015" strokeWidth={14} />{[-60, -20, 20, 60, 100].map((a, i) => <path key={i} d={`M6 -330 Q ${6 + Math.cos(a * 0.0175) * 70} ${-360 + Math.sin(a * 0.0175) * 20} ${6 + Math.cos(a * 0.0175) * 120} ${-300 + i * 8}`} fill="none" stroke="#1E1A10" strokeWidth={10} strokeLinecap="round" />)}</g>
     {/* deckchair */}
     <g><path d="M150 -110 L 250 -110 L 290 -200" fill="none" stroke="#3B2B1C" strokeWidth={6} /><path d="M150 -110 L 120 0 M250 -110 L 280 0" stroke="#3B2B1C" strokeWidth={6} /><path d="M160 -112 L 248 -112 L 286 -196" fill="none" stroke="#F4F4F4" strokeWidth={10} /></g>
-    {PINGS.map((t, i) => f > t && <g key={i} opacity={kk(f, t, t + 6) * (1 - kk(f, t + 60, t + 70))} transform={`translate(${190 + (i - 1) * 40} ${-300 - 30 * kk(f, t, t + 40) - i * 6})`}><rect x={-78} y={-18} width={156} height={36} rx={18} fill="#111" stroke={LIME} strokeWidth={2.5} /><Txt x={0} y={7} s={17} c={LIME}>+£{PAY[i].toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',')}</Txt></g>)}
+    {PINGS.map((t, i) => f > t && f < t + 34 && <g key={i} opacity={kk(f, t, t + 5) * (1 - kk(f, t + 26, t + 32))} transform={`translate(${[180, 300, 230][i]} ${-330 - 24 * kk(f, t, t + 30)})`}><rect x={-78} y={-18} width={156} height={36} rx={18} fill="#111" stroke={LIME} strokeWidth={2.5} /><Txt x={0} y={7} s={17} c={LIME}>+£{PAY[i].toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',')}</Txt></g>)}
   </g>
 );
 const Front: React.FC<EnvProps> = ({f, jr}) => (
