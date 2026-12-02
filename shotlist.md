@@ -368,3 +368,17 @@ Format: 2D glowing stick figures on a black void with a glossy reflective floor.
 | 6 | "Sometimes your environment is everything." | Lime grid floor, clapping horned crowd, MONETISED stamp | Lime ambient glow | **Barn-door reveal** (two black panels part) |
 
 Props now used: stick-figure rig, evil-eye almond, goat horns on a figure, laptop line-icon, +£ ticks, MONETISATION bars card, NOT ELIGIBLE / MONETISED stamps, barn doors, iris mask.
+
+## GOAT OF UGC Reel 2: "Leeches wait for you to fall" (stick-figure allegory, 9:16, 28.5s, no VO)
+| # | Beat | Setting | Lighting | Camera move |
+|---|---|---|---|---|
+| 1 | "He lost a 700K page." | Floating 700K profile card over a lone figure; red cracks, ACCOUNT LOST | Lime halo that turns red | **Shatter drop** (frame breaks into shards that fall) |
+| 2 | "So he started again. From zero." | Desk and chair under one hanging bulb, subscriber odometer 0 → 1,247 | Warm bare bulb cone | **Odometer roll** (frame rolls up a notch on each tick) |
+| 3 | "His friends called him broke. Then they left." | Bench under a streetlamp, red taunt bubbles (BROKE / FLOP / GET A REAL JOB / NOBODY WATCHES), friends walk off | Sodium streetlamp | **Autofocus hunt** (blur searches on each insult) |
+| 4 | "He never gave up. 100,000 subscribers." | Lime milestone blocks stack under him (1K → 100K), big counter on the floor | Growing lime halo | **Elastic squash-stretch** on each milestone |
+| 5 | "Then he got demonetised. And they came back." | DEMONETISED stamp, red-eyed friends walk back in | Pulsing red under-glow | **Vignette choke** (dark edges close in) |
+| 6 | "Leeches wait for you to fall. He didn't care." | Ring of reaching leeches, he walks out of it | Red pool fading out | **Seasick sway** that settles when he moves |
+| 7 | "One deal. £70,000." | Handshake with a briefcase figure, PAYMENT RECEIVED £70,000 card | Lime-tinted clean void | **Accordion fold-out** (four bands unfold) |
+| 8 | "And he kept his mouth shut." | Backlit silhouette, finger to lips, tiny leeches far away | Lime backlight | **Aperture-shutter close** to the @goatofugc mark |
+
+Props now used: profile card with crack, shards, hanging bulb, desk/chair, odometer counter, streetlamp + bench, taunt bubbles, milestone block stack, DEMONETISED stamp, leech ring, briefcase, payment card, shush pose, aperture blades.

@@ -12,7 +12,7 @@ export const R1_DUR = 735;
 const W = 1080, H = 1920;
 const LIME = FIG_LIME, RED = FIG_RED;
 const cl = {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'} as const;
-const lin = (f: number, a: number, b: number, x: number, y: number) => interpolate(f, [a, b], [x, y], cl);
+export const lin = (f: number, a: number, b: number, x: number, y: number) => interpolate(f, [a, b], [x, y], cl);
 
 /* scene table: [start, end] */
 export const S = {s1: [0, 105], s2: [105, 225], s3: [225, 330], s4: [330, 435], s5: [435, 555], s6: [555, 735]} as const;
@@ -26,7 +26,7 @@ export const CAPS: [number, number, string][] = [
 ];
 
 /* ---------- shared set pieces ---------- */
-const Floor: React.FC<{y: number; tint?: string; edge?: number; mark?: boolean}> = ({y, tint = '#141416', edge = 0.22, mark = true}) => (
+export const Floor: React.FC<{y: number; tint?: string; edge?: number; mark?: boolean}> = ({y, tint = '#141416', edge = 0.22, mark = true}) => (
   <>
     <defs>
       <linearGradient id={`fl${y}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={tint} /><stop offset="1" stopColor="#050505" /></linearGradient>
@@ -36,7 +36,7 @@ const Floor: React.FC<{y: number; tint?: string; edge?: number; mark?: boolean}>
     {mark && <text x={W / 2} y={y + 330} textAnchor="middle" fontFamily="Mono" fontSize={22} letterSpacing="0.5em" fill="#fff" opacity={0.13}>GOATOFUGC</text>}
   </>
 );
-const Laptop: React.FC<{x: number; y: number; open?: number; glow?: number; s?: number}> = ({x, y, open = 1, glow = 1, s = 1}) => {
+export const Laptop: React.FC<{x: number; y: number; open?: number; glow?: number; s?: number}> = ({x, y, open = 1, glow = 1, s = 1}) => {
   return (
     <g transform={`translate(${x} ${y}) scale(${s})`}>
       {glow > 0 && <path d="M-6 -30 L -200 -170 L -210 30 Z" fill={LIME} opacity={0.12 * glow} style={{filter: 'blur(16px)'}} />}
@@ -47,7 +47,7 @@ const Laptop: React.FC<{x: number; y: number; open?: number; glow?: number; s?: 
     </g>
   );
 };
-const Ticks: React.FC<{f: number; x: number; y: number; every?: number; n?: number}> = ({f, x, y, every = 14, n = 6}) => (
+export const Ticks: React.FC<{f: number; x: number; y: number; every?: number; n?: number}> = ({f, x, y, every = 14, n = 6}) => (
   <>
     {Array.from({length: n}).map((_, i) => {
       const t0 = i * every; const lf = f - t0; if (lf < 0 || lf > 40) return null;
@@ -56,7 +56,7 @@ const Ticks: React.FC<{f: number; x: number; y: number; every?: number; n?: numb
     })}
   </>
 );
-const Card: React.FC<{subs: number; hours: number; state: 'no' | 'yes' | 'none'; stamp?: number; s?: number}> = ({subs, hours, state, stamp = 0, s = 1}) => {
+export const Card: React.FC<{subs: number; hours: number; state: 'no' | 'yes' | 'none'; stamp?: number; s?: number}> = ({subs, hours, state, stamp = 0, s = 1}) => {
   const Bar: React.FC<{l: string; v: number; max: number; y: number}> = ({l, v, max, y}) => (
     <g transform={`translate(0 ${y})`}>
       <text x={0} y={0} fontFamily="Mono" fontSize={24} letterSpacing="0.12em" fill="#fff" opacity={0.75}>{l}</text>
@@ -80,7 +80,7 @@ const Card: React.FC<{subs: number; hours: number; state: 'no' | 'yes' | 'none';
     </g>
   );
 };
-const Svg: React.FC<{children: React.ReactNode; style?: React.CSSProperties; z?: number; py?: number}> = ({children, style, z = 1, py = 1250}) => (
+export const Svg: React.FC<{children: React.ReactNode; style?: React.CSSProperties; z?: number; py?: number}> = ({children, style, z = 1, py = 1250}) => (
   <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={{position: 'absolute', inset: 0, overflow: 'visible', ...style}}><g transform={`translate(540 ${py}) scale(${z}) translate(-540 ${-py})`}>{children}</g></svg>
 );
 

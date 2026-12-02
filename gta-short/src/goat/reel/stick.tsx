@@ -35,9 +35,10 @@ export type FigProps = {
   eye?: number;     // 0..1 red evil-eye ignition
   horns?: number;   // 0..1 lime goat horns (the supporter)
   grounded?: 'feet' | 'hip';
+  finger?: number;  // 0..1 index finger raised from the right hand (shush)
 };
 export const FIG_RED = '#FF2D3A', FIG_LIME = '#D4FF1E';
-export const Fig: React.FC<FigProps> = ({x, y, pose, s = 1, flip = false, color = '#F4F4F0', glow = 1, opacity = 1, eye = 0, horns = 0, grounded = 'feet'}) => {
+export const Fig: React.FC<FigProps> = ({x, y, pose, s = 1, flip = false, color = '#F4F4F0', glow = 1, opacity = 1, eye = 0, horns = 0, grounded = 'feet', finger = 0}) => {
   const H: [number, number] = [0, 0];
   const N = add(H, pose.t, L.torso), Sh = add(H, pose.t, L.torso * 0.86), Hd = add(N, pose.h, L.neck);
   const lE = add(Sh, pose.lu, L.ua), lW = add(lE, pose.lf, L.fa), rE = add(Sh, pose.ru, L.ua), rW = add(rE, pose.rf, L.fa);
@@ -55,6 +56,7 @@ export const Fig: React.FC<FigProps> = ({x, y, pose, s = 1, flip = false, color 
       <path d={P([H, N])} {...lineProps} />
       <path d={P([lW, lE, Sh, rE, rW])} {...lineProps} />
       <circle cx={hx} cy={hy} r={L.head} fill={color} />
+      {finger > 0 && <path d={`M${rW[0]} ${rW[1]} l${2} ${-20 * finger}`} {...lineProps} strokeWidth={L.stroke * 0.7} />}
       {horns > 0 && (
         <g transform={`translate(${hx} ${hy}) rotate(${-(pose.h - 180)})`} opacity={horns} style={{filter: `drop-shadow(0 0 8px ${FIG_LIME})`}}>
           <path d="M-9 -16 C -16 -34, -26 -42, -38 -46 C -28 -36, -22 -26, -18 -12 Z" fill={FIG_LIME} />
@@ -74,3 +76,10 @@ export const Fig: React.FC<FigProps> = ({x, y, pose, s = 1, flip = false, color 
 export const Reflect: React.FC<{floorY: number; children: React.ReactNode; o?: number}> = ({floorY, children, o = 0.16}) => (
   <g transform={`translate(0 ${2 * floorY}) scale(1 -1)`} opacity={o} style={{filter: 'blur(3px)'}}>{children}</g>
 );
+
+export const SIT_CHAIR: Pose = {t: 174, h: 160, lu: 70, lf: 98, ru: 62, rf: 94, lt: 92, ls: 2, rt: 86, rs: -4};
+export const typeChair = (f: number): Pose => ({...SIT_CHAIR, lf: SIT_CHAIR.lf + 5 * Math.sin(f * 1.9), rf: SIT_CHAIR.rf + 5 * Math.sin(f * 2.3 + 1)});
+export const SHUSH: Pose = {t: 180, h: 182, lu: 10, lf: 4, ru: 100, rf: 224, lt: 7, ls: 3, rt: -7, rs: -3};
+export const LOOK_UP: Pose = {t: 186, h: 196, lu: 18, lf: 10, ru: -18, rf: -10, lt: 8, ls: 3, rt: -8, rs: -3};
+export const reachIn = (f: number, k = 0): Pose => { const s = Math.sin(f * 0.35 + k); return {t: 166, h: 150, lu: 70 + 8 * s, lf: 78 + 10 * s, ru: 82 - 8 * s, rf: 92 - 10 * s, lt: 18, ls: 0, rt: -16, rs: -10}; };
+export const point = (f: number): Pose => { const s = Math.sin(f * 0.8); return {t: 186 + 2 * s, h: 192 + 3 * s, lu: 25, lf: 140, ru: 98, rf: 96, lt: 6, ls: 2, rt: -9, rs: -5}; };
