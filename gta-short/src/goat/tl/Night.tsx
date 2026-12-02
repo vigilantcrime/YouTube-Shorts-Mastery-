@@ -16,7 +16,7 @@ export type Story = {
   t1: [string, string]; t3: [string, string]; t4: [string, string]; end: [string, string];
   rooms: [string, string, string]; win1: string; board: [string, string];
   low: string[]; lowBank: string; mid: number[]; win: string[]; bank: number[]; final: number;
-  bubbles: [string, string]; sign: string; prop?: 'laptop' | 'ring';
+  bubbles: [string, string]; sign: string; prop?: 'laptop' | 'ring' | 'mic' | 'charts';
 };
 
 /* ---------- helpers ---------- */
@@ -164,7 +164,7 @@ const MidRoom: React.FC<{f: number; s: Story}> = ({f, s}) => {
 };
 
 /* ---------- hero room ---------- */
-const heroNight = (f: number): CJ => {
+const heroNight = (f: number, prop: string = 'laptop'): CJ => {
   const base = cfk({...SIT_DESK, h: 168 + 2 * Math.sin(f * 0.1)}, [196, 196]);
   const key: P = [300, 178];
   const sip = kk(f, 40, 52) * (1 - kk(f, 76, 88)); const stretch = kk(f, 148, 158) * (1 - kk(f, 172, 182)); const pump = kk(f, T.WIN1 + 2, T.WIN1 + 10) * (1 - kk(f, T.WIN1 + 30, T.WIN1 + 40));
@@ -172,6 +172,8 @@ const heroNight = (f: number): CJ => {
   let j = withArm(base, 'l', tap(-1), -1); j = withArm(j, 'r', tap(1), -1);
   if (sip > 0) j = withArm(j, 'r', [lerp(tap(1)[0], j.Hd[0] + 22, sip), lerp(tap(1)[1], j.Hd[1] + 16, sip)], -1);
   if (stretch > 0) { j = withArm(j, 'l', [lerp(tap(-1)[0], j.S[0] - 20, stretch), lerp(tap(-1)[1], j.S[1] - 52, stretch)], -1); j = withArm(j, 'r', [lerp(tap(1)[0], j.S[0] + 20, stretch), lerp(tap(1)[1], j.S[1] - 52, stretch)], 1); }
+  if (prop === 'mic' && sip <= 0 && stretch <= 0) { j = withArm(j, 'r', [j.Hd[0] + 30, j.Hd[1] + 22 + Math.sin(f * 0.5) * 3], -1); j = withArm(j, 'l', [j.S[0] - 10 + Math.sin(f * 0.4) * 10, j.S[1] + 34], -1); j = {...j, Hd: [j.Hd[0] + Math.sin(f * 0.5) * 3, j.Hd[1] + Math.abs(Math.sin(f * 0.5)) * 3]}; }
+  if (prop === 'ring' && sip <= 0 && stretch <= 0) { const g = Math.sin(f * 0.35); j = withArm(j, 'r', [j.S[0] + 40 + g * 12, j.S[1] + 6 - g * 14], -1); j = withArm(j, 'l', [j.S[0] + 26 - g * 8, j.S[1] + 26 + g * 6], -1); }
   if (pump > 0) j = withArm(j, 'r', [lerp(tap(1)[0], j.S[0] + 30, pump), lerp(tap(1)[1], j.S[1] - 50, pump)], 1);
   return j;
 };
@@ -182,15 +184,18 @@ const HeroRoom: React.FC<{f: number; s: Story}> = ({f, s}) => {
     <Shell th={{wall: '#121A28', plank: '#0D1320', trim: '#7F98FF', label: s.rooms[2]}} f={f}>
       <ellipse cx={330} cy={150} rx={130} ry={90} fill="#BFD4FF" opacity={0.12 + 0.03 * Math.sin(f * 0.3)} style={{filter: 'blur(14px)'}} />
       {win1 > 0 && <ellipse cx={330} cy={150} rx={170} ry={110} fill={LIME} opacity={0.35 * win1} style={{filter: 'blur(18px)'}} />}
-      <g><rect x={370} y={62} width={196} height={76} rx={6} fill="#EDE6D2" stroke={OUT} strokeWidth={3} /><circle cx={386} cy={76} r={6} fill="#E0B000" /><text x={468} y={94} textAnchor="middle" fontFamily="Mono" fontSize={22} fill={OUT}>{s.board[0]}</text><text x={468} y={122} textAnchor="middle" fontFamily="Mono" fontSize={14} fill="#444">{s.board[1]}</text></g>
+      {(!s.prop || s.prop === 'laptop') && <g><rect x={370} y={62} width={196} height={76} rx={6} fill="#EDE6D2" stroke={OUT} strokeWidth={3} /><circle cx={386} cy={76} r={6} fill="#E0B000" /><text x={468} y={94} textAnchor="middle" fontFamily="Mono" fontSize={22} fill={OUT}>{s.board[0]}</text><text x={468} y={122} textAnchor="middle" fontFamily="Mono" fontSize={14} fill="#444">{s.board[1]}</text></g>}
       {[[586, 66, LIME], [618, 66, '#9FD3FF'], [586, 96, '#FF9AB0']].map(([x, y, c], i) => <rect key={i} x={x as number} y={y as number} width={26} height={26} fill={c as string} stroke={OUT} strokeWidth={2} />)}
       <g><rect x={120} y={200} width={64} height={12} rx={4} fill="#2B2B33" stroke={OUT} strokeWidth={3} /><rect x={118} y={128} width={12} height={84} rx={4} fill="#2B2B33" stroke={OUT} strokeWidth={3} /><rect x={150} y={212} width={8} height={36} fill="#2B2B33" /></g>
       <g><rect x={230} y={182} width={370} height={12} rx={3} fill="#3A2C24" stroke={OUT} strokeWidth={3} /><rect x={250} y={194} width={10} height={54} fill="#3A2C24" /><rect x={570} y={194} width={10} height={54} fill="#3A2C24" /></g>
       <g><rect x={270} y={176} width={70} height={8} rx={2} fill="#C9CCD4" stroke={OUT} strokeWidth={2} /><path d="M340 182 L 376 112" stroke="#C9CCD4" strokeWidth={9} strokeLinecap="round" /><path d="M340 182 L 376 112" stroke={win1 > 0.3 ? LIME : '#D8E4FF'} strokeWidth={4} strokeLinecap="round" style={{filter: `drop-shadow(0 0 10px ${win1 > 0.3 ? LIME : '#BFD4FF'})`}} /></g>
       {[430, 462, 494].map((x, i) => <g key={x}><rect x={x} y={160} width={22} height={22} rx={3} fill="#F2F1EC" stroke={OUT} strokeWidth={2.5} /><rect x={x} y={166} width={22} height={6} fill="#C46A3A" />{i === 2 && <path d={`M${x + 8} 156 q 4 -10 0 -18 M${x + 14} 156 q 4 -10 0 -18`} stroke="#fff" strokeOpacity={0.4} strokeWidth={2} fill="none" />}</g>)}
-      <Chibi j={heroNight(f)} look={HERO} face={win1 > 0.2 ? 'smile' : f > 140 && f < 186 ? 'tired' : 'focus'} facing={1} lit={win1 > 0.2 ? 'rgba(212,255,30,0.6)' : 'rgba(191,212,255,0.35)'} />
+      {s.prop === 'mic' && <g><path d="M430 182 v-48" stroke="#2B2B33" strokeWidth={6} /><path d="M430 134 l -150 -36" stroke="#2B2B33" strokeWidth={5} /><rect x={262} y={86} width={22} height={36} rx={11} fill="#3A3A44" stroke={OUT} strokeWidth={3} /><path d="M196 96 q 30 -40 60 0" stroke="#111" strokeWidth={6} fill="none" /><rect x={680} y={72} width={70} height={100} rx={8} fill="#1C1C24" stroke={OUT} strokeWidth={3} /><circle cx={715} cy={102} r={18} fill="#2E2E38" stroke={LIME} strokeWidth={2} opacity={0.8 + 0.2 * Math.sin(f * 0.5)} /><circle cx={715} cy={148} r={12} fill="#2E2E38" stroke={LIME} strokeWidth={2} /></g>}
+      {s.prop === 'ring' && <g><path d="M470 182 v-80" stroke="#2B2B33" strokeWidth={5} /><circle cx={470} cy={90} r={44} fill="none" stroke="#FFF6D8" strokeWidth={10} style={{filter: 'drop-shadow(0 0 16px #FFF6D8)'}} /><rect x={459} y={74} width={22} height={36} rx={4} fill="#111" stroke={OUT} strokeWidth={2} /><circle cx={470} cy={84} r={4} fill="#FF3B4E" opacity={Math.sin(f * 0.3) > 0 ? 1 : 0.2} /><ellipse cx={330} cy={150} rx={170} ry={100} fill="#FFF6D8" opacity={0.08} style={{filter: 'blur(14px)'}} />{[[520, 150], [552, 160], [584, 150]].map(([x, y], i) => <rect key={i} x={x} y={y} width={26} height={30} rx={3} fill={['#F3D3E0', '#D8F0FF', '#FFE6B0'][i]} stroke={OUT} strokeWidth={2.5} />)}</g>}
+      {s.prop === 'charts' && <g><rect x={430} y={70} width={150} height={100} rx={6} fill="#0B0F14" stroke="#C9CCD4" strokeWidth={4} />{Array.from({length: 9}).map((_, i) => { const up = i % 3 !== 1; const h = 10 + ((i * 37) % 30); const y = 150 - i * 7 - h; return <g key={i}><line x1={446 + i * 15} y1={y - 6} x2={446 + i * 15} y2={y + h + 6} stroke={up ? LIME : RED} strokeWidth={2} /><rect x={442 + i * 15} y={y} width={8} height={h} fill={up ? LIME : RED} /></g>; })}<rect x={500} y={170} width={10} height={12} fill="#C9CCD4" /></g>}
+      <Chibi j={heroNight(f, s.prop ?? 'laptop')} look={HERO} face={win1 > 0.2 ? 'smile' : f > 140 && f < 186 ? 'tired' : 'focus'} facing={1} lit={win1 > 0.2 ? 'rgba(212,255,30,0.6)' : 'rgba(191,212,255,0.35)'} />
       <Pill x={470} y={40} text={s.win1} good o={win1} s={1.05} />
-      <BankBlock v={money(f > T.WIN1 + 4 ? (s.win1.match(/\+£([\d,]+)/)?.[1] ? Number(s.win1.match(/\+£([\d,]+)/)![1].replace(/,/g, '')) : 0) : 0)} c={f > T.WIN1 + 4 ? LIME : '#FFFFFF'} bag={0.8} cash={f > T.WIN1 + 4 ? 1 : 0} />
+      <BankBlock v={money(f > T.WIN1 + 4 ? (s.win1.match(/\+£([\d,]+)/)?.[1] ? Number(s.win1.match(/\+£([\d,]+)/)![1].replace(/,/g, '')) : 0) : 0)} c={f > T.WIN1 + 4 && /\+£/.test(s.win1) ? LIME : '#FFFFFF'} bag={0.8} cash={f > T.WIN1 + 4 && /\+£/.test(s.win1) ? 1 : 0} />
     </Shell>
   );
   const bankAt = (ff: number) => { const b = s.bank; const k = clamp01((ff - T.FLIP) / (T.DAWN - T.FLIP)); const i = Math.min(b.length - 2, Math.floor(k * (b.length - 1))); const kk2 = k * (b.length - 1) - i; return lerp(b[i], b[i + 1], kk2); };
