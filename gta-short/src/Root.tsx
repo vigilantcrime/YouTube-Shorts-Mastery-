@@ -44,12 +44,14 @@ import {GoatReel1, R1_DUR} from './goat/reel/Reel1';
 import {GoatReel2, R2_DUR} from './goat/reel/Reel2';
 import {GoatReel3, R3_DUR} from './goat/reel/Reel3';
 import {GoatReel4, R4_DUR} from './goat/reel/Reel4';
+import {GoatReel5, R5_DUR} from './goat/reel/Reel5';
 import {BmFilm, BM_DUR, rFrames} from './bm/Film';
 
 export const FPS = 30;
 export const Root = () => (
   <>
     <Composition id="BmFilm" component={BmFilm} durationInFrames={Math.round(BM_DUR * 30)} fps={30} width={1920} height={1080} />
+    <Composition id="GoatReel5" component={GoatReel5} durationInFrames={R5_DUR} fps={30} width={1080} height={1920} />
     <Composition id="GoatReel4" component={GoatReel4} durationInFrames={R4_DUR} fps={30} width={1080} height={1920} />
     <Composition id="GoatReel3" component={GoatReel3} durationInFrames={R3_DUR} fps={30} width={1080} height={1920} />
     <Composition id="GoatReel2" component={GoatReel2} durationInFrames={R2_DUR} fps={30} width={1080} height={1920} />

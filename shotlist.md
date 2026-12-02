@@ -394,3 +394,7 @@ Props: all-fours human step, rope-less platform, HAHA/LOL/BYE smoke-words, energ
 ## GOAT OF UGC Reel 4: "The Knife" (one continuous shot, 26.7s)
 World: void floor, two figures arm in arm, a lime orb. Moves: **side-by-side tracking walk** → **stab push with roll** (z 1.8, −2°) → **orb-roll follow** → **thief chase pan** → **long return pan** → **orb-rise crane wide** (z 0.8).
 Props: lime idea-orb, red knife glint, back wound that heals to a lime scar, grey dead orb, palms-together ignition, rising orb-sun with rays, lime floor grid.
+
+## GOAT OF UGC Reel 5: "The Bucket" (one continuous shot, 26.7s)
+World: a giant steel bucket (cutaway) full of red-eyed figures, then a vast lime-lit plain outside. Moves: **height-follow tilt** (camera rises a third of his climb) → **drag-down jolts** → **rim-rise** → **ultra pull-out reveal** (z 1.2 → 0.4, the bucket becomes tiny).
+Props: steel bucket with handle, two-row crowd, wall-grip IK climb, ankle grabs, kick-off, rim balance, lime horizon with monoliths.
