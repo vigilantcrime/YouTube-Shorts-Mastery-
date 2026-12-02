@@ -146,11 +146,11 @@ const LowRoom: React.FC<{f: number; s: Story}> = ({f, s}) => {
       {person}
       {s.low.map((txt, i) => <Pill key={i} x={410} y={88} text={txt} good={false} o={up < 0.5 ? pulse(f, 18 + i * 52) : 0} />)}
       <g opacity={1 - covered(f, 0)}><Bag x={640} y={FLOOR - 28 * 0.85} s={0.85} cash={0} /></g>
-      {up >= 0.5 && fall < 0.5 && <Bubble x={420} y={78} text={s.bubbles[0]} o={clamp01((f - T.BUB) / 6)} />}
+      {up >= 0.5 && fall < 0.5 && <Bubble x={446} y={78} text={s.bubbles[0]} o={clamp01((f - T.BUB) / 6)} />}
     </Shell>
   );
 };
-const Bubble: React.FC<{x: number; y: number; text: string; o: number}> = ({x, y, text, o}) => { const w = textW(text, 'HeroBlack', 30) + 44; return <g opacity={o} transform={`translate(${x} ${y}) scale(${0.7 + 0.3 * o})`}><rect x={-w / 2} y={-28} width={w} height={56} rx={16} fill="#fff" stroke={OUT} strokeWidth={4} /><path d="M10 26 l 16 22 l 6 -24 z" fill="#fff" stroke={OUT} strokeWidth={4} strokeLinejoin="round" /><rect x={8} y={20} width={26} height={10} fill="#fff" /><text x={0} y={11} textAnchor="middle" fontFamily="HeroBlack" fontSize={30} fill={OUT}>{text}</text></g>; };
+const Bubble: React.FC<{x: number; y: number; text: string; o: number}> = ({x, y, text, o}) => { const w = textW(text, 'HeroBlack', 30) + 44; return <g opacity={o} transform={`translate(${x} ${y}) scale(${0.7 + 0.3 * o})`}><rect x={-w} y={-28} width={w} height={56} rx={16} fill="#fff" stroke={OUT} strokeWidth={4} /><path d="M-46 26 l 24 20 l 2 -22 z" fill="#fff" stroke={OUT} strokeWidth={4} strokeLinejoin="round" /><rect x={-48} y={20} width={28} height={10} fill="#fff" /><text x={-w / 2} y={11} textAnchor="middle" fontFamily="HeroBlack" fontSize={30} fill={OUT}>{text}</text></g>; };
 const MidRoom: React.FC<{f: number; s: Story}> = ({f, s}) => {
   const up = kk(f, T.DAWN + 8, T.DAWN + 18), fall = kk(f, T.FALL - 4, T.FALL + 8);
   const mi = s.mid.length; const v = s.mid[Math.min(mi - 1, Math.floor((Math.min(f, T.DAWN) / T.DAWN) * mi))];
@@ -164,7 +164,7 @@ const MidRoom: React.FC<{f: number; s: Story}> = ({f, s}) => {
       <Stand />
       {person}
       <g opacity={1 - covered(f, 1)}><Bag x={640} y={FLOOR - 28} s={1} cash={2} /></g>
-      {up >= 0.5 && fall < 0.5 && <Bubble x={420} y={78} text={s.bubbles[1]} o={clamp01((f - T.BUB - 8) / 6)} />}
+      {up >= 0.5 && fall < 0.5 && <Bubble x={446} y={78} text={s.bubbles[1]} o={clamp01((f - T.BUB - 8) / 6)} />}
     </Shell>
   );
 };
