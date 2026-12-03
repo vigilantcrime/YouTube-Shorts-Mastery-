@@ -58,6 +58,7 @@ import {GoatReel15, R15_DUR} from './goat/reel/Reel15';
 import {GoatReel16, R16_DUR} from './goat/reel/Reel16';
 import {GoatReel17, R17_DUR} from './goat/reel/Reel17';
 import {GoatReel18, R18_DUR} from './goat/reel/Reel18';
+import {GoatReel19, R19_DUR} from './goat/reel/Reel19';
 import {NightComp, NIGHT_DUR, STORIES} from './goat/tl/stories';
 import {PTComp, PT_DUR, PT_STORIES} from './goat/pt';
 import {BmFilm, BM_DUR, rFrames} from './bm/Film';
@@ -75,6 +76,7 @@ export const Root = () => (
     <Composition id="GoatReel16" component={GoatReel16} durationInFrames={R16_DUR} fps={30} width={1080} height={1920} />
     <Composition id="GoatReel17" component={GoatReel17} durationInFrames={R17_DUR} fps={30} width={1080} height={1920} />
     <Composition id="GoatReel18" component={GoatReel18} durationInFrames={R18_DUR} fps={30} width={1080} height={1920} />
+    <Composition id="GoatReel19" component={GoatReel19} durationInFrames={R19_DUR} fps={30} width={1080} height={1920} />
     <Composition id="GoatReel11" component={GoatReel11} durationInFrames={R11_DUR} fps={30} width={1080} height={1920} />
     <Composition id="GoatReel10" component={GoatReel10} durationInFrames={R10_DUR} fps={30} width={1080} height={1920} />
     <Composition id="GoatReel9" component={GoatReel9} durationInFrames={R9_DUR} fps={30} width={1080} height={1920} />

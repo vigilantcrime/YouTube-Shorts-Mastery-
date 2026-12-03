@@ -29,3 +29,8 @@ He climbed every one, and now it flies his flag. 🐐
 They wanted to drag him down, so they pulled harder. 🪢
 Every pull raised him. Let them pull. 🐐
 #mindset #haters #levelup #creator #motivation #goatofugc
+
+**19 · The Weight**
+They piled it on. Doubt. Debt. Hate. Pressure. 🏋️
+Every weight pushed him down, or so they thought. Pressure is what launched him. 🐐
+#mindset #pressure #resilience #entrepreneur #motivation #goatofugc

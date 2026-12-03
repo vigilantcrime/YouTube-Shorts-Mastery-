@@ -128,6 +128,28 @@ elif R == 18:
     td = fr(DUR - STEPOFF + 10); mx.S(lp(noise(td), 400) * 0.08 * np.minimum(1, tt(td) / 0.6), fr(STEPOFF - 10), 1.0, 0, 0.4); mx.S(drone(td, 38.9, 0.045), fr(STEPOFF - 10), 1.0, 0, 0.3)
     mx.S(impact(36, 1.6, 0.1), fr(498), 0.6, 0, 0.7)
     caps = [(6, 56, 'THEY WANTED TO DRAG HIM DOWN.'), (100, 196, 'SO THEY PULLED. HARDER.'), (212, 318, 'EVERY PULL RAISED HIM.'), (412, 496, 'LET THEM PULL.')]
+elif R == 19:
+    DUR, P0, EVERY, NP = 520, 56, 24, 8
+    LAUNCH = P0 + NP * EVERY + 34; LANDT = LAUNCH + 60
+    def boing(): t = tt(1.4); f = 90 * (1 + 2.5 * np.exp(-t * 3)) * (1 + 0.08 * np.sin(2 * np.pi * 9 * t) * np.exp(-t * 2)); return np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t * 2.2) * 0.6
+    def groan(d=0.5, f0=60): t = tt(d); return lp(np.sign(np.sin(2 * np.pi * f0 * t * (1 + 0.2 * np.sin(2 * np.pi * 3 * t)))) * 0.3 + noise(d) * 0.2, 500) * np.sin(np.pi * t / d) * 0.5
+    mx = Mix(DUR)
+    mx.S(crowd(1.6, 0.5), 0.0, 0.8, 0, 0.3); mx.S(mutter(19, 1.0), 0.6, 0.4, -0.4, 0.3)
+    for i in range(NP):
+        t = P0 + i * EVERY; pan = -0.5 if i % 2 == 0 else 0.5
+        mx.S(M(plate() * 0.9, thud(0.6)), fr(t), 0.9, pan, 0.3); mx.S(groan(0.5, 70 - i * 4), fr(t + 1), 0.7, 0.0, 0.3); mx.S(creak(0.5) * 0.4, fr(t + 2), 0.6, 0, 0.2)
+    td = fr(LAUNCH - P0); mx.S(drone(td, 41.2 - 2, 0.05) , fr(P0), 1.0, 0, 0.3)
+    mx.S(bp(noise(0.8), 600, 6000) * (tt(0.8) / 0.8) ** 2 * 0.45, fr(LAUNCH - 24), 0.8, 0, 0.3); mx.S(power_up(0.8) * 0.5, fr(LAUNCH - 24), 0.5, 0, 0.4)
+    mx.S(M(boing(), impact(44, 1.4, 0.4)), fr(LAUNCH), 1.0, 0, 0.5); mx.S(whoosh(1.4, 150, 3000), fr(LAUNCH + 1), 0.8, 0.2, 0.5)
+    for i in range(NP):
+        n = i // 2; land = LAUNCH + 18 + n * 4 + i
+        mx.S(M(plate() * 0.7, thud(0.7)), fr(land), 0.8, (-0.6 if i % 2 == 0 else 0.6), 0.3)
+    mx.S(M(plate() * 0.6, thud(0.5)), fr(LAUNCH + 16), 0.7, 0, 0.3)
+    mx.S(M(thud(1.1), impact(50, 0.8, 0.2) * 0.5), fr(LANDT), 0.9, 0.4, 0.4); mx.S(shimmer(1.0), fr(LANDT), 0.6, 0.4, 0.8)
+    mx.M(choir([60, 64, 67, 72], 4.0, 0.05), fr(LANDT + 4), 0.8, 0.3, 0.8)
+    tl = fr(DUR - LANDT); mx.S(lp(noise(tl), 400) * 0.07 * np.minimum(1, tt(tl) / 0.6), fr(LANDT), 1.0, 0, 0.4); mx.S(drone(tl, 38.9, 0.045), fr(LANDT), 1.0, 0, 0.3)
+    mx.S(impact(36, 1.6, 0.1), fr(496), 0.6, 0, 0.7)
+    caps = [(6, 58, 'THEY PILED IT ON.'), (110, 200, 'EVERY WEIGHT PUSHED HIM DOWN.'), (212, 268, 'OR SO THEY THOUGHT.'), (404, 494, 'PRESSURE IS WHAT LAUNCHED HIM.')]
 else:
     DUR, T0, EVERY, NC = 540, 44, 22, 12
     FT, FCATCH, CRACK, SET, HOUSE, BEAM = 330, 342, 360, 378, 384, 400
