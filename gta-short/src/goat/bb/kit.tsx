@@ -27,25 +27,29 @@ export const keysV = (f: number, ks: [number, V3][], e = ease): V3 => {
 export const keysN = (f: number, ks: [number, number][], e = ease) => keysV(f, ks.map(([t, n]) => [t, [n, 0, 0] as V3]), e)[0];
 
 /* ---------- camera ---------- */
-export type Shot = {t: number; pos: V3; look: V3; fov?: number; kind: 'overhead' | 'wide' | 'close' | 'low' | 'side' | 'pov' | 'crane' | 'track'};
-export type Cam = {pos: V3; look: V3; fov: number};
+export type ShotKind = 'overhead' | 'wide' | 'close' | 'low' | 'side' | 'pov' | 'crane' | 'track' | 'orbit' | 'tilt' | 'roll' | 'whip' | 'dolly' | 'topdown';
+export type Shot = {t: number; pos: V3; look: V3; fov?: number; roll?: number; kind: ShotKind};
+export type Cam = {pos: V3; look: V3; fov: number; roll?: number};
 export const camAt = (f: number, shots: Shot[], shake: [number, number, number][] = [], cut = new Set<number>()): Cam => {
   let i = 0; while (i + 1 < shots.length && f >= shots[i + 1].t) i++;
   const a = shots[i], b = shots[Math.min(i + 1, shots.length - 1)];
-  let pos = a.pos, look = a.look, fov = a.fov ?? 40;
-  if (b !== a && !cut.has(b.t)) { const k = ease((f - a.t) / Math.max(1, b.t - a.t)); pos = lv(a.pos, b.pos, k); look = lv(a.look, b.look, k); fov = lerp(a.fov ?? 40, b.fov ?? 40, k); }
+  let pos = a.pos, look = a.look, fov = a.fov ?? 40, roll = a.roll ?? 0;
+  if (b !== a && !cut.has(b.t)) { const k = ease((f - a.t) / Math.max(1, b.t - a.t)); pos = lv(a.pos, b.pos, k); look = lv(a.look, b.look, k); fov = lerp(a.fov ?? 40, b.fov ?? 40, k); roll = lerp(a.roll ?? 0, b.roll ?? 0, k); }
   for (const [t0, dur, amp] of shake) { if (f >= t0 && f < t0 + dur) { const q = (1 - (f - t0) / dur) * amp; pos = [pos[0] + Math.sin(f * 2.3) * q, pos[1] + Math.cos(f * 2.9) * q, pos[2]]; } }
-  return {pos, look, fov};
+  return {pos, look, fov, roll};
 };
+/* keyframes along a circular arc round a centre (orbit moves without cutting through the subject) */
+export const orbit = (t0: number, t1: number, c: V3, r: number, h: number, a0: number, a1: number, look: V3, fov: number, n = 4, kind: ShotKind = 'orbit'): Shot[] =>
+  Array.from({length: n + 1}).map((_, i) => { const a = lerp(a0, a1, i / n); return {t: Math.round(lerp(t0, t1, i / n)), pos: [c[0] + Math.sin(a) * r, h, c[2] + Math.cos(a) * r] as V3, look, fov, kind}; });
 const CamRig: React.FC<{c: Cam}> = ({c}) => {
   const {camera} = useThree(); const pc = camera as THREE.PerspectiveCamera;
-  pc.position.set(...c.pos); pc.up.set(0, 1, 0); pc.lookAt(...c.look); pc.fov = c.fov; pc.aspect = W / H; pc.near = 0.05; pc.far = 400; pc.updateProjectionMatrix();
+  pc.position.set(...c.pos); pc.up.set(0, 1, 0); pc.lookAt(...c.look); if (c.roll) pc.rotateZ(c.roll); pc.fov = c.fov; pc.aspect = W / H; pc.near = 0.05; pc.far = 400; pc.updateProjectionMatrix();
   return null;
 };
 /* world → screen for the 2D overlay */
 const projCam = new THREE.PerspectiveCamera(40, W / H, 0.05, 400);
 export const project = (c: Cam, p: V3): [number, number, boolean] => {
-  projCam.position.set(...c.pos); projCam.up.set(0, 1, 0); projCam.lookAt(...c.look); projCam.fov = c.fov; projCam.aspect = W / H; projCam.updateProjectionMatrix(); projCam.updateMatrixWorld();
+  projCam.position.set(...c.pos); projCam.up.set(0, 1, 0); projCam.lookAt(...c.look); if (c.roll) projCam.rotateZ(c.roll); projCam.fov = c.fov; projCam.aspect = W / H; projCam.updateProjectionMatrix(); projCam.updateMatrixWorld();
   const v = new THREE.Vector3(...p).project(projCam); return [(v.x + 1) / 2 * W, (1 - v.y) / 2 * H, v.z < 1];
 };
 
@@ -179,7 +183,7 @@ export const Counters: React.FC<{f: number; items: {label: string; value: string
       <div key={i} style={{position: 'absolute', left: it.x - 220, width: 440, top: 150, textAlign: 'center', opacity: o * (1 - (it.hide ?? 0)), transform: `translateX(${jx}px)`}}>
         <div style={{fontFamily: BB_FONT, fontSize: 26, letterSpacing: '0.3em', color: '#EDEDED', marginBottom: 6}}>{it.label}</div>
         <div style={{position: 'relative', display: 'inline-block'}}>
-          <div style={{fontFamily: SERIF, fontSize: 150, lineHeight: 1, color: it.color ?? '#F6F3EA', textShadow: '0 4px 24px rgba(0,0,0,0.5)', transform: crack > 0.5 ? `translateY(${(crack - 0.5) * 2 * 900}px) rotate(${(crack - 0.5) * 80}deg)` : undefined}}>{it.value}</div>
+          <div style={{fontFamily: SERIF, fontSize: 150, lineHeight: 1, color: it.color ?? '#F6F3EA', textShadow: '0 4px 24px rgba(0,0,0,0.5)', transform: crack > 0.5 ? `translateY(${(crack - 0.5) * 2 * 1900}px) rotate(${(crack - 0.5) * 80}deg)` : undefined, opacity: crack >= 1 ? 0 : 1}}>{it.value}</div>
           {crack > 0 && crack <= 0.5 && <svg width={300} height={180} style={{position: 'absolute', left: -60, top: -10}} viewBox="0 0 300 180"><path d="M150 10 L 140 60 L 170 90 L 130 120 L 150 170 M140 60 L 90 70 M170 90 L 230 80 M130 120 L 80 150" stroke="#fff" strokeWidth={4} fill="none" opacity={Math.min(1, crack * 4)} /></svg>}
         </div>
       </div>
@@ -209,7 +213,7 @@ export const EndCard: React.FC<{f: number; from: number; line: string; cta: stri
 
 /* ---------- the virality contract ---------- */
 export type ViralSpec = {
-  id: string; dur: number;
+  id: string; dur: number; world: string; ending: string;                // each story: its own world and its own kind of ending (enforced)
   hook: {counters: boolean; motionFrom0: boolean; question: string};   // frame 1 must already ask a question
   duo: {you: boolean; bro: boolean};                                     // two named characters → tag-a-friend
   bubbles: number;                                                       // short slang lines
@@ -219,12 +223,15 @@ export type ViralSpec = {
   crowdReact: number;                                                    // crowd reaction bubbles
   end: {line: string; cta: string; at: number};                          // CTA must start with TAG
 };
+const WORLDS = new Map<string, string>(), ENDINGS = new Map<string, string>();
 export const assertViral = (v: ViralSpec) => {
   const bad: string[] = [];
   if (!v.hook.counters || !v.hook.motionFrom0 || !v.hook.question) bad.push('hook: counters + motion + a question on frame 1');
   if (!v.duo.you || !v.duo.bro) bad.push('duo: YOU + BRO');
   if (v.bubbles < 3) bad.push('≥3 dialogue bubbles');
-  const kinds = new Set(v.shots.map((s) => s.kind)); if (kinds.size < 3) bad.push(`≥3 shot kinds (has ${[...kinds].join(',')})`);
+  const kinds = new Set(v.shots.map((s) => s.kind)); if (kinds.size < 4) bad.push(`≥4 camera move kinds (has ${[...kinds].join(',')})`);
+  if (WORLDS.has(v.world) && WORLDS.get(v.world) !== v.id) bad.push(`world "${v.world}" already used by ${WORLDS.get(v.world)}`); WORLDS.set(v.world, v.id);
+  if (ENDINGS.has(v.ending) && ENDINGS.get(v.ending) !== v.id) bad.push(`ending "${v.ending}" already used by ${ENDINGS.get(v.ending)}`); ENDINGS.set(v.ending, v.id);
   if (!v.shots.some((s) => s.kind === 'close')) bad.push('a swoop into a close shot');
   if (v.twistAt < v.dur * 0.5 || v.twistAt > v.dur * 0.85) bad.push(`twist between 50% and 85% (at ${(v.twistAt / v.dur * 100).toFixed(0)}%)`);
   if (!v.uiBreak) bad.push('UI break on the payoff');
@@ -242,6 +249,21 @@ export const Vignette: React.FC = () => <AbsoluteFill style={{background: 'radia
 export const useF = () => useCurrentFrame();
 
 /* ---------- shared world helpers ---------- */
+/* instanced props (holes, mounds, coins, bricks…) */
+export type InstItem = {p: V3; s?: V3 | number; r?: V3};
+export const Inst: React.FC<{id: string; geo: () => THREE.BufferGeometry; c: string; items: InstItem[]; max?: number; r?: number; m?: number; e?: number; shadow?: boolean}> = ({id, geo, c, items, max = 600, r = 0.6, m = 0, e = 0, shadow = true}) => {
+  const mesh = useMemo(() => new THREE.InstancedMesh(geo(), new THREE.MeshStandardMaterial({color: c, roughness: r, metalness: m, emissive: e ? c : '#000', emissiveIntensity: e}), max), [id, c, max, r, m, e]);
+  const mm = new THREE.Matrix4(), q = new THREE.Quaternion(), eu = new THREE.Euler(), sc = new THREE.Vector3(), ps = new THREE.Vector3();
+  items.slice(0, max).forEach((it, i) => { const sv = it.s ?? 1; if (typeof sv === 'number') sc.set(sv, sv, sv); else sc.set(...sv); eu.set(...(it.r ?? [0, 0, 0])); q.setFromEuler(eu); ps.set(...it.p); mm.compose(ps, q, sc); mesh.setMatrixAt(i, mm); });
+  mesh.count = Math.min(max, items.length); mesh.instanceMatrix.needsUpdate = true; mesh.castShadow = shadow; mesh.receiveShadow = true;
+  return <primitive object={mesh} />;
+};
+export const faceTo = (from: V3, to: V3) => Math.atan2(to[0] - from[0], to[2] - from[2]);
+/* local (figure-space) point → world, for props held in hands */
+export const toWorld = (p: V3, ry: number, local: V3): V3 => [p[0] + local[0] * Math.cos(ry) + local[2] * Math.sin(ry), p[1] + local[1], p[2] - local[0] * Math.sin(ry) + local[2] * Math.cos(ry)];
+export const outBack = (x: number) => { const t = clamp01(x), c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); };
+export const money = (n: number) => '£' + Math.floor(n).toLocaleString('en-GB');
+
 /* choose n members that sit inside a screen box under camera c (for crowd reaction bubbles) */
 export const pickOnScreen = (c: Cam, pts: V3[], n: number, box: [number, number, number, number] = [180, 520, 900, 1500]): number[] => {
   const out: number[] = []; const used: [number, number][] = [];
@@ -271,12 +293,12 @@ export const Burst3: React.FC<{f: number; t0: number; at: V3; n?: number; c?: st
     return <mesh key={i} position={p} rotation={[lf * 0.2 + i, lf * 0.3, 0]} castShadow>{box ? <boxGeometry args={[size, size * 0.3, size * 0.7]} /> : <sphereGeometry args={[size * 0.6, 8, 6]} />}<M c={col} /></mesh>; })}</group>;
 };
 /* animated water surface */
-export const Water: React.FC<{f: number; size?: number; seg?: number; c?: string; amp?: number; y?: number; speed?: number}> = ({f, size = 80, seg = 80, c = '#2A6E9E', amp = 0.12, y = 0, speed = 1}) => {
+export const Water: React.FC<{f: number; size?: number; seg?: number; c?: string; amp?: number; y?: number; speed?: number; r?: number}> = ({f, size = 80, seg = 80, c = '#2A6E9E', amp = 0.12, y = 0, speed = 1, r = 0.18}) => {
   const geo = useMemo(() => new THREE.PlaneGeometry(size, size, seg, seg), [size, seg]);
   const pos = geo.attributes.position as THREE.BufferAttribute;
   for (let i = 0; i < pos.count; i++) { const x = pos.getX(i), yy = pos.getY(i); pos.setZ(i, (Math.sin(x * 0.6 + f * 0.05 * speed) + Math.sin(yy * 0.45 - f * 0.04 * speed) * 0.7 + Math.sin((x + yy) * 1.3 + f * 0.09 * speed) * 0.25) * amp); }
   pos.needsUpdate = true; geo.computeVertexNormals();
-  return <mesh geometry={geo} rotation={[-Math.PI / 2, 0, 0]} position={[0, y, 0]} receiveShadow><meshStandardMaterial color={c} roughness={0.18} metalness={0.1} /></mesh>;
+  return <mesh geometry={geo} rotation={[-Math.PI / 2, 0, 0]} position={[0, y, 0]} receiveShadow><meshStandardMaterial color={c} roughness={r} metalness={0.1} /></mesh>;
 };
 export const Box: React.FC<{p: V3; s: V3; c: string; r?: number; ry?: number; rx?: number; rz?: number; e?: number; m?: number}> = ({p, s, c, r = 0.7, ry = 0, rx = 0, rz = 0, e = 0, m = 0}) =>
   <mesh position={p} rotation={[rx, ry, rz]} castShadow receiveShadow><boxGeometry args={s} /><M c={c} r={r} e={e} m={m} /></mesh>;

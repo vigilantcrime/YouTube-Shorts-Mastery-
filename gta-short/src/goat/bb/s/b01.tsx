@@ -34,7 +34,7 @@ const shots: Shot[] = [
   {t: DUR, pos: [-10.5, 12.5, 4.5], look: [0.8, 0, -4.6], fov: 46, kind: 'crane'},
 ];
 export const SPEC = assertViral({
-  id: 'b01_shortcut', dur: DUR, hook: {counters: true, motionFrom0: true, question: 'why is one path empty?'}, duo: {you: true, bro: true}, bubbles: 6, shots,
+  id: 'b01_shortcut', dur: DUR, world: 'frozen lake, snow pines, night sky', ending: 'the shortcut collapses under them', hook: {counters: true, motionFrom0: true, question: 'why is one path empty?'}, duo: {you: true, bro: true}, bubbles: 6, shots,
   twistAt: BREAK, uiBreak: true, crowdReact: 3, end: {line: 'THE SHORTCUT IS WHY\nIT TOOK SO LONG.', cta: 'TAG THE BRO WITH THE SHORTCUTS.', at: END},
 });
 
