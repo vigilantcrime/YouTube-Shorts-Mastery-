@@ -19,8 +19,8 @@ const Scene: React.FC<{f: number}> = ({f}) => {
   // hero films: phone up, then sets the clip down
   const film = Array.from({length: N}).map((_, i) => i).find((i) => f >= clipT(i) && f < clipT(i) + PER);
   const ph = film !== undefined ? (f - clipT(film)) / PER : 1;
-  const heroR: P = f >= BTN - 6 && f < HIT + 6 ? (f < PRESS - 6 ? [XL + 150, DESK - 120] : lp([XL + 150, DESK - 120], [XL + 150, DESK - 62], kk(f, PRESS - 6, PRESS))) : ph < 0.45 ? [XL + 70, 820] : lp([XL + 70, 820], HERO_DESK, kk(ph, 0.45, 0.6));
-  const heroL: P = ph < 0.45 && f < TW ? [XL + 20, 840] : [XL - 20, DESK - 30];
+  const heroR: P = f >= BTN - 6 && f < HIT + 6 ? (f < PRESS - 6 ? [XL + 150, DESK - 120] : lp([XL + 150, DESK - 120], [XL + 150, DESK - 62], kk(f, PRESS - 6, PRESS))) : ph < 0.45 ? [XL + 130, 930] : lp([XL + 130, 930], HERO_DESK, kk(ph, 0.45, 0.6));
+  const heroL: P = ph < 0.45 && f < TW ? [XL + 70, 950] : [XL - 20, DESK - 30];
   // reposter grabs each clip
   const grab = (i: number) => { const t = clipT(i) + PER * 0.62; return {t0: t, t1: t + 10, t2: t + 18}; };
   let repL: P = [RX - 30, DESK - 30]; let carried: {i: number; p: P} | null = null; let lean = 0;
@@ -39,7 +39,7 @@ const Scene: React.FC<{f: number}> = ({f}) => {
       <Phone x={XM} y={DESK - 140} s={1.4} screen={f > HIT ? '#2A2B30' : '#BFD7FF'} />
       <Man id="rep" x={XR} y={DESK - 6} tone="grey" cap="#1B1B1E" shades tilt={lean} look={[-0.6, 0]} face={f > HIT ? {eyes: 'wide', brow: 0.8, mouth: 'o'} : {eyes: 'smug', mouth: 'smile'}} armL={repL} armR={f > HIT ? [XR + 60, DESK - 30] : [XR + 40, DESK - 120]} />
       <Man id="hero" x={XL} y={DESK - 6} tone="hero" look={f > TW && f < BTN ? [1, -0.6] : [0.4, 0.2]} face={f > HIT ? {eyes: 'open', brow: 0.1, mouth: 'smile'} : f > TW ? {eyes: 'open', brow: -0.8, mouth: 'flat'} : {eyes: 'open', brow: -0.2}} armL={heroL} armR={heroR} glow={f > HIT ? 'rgba(212,255,30,0.45)' : undefined} />
-      {f < TW && ph < 0.55 && <Phone x={XL + 60} y={800} s={1.3} r={-6} screen={RED} />}
+      {f < TW && ph < 0.55 && <Phone x={XL + 110} y={915} s={1.3} r={90} screen={RED} />}
       {/* clip on the hero's desk */}
       {Array.from({length: N}).map((_, i) => { const t = clipT(i); const g = grab(i); if (f < t + PER * 0.5 || f >= g.t0) return null; return <Clip key={i} x={HERO_DESK[0]} y={HERO_DESK[1]} n={i + 1} />; })}
       {carried && <Clip x={carried.p[0]} y={carried.p[1]} n={carried.i + 1} tag={kk(f, grab(carried.i).t1 - 2, grab(carried.i).t1 + 4)} />}

@@ -12,8 +12,8 @@ const Scene: React.FC<{f: number}> = ({f}) => {
   const heroArms: [P, P] = f >= OPEN + 8 && f < HR_UP + 50 ? typeHands(f, XL + 30) : f < STOP ? (f < t + 8 ? [[XL - 10, DESK - 30], [docP[0] - 20, docP[1] - 20]] : [[XL - 10, DESK - 30], [XL + 80, DESK - 30]]) : [[XL - 10, DESK - 30], [XL + 80, DESK - 30]];
   // HR stands, walks to the hero, hands over a CV
   const hrUp = kk(f, HR_UP, HR_UP + 10); const hrWalk = kk(f, HR_UP + 8, HAND - 6, (x) => Math.max(0, Math.min(1, x)));
-  const hrx = lerp(XR, XL + 230, hrWalk), hry = lerp(DESK - 6, DESK - 60, hrUp);
-  const cvP: P = f >= HAND - 10 ? lp([hrx - 70, hry - 60], [XL + 120, DESK - 20], kk(f, HAND - 6, HAND + 4)) : [hrx - 70, hry - 60];
+  const hrx = XR, hry = lerp(DESK - 6, DESK - 60, hrUp);
+  const cvP: P = f >= HAND - 14 ? arc([hrx - 80, hry - 140], [XL + 120, DESK - 20], kk(f, HAND - 14, HAND + 4), 180) : [hrx - 80, hry - 140];
   return (
     <g>
       <Chair x={XL} /><Chair x={XR} />
@@ -26,7 +26,7 @@ const Scene: React.FC<{f: number}> = ({f}) => {
       {f >= OPEN - 6 && <Laptop x={XL + 30} y={DESK - 12} s={0.9} open={kk(f, OPEN - 6, OPEN + 6)} screen={LIME} text={f > SWAP ? 'CLIENTS' : ''} />}
       <Man id="boss" x={XM + 20} y={DESK - 20} s={2.7} tone="boss" tie look={f > HR_UP ? [-0.8, 0] : [-0.6, 0.6]} face={f > HAND ? {eyes: 'wide', brow: 0.6, mouth: 'o'} : {eyes: 'half', brow: -0.4, mouth: 'flat'}} armL={bossL} armR="hip" />
       <Man id="hr" x={hrx} y={hry} tone="grey" hair lanyard="HR" look={f > HR_UP ? [-1, 0] : [-0.4, 0.2]} face={f > HR_UP ? {eyes: 'open', brow: 0.6, mouth: 'smile'} : {eyes: 'half', mouth: 'flat'}}
-        armL={f > HR_UP + 4 ? [cvP[0] + 10, cvP[1] + 10] : [XR - 70, DESK - 30]} armR={f > HR_UP ? [hrx + 60, hry + 20] : [XR + 60, DESK - 30]} legs={f > HR_UP + 6} walk={f > HR_UP + 8 && f < HAND - 6 ? (f - HR_UP) * 0.5 : undefined} />
+        armL={f > HR_UP + 4 && f < HAND - 12 ? [cvP[0] + 10, cvP[1] + 10] : f >= HAND - 12 ? [hrx - 150, hry - 200] : [XR - 70, DESK - 30]} armR={f > HR_UP ? [hrx + 60, hry + 20] : [XR + 60, DESK - 30]}  />
       <Man id="hero" x={XL} y={DESK - 6} tone="hero" look={f > HAND - 20 ? [1, 0] : f < STOP ? [0.6, 0.2] : [0.3, 0.6]} face={f > SWAP ? {eyes: 'open', mouth: 'smile'} : f > 120 ? {eyes: 'half', brow: -0.6, mouth: 'frown'} : {eyes: 'open', brow: 0.2, mouth: 'smile'}} armL={heroArms[0]} armR={heroArms[1]} glow={f > SWAP ? 'rgba(212,255,30,0.45)' : undefined} />
       {f < STOP && f >= t && <Doc x={docP[0]} y={docP[1] - 44} s={0.9} title="MY CV" stamp="REJECTED" stampK={stampK} />}
       {f > HR_UP + 4 && f < HAND + 30 && <Doc x={cvP[0]} y={cvP[1] - 44} s={0.9} title="CV" />}
@@ -44,5 +44,5 @@ export const O09: StoryDef = {
   lamps: () => [1, 1],
   Scene,
   sfx: [...Array.from({length: N}).flatMap((_, k) => [[appT(k), 'paper'], [appT(k) + 11, 'stamp'], [appT(k) + 16, 'drop']] as [number, string][]),
-    [STOP, 'pause'], [OPEN - 6, 'laptop'], [OPEN + 8, 'typing'], [SWAP, 'glitch'], ...PAYS.map((t) => [t, 'kaching'] as [number, string]), [HR_UP, 'chair'], [HR_UP + 10, 'steps'], [SWAP2, 'glitch'], [HAND, 'paper'], [HAND + 4, 'shock']],
+    [STOP, 'pause'], [OPEN - 6, 'laptop'], [OPEN + 8, 'typing'], [SWAP, 'glitch'], ...PAYS.map((t) => [t, 'kaching'] as [number, string]), [HR_UP, 'chair'], [SWAP2, 'glitch'], [HAND, 'paper'], [HAND + 4, 'shock']],
 };
