@@ -210,9 +210,9 @@ const Screen9: React.FC<{f: number; glitch: number; showSys: number}> = ({f, gli
 const D9: Shot['el'] = (f, d) => {
   const kMissing = rel(T.d, 'missing', 118), kWasnt = rel(T.d, "wasn't", 121), kFaulty = rel(T.d, 'faulty', 123);
   const orb = lerp(-44, 34, seg(f, 0, d, E.io));
-  const a = (orb * Math.PI) / 180, R = 2300;
   const look = seg(f, kMissing + 10, kWasnt + 6, E.io) * (1 - seg(f, kFaulty - 12, kFaulty + 4, E.io));
-  const focus: [number, number, number] = [lerp(0, 860, look), lerp(-80, 420, look), lerp(520, 60, look)];
+  const a = (orb * Math.PI) / 180, R = lerp(2300, 1850, look);
+  const focus: [number, number, number] = [lerp(0, 900, look), lerp(-80, 560, look), lerp(520, 150, look)];
   const cam = lookAt([focus[0] + Math.sin(a) * R, focus[1] + Math.cos(a) * R, 1100], focus, {fov: 40, roll: Math.sin(a) * -2});
   const glitch = seg(f, kFaulty - 4, kFaulty + 30, E.lin) * (f > kFaulty - 4 ? 1 : 0);
   const sys = seg(f, kMissing - 14, kMissing - 4, E.lin);
@@ -229,11 +229,11 @@ const D9: Shot['el'] = (f, d) => {
           {[0, 1, 2, 3].map((k) => <div key={k} style={{position: 'absolute', left: 20 + k * 180, top: 20, width: 160, height: 300, background: '#3A3A40', borderRadius: 6}}>{Array.from({length: 9}).map((_, n) => <div key={n} style={{position: 'absolute', left: 14, right: 14, top: 250 - n * 22, height: 18, background: ['#8E7AB0', '#5E9A6A', '#C9A25E', '#B06A5A'][k], borderRadius: 2, boxShadow: 'inset 0 -3px 0 rgba(0,0,0,.25)'}} />)}</div>)}
           {[0, 1, 2, 3, 4, 5].map((k) => <div key={k} style={{position: 'absolute', left: 30 + k * 118, top: 360, width: 96, height: 230, background: '#3A3A40', borderRadius: 6}}>{Array.from({length: 4}).map((_, n) => <div key={n} style={{position: 'absolute', left: 12, top: 150 - n * 18, width: 70, height: 70, borderRadius: '50%', background: k < 3 ? '#B89A5A' : '#C9C9CF', boxShadow: '0 4px 0 rgba(0,0,0,.4)'}} />)}</div>)}
         </Obj>
-        <Obj p={[1120, 700, 14]} r={[0, 0, -8]} w={520} h={300} flat>
-          <div style={{position: 'absolute', inset: 0, background: '#F6F0E0', boxShadow: '0 8px 14px rgba(0,0,0,.45)', padding: '22px 30px', boxSizing: 'border-box', fontFamily: 'Hand', fontWeight: 700, color: '#23346F'}}>
-            <div style={{fontSize: 46, lineHeight: 1}}>Counted:</div>
-            <div style={{fontSize: 64, lineHeight: 1.2}}>£8,158.33</div>
-            <div style={{fontSize: 44, lineHeight: 1, color: '#2E7D32', opacity: ok}}>nothing missing ✓</div>
+        <Obj p={[1080, 780, 14]} r={[0, 0, -8]} w={640} h={380} flat>
+          <div style={{position: 'absolute', inset: 0, background: '#F6F0E0', boxShadow: '0 8px 14px rgba(0,0,0,.45)', padding: '26px 36px', boxSizing: 'border-box', fontFamily: 'Hand', fontWeight: 700, color: '#23346F'}}>
+            <div style={{fontSize: 56, lineHeight: 1}}>Counted in the till:</div>
+            <div style={{fontSize: 84, lineHeight: 1.2}}>£8,158.33</div>
+            <div style={{fontSize: 56, lineHeight: 1, color: '#2E7D32', opacity: ok}}>nothing missing ✓</div>
           </div>
         </Obj>
       </Stage>
@@ -313,9 +313,9 @@ const E9: Shot['el'] = (f, d) => {
           {Array.from({length: 3}).map((_, k) => <div key={k} style={{height: 8, background: 'rgba(0,0,0,.25)', margin: '12px 0'}} />)}
           <div style={{position: 'absolute', inset: 0, background: `radial-gradient(circle at 60% 45%, rgba(70,45,20,${0.55 * stain}) 0%, rgba(70,45,20,${0.28 * stain}) 42%, rgba(0,0,0,0) 70%)`}} />
         </div></Flat>
-        {/* communities: the village's thank-you card topples out of sight */}
-        <Obj p={[2380, 340, 1500]} r={[0, topple * 90, 0]} w={0} h={0}>
-          <Obj p={[-190, 0, 165]} r={[-90, 0, 0]} w={380} h={330} flat>
+        {/* communities: the village's thank-you card topples backwards, out of sight */}
+        <Obj p={[2200, 340, 1500]} r={[topple * 88, 0, -4]} w={0} h={0}>
+          <Obj p={[0, 0, 165]} r={[-90, 0, 0]} w={380} h={330} flat>
             <div style={{position: 'absolute', inset: 0, background: '#FBF6EA', boxShadow: '0 8px 14px rgba(0,0,0,.4)', padding: 20, boxSizing: 'border-box', fontFamily: 'Hand', fontWeight: 700, color: '#23346F', textAlign: 'center'}}>
               <div style={{fontSize: 56, lineHeight: 1}}>Thank you</div><div style={{fontSize: 36, lineHeight: 1.1, marginTop: 12}}>for 20 years<br />from all of us<br />in the village</div>
             </div>
@@ -395,8 +395,8 @@ const DATES: [string, string][] = [
   ['2009', 'Campaign group formed'], ['2019', 'High Court: Horizon had “bugs, errors and defects”'], ['2020', 'Public inquiry set up'],
   ['2021', '39 convictions quashed'], ['JAN 2024', 'TV drama airs'], ['MAY 2024', 'Law quashes convictions'],
 ];
-const PEN_X = (k: number) => -2250 + k * 900;
-const sagZ = (x: number) => 2180 - (1 - Math.pow(x / 4000, 2)) * 300;
+const PEN_X = (k: number) => -1900 + k * 760;
+const sagZ = (x: number) => 2180 - (1 - Math.pow(x / 3900, 2)) * 300;
 const Village: React.FC = () => (
   <svg width="100%" height="100%" viewBox="0 0 16000 2600" preserveAspectRatio="none" style={{position: 'absolute', inset: 0}}>
     <path d="M0 1500 C1600 1200 3200 1320 4800 1420 C6600 1220 8600 1300 10200 1460 C12000 1240 14000 1330 16000 1420 L16000 2600 L0 2600Z" fill="#9DBB7E" />
@@ -420,15 +420,17 @@ const Village: React.FC = () => (
 );
 const G9: Shot['el'] = (f, d) => {
   const flips = [rel(T.g, 'campaigning', 147), rel(T.g, 'campaigning', 147) + 20, rel(T.g, 'inquiry', 149), rel(T.g, 'inquiry', 149) + 18, rel(T.g, 'tv', 150) + 2, rel(T.g, 'twenty', 151) + 4];
-  const x = spline(f, [[0, -3900], ...flips.map((fk, k) => [fk, PEN_X(k) - 1000] as [number, number]), [flips[5] + 60, PEN_X(5) - 700], [d, PEN_X(5) - 620]]);
-  const cam = lookAt([x - 250, 2700, 760], [x + 150, 0, 1620], {fov: 44, roll: Math.sin(f * 0.035) * 1});
+  const CX = [-1150, -700, -250, 150, 450, 1000];                       // frame centre as each pennant turns (it sits right of centre)
+  const c = spline(f, [[0, -1500], ...flips.map((fk, k) => [fk, CX[k]] as [number, number]), [flips[5] + 58, 1250], [d, 1300]]);
+  const cam = lookAt([c - 350, 2050, 760], [c, 0, 1450], {fov: 44, roll: Math.sin(f * 0.035) * 1});
   const flags: React.ReactNode[] = [];
-  for (let px = -3900; px <= 3900; px += 300) {
+  const slots = [-3400, -2900, -2400, ...DATES.map((_, k) => PEN_X(k)), 2400, 2900, 3400];
+  for (const px of slots) {
     const di = DATES.findIndex((_, k) => PEN_X(k) === px);
     const date = di >= 0 ? DATES[di] : null;
     const fl = date ? seg(f, flips[di] - 6, flips[di] + 10, E.io) : 0;
     const sw = Math.sin(f * 0.07 + px * 0.01) * (date ? 3 : 6);
-    const w = date ? 620 : 300, h = date ? 600 : 340, col = [C.red, '#F6F1E6', '#2E6F95'][((px / 300) % 3 + 3) % 3];
+    const w = date ? 680 : 320, h = date ? 680 : 360, col = [C.red, '#F6F1E6', '#2E6F95'][((Math.round(px / 500) % 3) + 3) % 3];
     flags.push(
       <Obj key={px} p={[px, 0, sagZ(px)]} r={[sw, 0, 0]} w={0} h={0}>
         <Obj p={[0, 0, -h / 2]} r={[-90, 0, 0]} w={w} h={h}>
@@ -439,8 +441,8 @@ const G9: Shot['el'] = (f, d) => {
             </div>
             {date && (
               <div style={{position: 'absolute', inset: 0, backfaceVisibility: 'hidden', transform: 'rotateY(180deg)', clipPath: 'polygon(0 0, 100% 0, 100% 100%, 50% 84%, 0 100%)', background: '#F8F3E8', textAlign: 'center', paddingTop: 40, boxSizing: 'border-box'}}>
-                <div style={{fontFamily: 'CaslonD', fontSize: date[0].length > 4 ? 92 : 128, lineHeight: 1, color: '#1E2B4A'}}>{date[0]}</div>
-                <div style={{fontFamily: 'Sans', fontWeight: 700, fontSize: date[1].length > 30 ? 38 : 48, lineHeight: 1.12, color: '#2A2A30', margin: '22px 34px 0'}}>{date[1]}</div>
+                <div style={{fontFamily: 'CaslonD', fontSize: date[0].length > 4 ? 104 : 140, lineHeight: 1, color: '#1E2B4A'}}>{date[0]}</div>
+                <div style={{fontFamily: 'Sans', fontWeight: 700, fontSize: date[1].length > 30 ? 44 : 54, lineHeight: 1.1, color: '#2A2A30', margin: '22px 40px 0'}}>{date[1]}</div>
               </div>
             )}
           </div>
@@ -449,7 +451,7 @@ const G9: Shot['el'] = (f, d) => {
     );
   }
   const string: React.ReactNode[] = [];
-  for (let sx = -4000; sx < 4000; sx += 200) {
+  for (let sx = -3900; sx < 3900; sx += 200) {
     const z0 = sagZ(sx), z1 = sagZ(sx + 200), len = Math.hypot(200, z1 - z0), sl = (Math.atan2(z1 - z0, 200) * 180) / Math.PI;
     string.push(<Obj key={sx} p={[sx + 100, 0, (z0 + z1) / 2 + 4]} r={[-90, -sl, 0]} w={len + 2} h={10} flat><div style={{position: 'absolute', inset: 0, background: '#3A3530'}} /></Obj>);
   }
@@ -461,11 +463,11 @@ const G9: Shot['el'] = (f, d) => {
         </div></Flat>
         <Flat x={0} y={-4200} z={-300} w={16000} h={2600} q={6}><Village /></Flat>
         <Obj p={[0, -800, -2]} w={20000} h={9000} flat><div style={{position: 'absolute', inset: 0, background: 'linear-gradient(0deg, #8DBB62, #79A852)'}} /></Obj>
-        {[-4000, 4000].map((px) => <Flat key={px} x={px} y={0} z={0} w={70} h={2300}><div style={{position: 'absolute', inset: 0, background: 'linear-gradient(90deg, #CFC6B0, #F2ECDF, #B8AE96)'}} /></Flat>)}
+        {[-3900, 3900].map((px) => <Flat key={px} x={px} y={0} z={0} w={70} h={2300}><div style={{position: 'absolute', inset: 0, background: 'linear-gradient(90deg, #CFC6B0, #F2ECDF, #B8AE96)'}} /></Flat>)}
         {string}
         {flags}
       </Stage>
-      <div style={{position: 'absolute', inset: 0, background: 'radial-gradient(ellipse 85% 80% at 50% 45%, rgba(0,0,0,0) 60%, rgba(0,0,0,.32) 100%)'}} />
+      <div style={{position: 'absolute', inset: 0, background: 'radial-gradient(ellipse 90% 85% at 50% 45%, rgba(0,0,0,0) 65%, rgba(0,0,0,.2) 100%)'}} />
       <Src text="JFSA; Bates v Post Office (No 6), High Court 2019; Post Office Horizon IT Inquiry; Court of Appeal, Apr 2021; Post Office (Horizon System) Offences Act 2024" op={seg(f, 14, 30)} />
     </>
   );
@@ -475,10 +477,9 @@ const G9: Shot['el'] = (f, d) => {
 const H9: Shot['el'] = (f, d) => {
   const kList = rel(T.h, 'listening', 161);
   const L = mixLight(LIGHT.dusk, LIGHT.afternoon, 0.3);
-  const R = cardRest(9);
   const t = seg(f, 0, d - 24, E.io);
-  const from: [number, number, number] = [clamp(R.x + lerp(1300, 900, t), -1750, 1750), R.y + lerp(2900, 2300, t), lerp(560, 760, t)];
-  const cam = lookAt(from, [R.x - 150, R.y - 500, lerp(700, 520, t)], {fov: 42, roll: lerp(-20, 0, t)});
+  /* square on to the door, the post in the foreground: the frame rolls level as the line lands */
+  const cam = lookAt([lerp(900, 500, t), lerp(3600, 3000, t), lerp(820, 1000, t)], [lerp(-250, -150, t), DOOR.y, lerp(1500, 1700, t)], {fov: 50, roll: lerp(-18, 0, t)});
   const q = seg(f, 10, 30) * (1 - seg(f, kList - 34, kList - 8));
   return (
     <>
@@ -487,8 +488,8 @@ const H9: Shot['el'] = (f, d) => {
         <Pile n={CARD_IDX[9] + 1} L={L} />
       </Stage>
       <div style={{position: 'absolute', inset: 0, background: 'radial-gradient(ellipse 70% 65% at 50% 55%, rgba(0,0,0,0) 45%, rgba(0,0,0,.55) 100%)'}} />
-      <div style={{position: 'absolute', left: 0, right: 0, top: 0, height: 520, background: 'linear-gradient(180deg, rgba(0,0,0,.55), rgba(0,0,0,0))', opacity: q}} />
-      <div style={{position: 'absolute', left: W / 2 - 760, width: 1520, top: 150, textAlign: 'center', opacity: q}}>
+      <div style={{position: 'absolute', left: 0, right: 0, top: 200, height: 420, background: 'radial-gradient(ellipse 50% 50% at 50% 50%, rgba(0,0,0,.5), rgba(0,0,0,0))', opacity: q}} />
+      <div style={{position: 'absolute', left: W / 2 - 760, width: 1520, top: 300, textAlign: 'center', opacity: q}}>
         <div style={{fontFamily: 'Caslon', fontStyle: 'italic', fontSize: 62, lineHeight: 1.2, color: '#F2ECDF', textShadow: '0 3px 20px rgba(0,0,0,.9)'}}>&ldquo;The most widespread miscarriage of justice<br />it has ever investigated.&rdquo;</div>
         <div style={{fontFamily: 'Sans', fontWeight: 700, fontSize: 21, letterSpacing: '0.16em', color: 'rgba(242,236,223,.88)', marginTop: 22, textShadow: '0 2px 8px rgba(0,0,0,.9)'}}>THE CRIMINAL CASES REVIEW COMMISSION, ON THE HORIZON CASES</div>
       </div>

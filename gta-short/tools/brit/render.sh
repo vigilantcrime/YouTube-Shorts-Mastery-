@@ -13,7 +13,7 @@ while [ $i -le $LAST ] && [ $((i*SEG)) -lt $TOTAL ]; do
   if [ -f $f ] && [ "$(ffprobe -v error -count_frames -select_streams v:0 -show_entries stream=nb_read_frames -of csv=p=0 $f 2>/dev/null)" = "$n" ]; then echo "seg $i ok (skip)"; i=$((i+1)); continue; fi
   rm -f $f; echo "seg $i frames $a-$b start $(date +%T)"
   ./node_modules/.bin/remotion render $BUNDLE BritFilm $f --frames=$a-$b --codec=h265 --crf=$CRF --color-space=bt709 --image-format=jpeg --jpeg-quality=94 \
-    --muted --concurrency=$CONC --browser-executable=$BR --timeout=300000 --log=error 2>&1 | tr '\r' '\n' | grep -iE "error" | head -3
+    --muted --concurrency=$CONC --browser-executable=$BR --gl=swangle --timeout=300000 --log=error 2>&1 | tr '\r' '\n' | grep -iE "error" | head -3
   echo "seg $i done $(date +%T) $(stat -c %s $f 2>/dev/null) bytes"
   i=$((i+1))
 done

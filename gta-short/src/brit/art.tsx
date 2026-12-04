@@ -6,14 +6,30 @@ import {Halftone} from './postal';
 
 export const FW = 572, FH = 372;
 
-/** misregistered print look: draws children twice, the second offset in a warm tint */
-export const Print: React.FC<{children: React.ReactNode; bg: string}> = ({children, bg}) => (
-  <div style={{position: 'absolute', inset: 0, background: bg}}>
-    <svg width={FW} height={FH} viewBox={`0 0 ${FW} ${FH}`} style={{position: 'absolute', inset: 0}}>{children}</svg>
-    <svg width={FW} height={FH} viewBox={`0 0 ${FW} ${FH}`} style={{position: 'absolute', inset: 0, transform: 'translate(1.6px, -1.1px)', mixBlendMode: 'multiply', opacity: 0.18}}>{children}</svg>
-    <Halftone op={0.13} size={4.6} />
-  </div>
-);
+/** misregistered print look: draws children twice, the second offset in a warm tint.
+    cut: optional scratch strokes (path d + stroke width) removed through an inline SVG mask, so the
+    print can be scratched away to show whatever is underneath (inline, not CSS mask-image, which
+    some GL backends misplace on 3D-transformed cards). */
+export const Print: React.FC<{children: React.ReactNode; bg: string; cut?: {d: string; w: number}}> = ({children, bg, cut}) => {
+  const uid = React.useId().replace(/[^a-zA-Z0-9_-]/g, '');
+  const layer = (k: number) => {
+    const id = `cut${uid}${k}`;
+    if (!cut) return children;
+    return (
+      <>
+        <defs><mask id={id} maskUnits="userSpaceOnUse" x={0} y={0} width={FW} height={FH}><rect width={FW} height={FH} fill="#fff" /><path d={cut.d} stroke="#000" strokeWidth={cut.w} strokeLinecap="round" strokeLinejoin="round" fill="none" /></mask></defs>
+        <g mask={`url(#${id})`}><rect width={FW} height={FH} fill={bg} />{children}</g>
+      </>
+    );
+  };
+  return (
+    <div style={{position: 'absolute', inset: 0, background: cut ? undefined : bg}}>
+      <svg width={FW} height={FH} viewBox={`0 0 ${FW} ${FH}`} style={{position: 'absolute', inset: 0}}>{layer(0)}</svg>
+      <svg width={FW} height={FH} viewBox={`0 0 ${FW} ${FH}`} style={{position: 'absolute', inset: 0, transform: 'translate(1.6px, -1.1px)', mixBlendMode: 'multiply', opacity: 0.18}}>{layer(1)}</svg>
+      <Halftone op={0.13} size={4.6} />
+    </div>
+  );
+};
 
 /* ---------- small reusable drawings ---------- */
 export const Teapot: React.FC<{x: number; y: number; s?: number; c?: string}> = ({x, y, s = 1, c = '#F7F3EA'}) => (
@@ -61,8 +77,8 @@ export const PhoneBox: React.FC<{x: number; y: number; s?: number; lit?: number}
 );
 
 /* ---------- INTRO: "Greetings from Britain" (three-view card: tea / crown / kiosk) ---------- */
-export const GreetingsFront: React.FC = () => (
-  <Print bg="#F3E9D2">
+export const GreetingsFront: React.FC<{cut?: {d: string; w: number}}> = ({cut}) => (
+  <Print bg="#F3E9D2" cut={cut}>
     <defs>
       <linearGradient id="gsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#6FA8D6" /><stop offset="1" stopColor="#CFE4F2" /></linearGradient>
       <linearGradient id="gvel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#7A1426" /><stop offset="1" stopColor="#4A0816" /></linearGradient>

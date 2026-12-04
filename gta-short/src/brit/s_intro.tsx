@@ -16,13 +16,13 @@ const P0 = landing(0);
 const rotV = (x: number, y: number, deg: number): [number, number] => { const a = (deg * Math.PI) / 180; return [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)]; };
 
 /** the card front as printed: white border + art (572 x 372 inside a 600 x 400 card) */
-const Front: React.FC<{night?: boolean; mask?: string; glare?: number}> = ({night, mask, glare = 0}) => (
+const Front: React.FC<{night?: boolean; scratch?: string; glare?: number}> = ({night, scratch, glare = 0}) => (
   <Paper w={PC_W} h={PC_H} color={C.ivory} radius={6} shadow={0.7} texOp={0.55}>
     <div style={{position: 'absolute', inset: 14, overflow: 'hidden', borderRadius: 2}}>
       <NightFront />
       {!night && (
-        <div style={{position: 'absolute', inset: 0, WebkitMaskImage: mask, WebkitMaskSize: '100% 100%', maskImage: mask, maskSize: '100% 100%'}}>
-          <GreetingsFront />
+        <div style={{position: 'absolute', inset: 0}}>
+          <GreetingsFront cut={scratch === undefined ? undefined : {d: scratch, w: SW}} />
         </div>
       )}
     </div>
@@ -87,11 +87,7 @@ const scratchState = (p: number) => {
   }
   return {dd, tip};
 };
-const scratchMask = (p: number) => {
-  const {dd} = scratchState(p);
-  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='572' height='372'><defs><mask id='m'><rect width='572' height='372' fill='white'/><path d='${dd}' stroke='black' stroke-width='${SW}' stroke-linecap='round' stroke-linejoin='round' fill='none'/></mask></defs><rect width='572' height='372' fill='white' mask='url(#m)'/></svg>`;
-  return `url("data:image/svg+xml;utf8,${encodeURIComponent(svg)}")`;
-};
+const SCRATCH_ALL = scratchState(1).dd;
 const scratchTip = (p: number): [number, number, number] => { const {tip} = scratchState(p); return [tip[0], tip[1], 0]; };
 const I2: Shot['el'] = (f, d) => {
   const L = LIGHT.morning;
@@ -101,13 +97,13 @@ const I2: Shot['el'] = (f, d) => {
   const coinP: [number, number, number] = [P0.x + wx, P0.y + wy, P0.z + 30 + lift * 60];
   const t = f / d;
   const cam = lookAt([P0.x + lerp(120, 40, t) + wx * 0.2, P0.y + lerp(430, 360, t), lerp(900, 820, t)], [P0.x + wx * 0.3, P0.y + wy * 0.2, 0], {fov: 40, roll: lerp(2, -1, t)});
-  const mask = scratchMask(p);
+  const scratch = scratchState(p).dd;
   return (
     <>
       <Stage cam={cam} bg="#0b0907">
         <Hall L={L} ceiling={false} />
         <FloorShadow x={P0.x} y={P0.y} z={2} w={PC_W} h={PC_H} rot={P0.rot} />
-        <Obj p={[P0.x, P0.y, P0.z + 2]} r={[0, 0, P0.rot]} w={PC_W} h={PC_H}><Front mask={mask} /></Obj>
+        <Obj p={[P0.x, P0.y, P0.z + 2]} r={[0, 0, P0.rot]} w={PC_W} h={PC_H}><Front scratch={scratch} /></Obj>
         <FloorShadow x={coinP[0] + 30} y={coinP[1] + 40} z={coinP[2]} w={140} h={130} rot={0} k={0.9} />
         <Obj p={[coinP[0], coinP[1], coinP[2] + 40]} r={[-42, 0, P0.rot + 12]} w={170} h={170} style={{transformOrigin: '50% 100%'}}><Coin d={170} tilt={1} /></Obj>
       </Stage>
@@ -136,7 +132,7 @@ const I3: Shot['el'] = (f, d) => {
         <FloorShadow x={P0.x} y={P0.y} z={z} w={PC_W} h={PC_H} rot={P0.rot} />
         <Obj p={[P0.x, P0.y, z]} r={[0, 0, P0.rot]} w={PC_W} h={PC_H}>
           <div style={{position: 'absolute', inset: 0, transformStyle: 'preserve-3d', transform: `rotateX(${flip * 180}deg)`}}>
-            <div style={{position: 'absolute', inset: 0, backfaceVisibility: 'hidden'}}><Front mask={scratchMask(1)} /></div>
+            <div style={{position: 'absolute', inset: 0, backfaceVisibility: 'hidden'}}><Front scratch={SCRATCH_ALL} /></div>
             <div style={{position: 'absolute', inset: 0, backfaceVisibility: 'hidden', transform: 'rotateX(180deg)'}}>
               <Paper w={PC_W} h={PC_H} color={C.card} radius={6} shadow={0.8} texOp={0.95}><TitleBack p={seg(f, 13, 34, E.lin)} /></Paper>
             </div>
