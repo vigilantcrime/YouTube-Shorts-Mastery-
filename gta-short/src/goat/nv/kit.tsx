@@ -78,7 +78,7 @@ export const skel = (p: Pose, h: number, face: number, rot = 0): Joints => {
   const kN = add(hip, Dn(p.hipN, face), 0.245 * h), fN = add(kN, Dn(p.hipN - p.kneeN, face), 0.245 * h);
   const eF = add(sh, Dn(p.shF, face), 0.17 * h), hF = add(eF, Dn(p.shF + p.elF, face), 0.16 * h);
   const eN = add(sh, Dn(p.shN, face), 0.17 * h), hN = add(eN, Dn(p.shN + p.elN, face), 0.16 * h);
-  const J: Joints = {hip, sh, neck, head, kF, fF, kN, fN, eF, hF, eN, hN, r: 0.088 * h, sw: 0.068 * h, ang: (p.lean + p.head) * face + rot};
+  const J: Joints = {hip, sh, neck, head, kF, fF, kN, fN, eF, hF, eN, hN, r: 0.088 * h, sw: 0.064 * h, ang: (p.lean + p.head) * face + rot};
   if (rot) { const c = Math.cos(rot * DEG), s = Math.sin(rot * DEG); (['sh', 'neck', 'head', 'kF', 'fF', 'kN', 'fN', 'eF', 'hF', 'eN', 'hN'] as const).forEach((k) => { const [x, y] = J[k]; J[k] = [x * c - y * s, x * s + y * c]; }); }
   return J;
 };
@@ -87,7 +87,7 @@ const shift = (J: Joints, dx: number, dy: number): Joints => {
 };
 
 // ---------- figure spec ----------
-export type Acc = {blind?: number; collar?: number; badge?: number; ticket?: number; buds?: number; badgeSwing?: number};
+export type Acc = {blind?: number; collar?: number; badge?: number; ticket?: number; buds?: number; badgeSwing?: number; band?: number; plug?: number; plugTop?: number; tint?: string; tintA?: number};
 export type Fig = {
   x: number; gy: number; h: number; face: number; pose: Pose; rot?: number;
   /** explicit hip y; otherwise the lowest point of the body rests on gy */
@@ -149,12 +149,21 @@ export const AccDraw: React.FC<{J: Joints; a: Acc; face: number; h: number; f?: 
       <circle cx={ex} cy={ey} r={J.r * 0.34} fill={RED} />
     </g>);
   }
+  if (a.band) {
+    const m: V = [mixN(J.sh[0], J.eN[0], 0.55), mixN(J.sh[1], J.eN[1], 0.55)]; const ang = Math.atan2(J.eN[1] - J.sh[1], J.eN[0] - J.sh[0]) / DEG;
+    out.push(<rect key="ba" opacity={a.band} x={-h * 0.026} y={-h * 0.045} width={h * 0.052} height={h * 0.09} rx={h * 0.01} fill={RED} transform={`translate(${m[0]} ${m[1]}) rotate(${ang - 90})`} />);
+  }
+  if (a.plug) {
+    const n = J.neck; const top = a.plugTop ?? -400; const bx = n[0] - face * h * 0.03;
+    out.push(<path key="pl" opacity={a.plug} d={`M${bx} ${n[1]} C ${bx - face * h * 0.12} ${n[1] - h * 0.25}, ${bx - face * h * 0.05} ${(n[1] + top) / 2}, ${bx - face * h * 0.08} ${top}`} stroke={RED} strokeWidth={h * 0.016} fill="none" strokeLinecap="round" />);
+    out.push(<circle key="pc" opacity={a.plug} cx={bx} cy={n[1]} r={h * 0.02} fill={RED} />);
+  }
   return <>{out}</>;
 };
 
 /** draws a figure (glow, body, accessories). Returns the placed joints via the callback if needed. */
 export const FigView: React.FC<{s: Fig; f?: number; noAcc?: boolean}> = ({s, f = 0, noAcc}) => {
-  const J = place(s); const c = s.col ?? '#e6e6e6'; const cf = hexMix(c, '#000000', 0.2);
+  const J = place(s); const c0 = s.col ?? '#e6e6e6'; const c = s.acc?.tint ? hexMix(c0, s.acc.tint, s.acc.tintA ?? 0) : c0; const cf = hexMix(c, '#000000', 0.2);
   const filt = s.mblur ? `url(#mb${Math.min(12, Math.round(s.mblur))})` : s.blur ? `url(#bl${Math.min(16, Math.round(s.blur * 2))})` : undefined;
   return (
     <g opacity={s.op ?? 1} filter={filt}>
@@ -282,3 +291,21 @@ export const ikArm = (s: Fig, near: boolean, target: V, bend = 1): Pose => {
 /** hip y of a figure resting on its ground line in this pose */
 export const restHip = (s: Fig) => place({...s, hy: undefined}).hip[1];
 export type {V};
+
+// ---------- pose library ----------
+/** on all fours, facing forward */
+export const AF = (o: Partial<Pose> = {}): Pose => P({lean: 80, head: -12, shN: 26, elN: 0, shF: 20, elF: 0, hipN: 2, kneeN: 92, hipF: -2, kneeF: 92, ...o});
+/** crawl cycle on all fours */
+export const crawl = (ph: number, o: Partial<Pose> = {}): Pose => { const a = ph * 2 * Math.PI, s = Math.sin(a), c = Math.cos(a);
+  return AF({shN: 26 + 22 * s, elN: 8 + 10 * Math.max(0, c), shF: 20 - 22 * s, elF: 8 + 10 * Math.max(0, -c), hipN: 2 - 18 * s, kneeN: 92 + 10 * c, hipF: -2 + 18 * s, kneeF: 92 - 10 * c, ...o}); };
+export const KNEEL = (o: Partial<Pose> = {}): Pose => P({lean: 4, head: 0, hipN: 0, kneeN: 92, hipF: -2, kneeF: 92, shN: 8, elN: 14, shF: -8, elF: 14, ...o});
+/** lying on the back (use rot -90 with face 1: head left) */
+export const LIE = (o: Partial<Pose> = {}): Pose => P({lean: 0, head: 8, hipN: 12, kneeN: 24, hipF: -4, kneeF: 10, shN: 50, elN: 20, shF: -24, elF: 12, ...o});
+/** lying face down (use rot 90 with face 1: head right) */
+export const PRONE = (o: Partial<Pose> = {}): Pose => P({lean: 0, head: -8, hipN: -6, kneeN: 20, hipF: 4, kneeF: 6, shN: 160, elN: 10, shF: 140, elF: 20, ...o});
+export const SIT = (o: Partial<Pose> = {}): Pose => P({lean: -6, head: 6, hipN: 88, kneeN: 70, hipF: 82, kneeF: 92, shN: -36, elN: 16, shF: -46, elF: 16, ...o});
+/** tween a body from one placed state to another along an arc (for falls/tumbles) */
+export const tumble = (a: Fig, b: Fig, t: number, arc = 80, spin = 0): Fig => {
+  const ha = a.hy ?? place(a).hip[1], hb = b.hy ?? place(b).hip[1]; const u = clamp(t);
+  return {...b, x: mixN(a.x, b.x, u), hy: mixN(ha, hb, u * u) - Math.sin(u * Math.PI) * arc * (1 - u * 0.3), rot: mixN(a.rot ?? 0, (b.rot ?? 0) + spin, sm(u)), pose: lerpPose(a.pose, b.pose, sm(u)), face: u < 0.5 ? a.face : b.face};
+};
