@@ -2,7 +2,7 @@
    long-lens creep (hall) · handheld (poster) · boom-over (estate) · push-through (uniforms) · top-down crab (envelopes)
    · hyperlapse (cash machine) · proscenium wrap (shadow play) · snorricam (hi-vis) · fridge POV rack (kitchen). */
 import React from 'react';
-import {C, E, Obj, Stage, W, H, clamp, kf, lerp, lookAt, mixHex, rnd, seg, spline, Src, tex, v3} from './kit';
+import {C, E, Obj, Stage, W, H, camP, clamp, kf, lerp, lookAt, mixHex, rnd, seg, spline, Src, tex, v3} from './kit';
 import {A} from './timeline';
 import {Hall, LIGHT, Light, DOOR, landing, fallPose, FloorShadow} from './hall';
 import {Pile, CARD_IDX, MAIL, SIZE, MailFace} from './mail';
@@ -708,5 +708,183 @@ const E8: Shot['el'] = (f, d) => {
   );
 };
 
-export const E8_SHOTS: Shot[] = [{id: '8A', at: T.a, el: A8}, {id: '8B', at: T.b, el: B8}, {id: '8C', at: T.c, el: C8}, {id: '8D', at: T.d, el: D8}, {id: '8E', at: T.e, el: E8}];
+/* ---------- 8F: a pier leg with a tide gauge marked in pounds. The camera rides the waterline (lens half under):
+   payday's surge, the drain to £0 in days, down into the red to the overdraft line, where it stays and weed grows.
+   A "BUY NOW · PAY LATER" lifebuoy is thrown in, sinks like a stone, and PAY peels away to PANIC ---------- */
+const KP = 4;                                    // world units per pound on the gauge
+const lvlZ = (L: number) => L * KP;
+const SEABED = -2600, DECK_Z = 6800, BOARD_W = 420;
+const waterLevel = (f: number) => kf(f, [[0, 23], [5, 18], [30, 1310], [38, 1276], [44, 1284.6], [50, 1284.6], [56, 634.6], [60, 634.6], [65, 352.1], [68, 352.1],
+  [73, 151.3], [76, 151.3], [80, 38.9], [82, 38.9], [86, 0], [117, 0], [150, -250]], E.io);
+const GaugeHalf: React.FC<{top: number; bot: number; blur: number; id: string}> = ({top, bot, blur, id}) => {
+  const Hh = (top - bot) * KP, y = (L: number) => (top - L) * KP, els: React.ReactNode[] = [];
+  for (let L = Math.ceil(bot / 20) * 20; L <= top; L += 20) {
+    const neg = L < 0, major = neg ? L % 50 === 0 : L % 100 === 0, ink = neg ? '#F4EFE6' : '#141414';
+    els.push(<rect key={'m' + L} x={22} y={y(L) - 5} width={major ? 130 : 64} height={10} fill={ink} />);
+    if (major && L !== 0) els.push(<text key={'t' + L} x={398} y={y(L) + 20} textAnchor="end" fontFamily="Sans" fontWeight={700} fontSize={56} fill={ink}>{L < 0 ? `−£${-L}` : `£${L.toLocaleString('en-GB')}`}</text>);
+  }
+  return (
+    <svg width={BOARD_W} height={Hh} viewBox={`0 0 ${BOARD_W} ${Hh}`} style={{position: 'absolute', inset: 0, overflow: 'visible'}}>
+      <defs><filter id={id} x="-5%" y="-20%" width="110%" height="140%"><feGaussianBlur stdDeviation={`0 ${blur.toFixed(1)}`} /></filter></defs>
+      <g filter={blur > 0.6 ? `url(#${id})` : undefined}>
+        <rect width={BOARD_W} height={Hh} fill="#ECEAE2" />
+        {bot < 0 && <rect x={0} y={y(Math.min(0, top))} width={BOARD_W} height={y(bot) - y(Math.min(0, top))} fill="#B3232A" />}
+        <rect x={14} y={0} width={10} height={Hh} fill="#141414" opacity={0.85} />
+        {els}
+        {top >= 0 && bot <= 0 && <>
+          <rect x={0} y={y(0) - 9} width={BOARD_W} height={18} fill="#141414" />
+          <text x={398} y={y(0) - 22} textAnchor="end" fontFamily="Sans" fontWeight={700} fontSize={64} fill="#141414">£0</text>
+        </>}
+        {top >= -250 && bot <= -250 && <>
+          <rect x={0} y={y(-250) - 8} width={BOARD_W} height={16} fill="#F4EFE6" />
+          <text x={398} y={y(-250) + 64} textAnchor="end" fontFamily="Sans" fontWeight={700} fontSize={30} letterSpacing="0.06em" fill="#F4EFE6">OVERDRAFT LIMIT</text>
+        </>}
+        {top >= 1284.6 && bot <= 1284.6 && <>
+          <rect x={0} y={y(1284.6) - 4} width={BOARD_W} height={8} fill="#B3232A" />
+          <path d={`M-60 ${y(1284.6) - 4} L-84 ${y(1284.6) - 30} L-36 ${y(1284.6) - 30}Z`} fill="#B3232A" />
+          <rect x={-330} y={y(1284.6) - 124} width={288} height={96} rx={6} fill="#B3232A" />
+          <text x={-186} y={y(1284.6) - 84} textAnchor="middle" fontFamily="Sans" fontWeight={700} fontSize={34} letterSpacing="0.08em" fill="#F4EFE6">PAYDAY</text>
+          <text x={-186} y={y(1284.6) - 44} textAnchor="middle" fontFamily="Sans" fontWeight={700} fontSize={32} fill="#F4EFE6">£1,284.60</text>
+        </>}
+      </g>
+      {/* rust weeping from the bolts and a little wear */}
+      {[0.08, 0.5, 0.92].map((q, i) => <g key={i}><circle cx={BOARD_W / 2} cy={Hh * q} r={10} fill="#5A4A3A" /><rect x={BOARD_W / 2 - 3} y={Hh * q} width={6} height={90} fill="#8A5A30" opacity={0.35} /></g>)}
+    </svg>
+  );
+};
+/** a cast-iron pier column, drawn as a billboard that always faces the lens (so its cylinder shading holds) */
+const Column: React.FC<{h: number; wet: number}> = ({h, wet}) => (
+  <div style={{position: 'absolute', inset: 0}}>
+    <div style={{position: 'absolute', inset: 0, background: 'linear-gradient(90deg, #0E1714 0%, #2E443A 30%, #48604F 46%, #2B3F35 70%, #0C1411 100%)'}} />
+    {Array.from({length: Math.floor(h / 1600)}).map((_, k) => <div key={k} style={{position: 'absolute', left: -26, right: -26, top: 400 + k * 1600, height: 60, background: 'linear-gradient(90deg, #101A16, #4E6656 45%, #101A16)', borderRadius: 6}} />)}
+    <div style={{position: 'absolute', left: 0, right: 0, top: `${(1 - wet) * 100}%`, bottom: 0, background: 'linear-gradient(180deg, rgba(40,70,40,.35), rgba(20,40,24,.6) 30%, rgba(14,26,18,.7))'}} />
+    <div style={{position: 'absolute', inset: 0, backgroundImage: `url(${tex('grain2.png')})`, backgroundSize: '220px 220px', opacity: 0.35, mixBlendMode: 'overlay'}} />
+  </div>
+);
+const RING_R = 300, RING_IN = 172;
+const LifeRing: React.FC<{panic: number; flake: number}> = ({panic, flake}) => (
+  <svg width={600} height={600} viewBox="0 0 600 600" style={{position: 'absolute', inset: 0, overflow: 'visible'}}>
+    <defs>
+      <path id="ringtext8f" d={`M ${300 - 238} 300 A 238 238 0 1 1 ${300 + 238} 300 A 238 238 0 1 1 ${300 - 238} 300`} />
+      <radialGradient id="ringshade8f" cx="0.42" cy="0.38" r="0.62"><stop offset="0.55" stopColor="#FFFFFF" stopOpacity="0.18" /><stop offset="1" stopColor="#000000" stopOpacity="0.35" /></radialGradient>
+    </defs>
+    <path d={`M300 0 A300 300 0 1 1 299.9 0Z M300 ${300 - RING_IN} A${RING_IN} ${RING_IN} 0 1 0 300.1 ${300 - RING_IN}Z`} fill="#E0472A" fillRule="evenodd" />
+    {[45, 135, 225, 315].map((a) => <path key={a} d={`M${300 + Math.cos(((a - 9) * Math.PI) / 180) * 300} ${300 + Math.sin(((a - 9) * Math.PI) / 180) * 300} A300 300 0 0 1 ${300 + Math.cos(((a + 9) * Math.PI) / 180) * 300} ${300 + Math.sin(((a + 9) * Math.PI) / 180) * 300} L${300 + Math.cos(((a + 9) * Math.PI) / 180) * RING_IN} ${300 + Math.sin(((a + 9) * Math.PI) / 180) * RING_IN} A${RING_IN} ${RING_IN} 0 0 0 ${300 + Math.cos(((a - 9) * Math.PI) / 180) * RING_IN} ${300 + Math.sin(((a - 9) * Math.PI) / 180) * RING_IN}Z`} fill="#F2EEE4" />)}
+    <path d={`M300 0 A300 300 0 1 1 299.9 0Z M300 ${300 - RING_IN} A${RING_IN} ${RING_IN} 0 1 0 300.1 ${300 - RING_IN}Z`} fill="url(#ringshade8f)" fillRule="evenodd" />
+    <text fontFamily="Sans" fontWeight={700} fontSize={46} letterSpacing="0.04em" fill="#FFFFFF" stroke="#7A1A0E" strokeWidth={7} paintOrder="stroke" strokeLinejoin="round" opacity={1 - panic}><textPath href="#ringtext8f" startOffset="25%" textAnchor="middle">BUY NOW · PAY LATER</textPath></text>
+    <text fontFamily="Sans" fontWeight={700} fontSize={46} letterSpacing="0.04em" fill="#FFFFFF" stroke="#7A1A0E" strokeWidth={7} paintOrder="stroke" strokeLinejoin="round" opacity={panic}><textPath href="#ringtext8f" startOffset="25%" textAnchor="middle">BUY NOW · PANIC LATER</textPath></text>
+    {flake > 0 && flake < 1 && Array.from({length: 14}).map((_, i) => <rect key={i} x={268 + rnd(i, 120) * 70} y={62 - flake * (80 + rnd(i, 121) * 160)} width={8} height={12} fill="#FFFFFF" opacity={(1 - flake) * 0.9} transform={`rotate(${rnd(i, 122) * 90 + flake * 200} ${268 + rnd(i, 120) * 70} ${62 - flake * 120})`} />)}
+    {/* the grab-line looped round it */}
+    {[20, 110, 200, 290].map((a) => <path key={'l' + a} d={`M${300 + Math.cos((a * Math.PI) / 180) * 304} ${300 + Math.sin((a * Math.PI) / 180) * 304} Q${300 + Math.cos(((a + 45) * Math.PI) / 180) * 330} ${300 + Math.sin(((a + 45) * Math.PI) / 180) * 330} ${300 + Math.cos(((a + 90) * Math.PI) / 180) * 304} ${300 + Math.sin(((a + 90) * Math.PI) / 180) * 304}`} fill="none" stroke="#D8CBA8" strokeWidth={9} />)}
+  </svg>
+);
+const Weed: React.FC<{g: number; f: number}> = ({g, f}) => (
+  <svg width={700} height={500} viewBox="0 0 700 500" style={{position: 'absolute', inset: 0, overflow: 'visible'}}>
+    {Array.from({length: 22}).map((_, i) => {
+      const x = 20 + rnd(i, 123) * 660, len = (60 + rnd(i, 124) * 170) * clamp(g * 1.6 - rnd(i, 125) * 0.6), sway = Math.sin(f * 0.08 + i) * 14;
+      return len > 2 ? <path key={i} d={`M${x} 250 Q${x + sway} ${250 - len * 0.5} ${x + sway * 1.6} ${250 - len}`} fill="none" stroke={i % 3 ? '#3E6B34' : '#5C8A3A'} strokeWidth={10 + rnd(i, 126) * 8} strokeLinecap="round" opacity={0.92} /> : null;
+    })}
+    {Array.from({length: 60}).map((_, i) => {
+      const on = clamp(g * 2 - rnd(i, 127) * 1.2);
+      return on > 0 ? <circle key={'b' + i} cx={rnd(i, 128) * 700} cy={210 + rnd(i, 129) * 120} r={(5 + rnd(i, 130) * 9) * on} fill="#D9D2C0" stroke="#8C8470" strokeWidth={2} /> : null;
+    })}
+  </svg>
+);
+const F8: Shot['el'] = (f, d) => {
+  const L = waterLevel(f), wz = lvlZ(L), speed = Math.abs(waterLevel(f + 0.5) - waterLevel(f - 0.5)) * KP;
+  const cx = spline(f, [[0, -160], [200, 120], [d, 60]]);
+  const cy = spline(f, [[0, 1050], [44, 1100], [117, 1250], [205, 1750], [d, 1620]]);
+  const bob = Math.sin(f * 0.21) * 10 + Math.sin(f * 0.53) * 4;
+  const look = 1100 * seg(f, 256, 334, E.io);
+  const cam = lookAt([cx, cy, wz + bob], [cx * 0.2 + 60, 0, wz + bob - look], {fov: 50, roll: Math.sin(f * 0.17) * 0.8});
+  const P = camP(50), theta = ((90 - cam.pitch!) * Math.PI) / 180, horizonY = H / 2 - P * Math.tan(theta);
+  const colYaw = (Math.atan2(cx, cy) * 180) / Math.PI;
+  /* the lifebuoy: thrown, floats, sinks; PAY flakes off underwater */
+  const kThrow = rel(T.f, 'buy now pay later', 207), kBecomes = rel(T.f, 'becomes', 207), kPanic = rel(T.f, 'panic', 207);
+  const fly = seg(f, kThrow - 2, kThrow + 13, E.lin), land = kThrow + 13;
+  const panic = seg(f, kPanic - 6, kPanic + 16, E.io), flake = seg(f, kPanic - 14, kPanic + 20, E.lin);
+  const sink = seg(f, kBecomes, kBecomes + 82, E.io);
+  const restZ = SEABED + RING_R - 10;
+  let rp: V = [520, 420, wz], rr: V = [-90, 0, -colYaw * 0.4];
+  if (fly < 1) {
+    rp = [lerp(-1100, 520, fly), lerp(900, 420, fly), lerp(2600, wz, fly) + Math.sin(fly * Math.PI) * 900];
+    rr = [-90 + (1 - fly) * 300, (1 - fly) * 160, -colYaw * 0.4];
+  } else {
+    const fl = f - land, floatZ = wz + Math.sin(fl * 0.24) * 26 * Math.exp(-fl / 40) - 40;
+    rp = [520, 420, lerp(floatZ, restZ, sink)];
+    rr = [-90 - sink * 8, Math.sin(fl * 0.16) * 5 * (1 - sink), -colYaw * 0.4];
+  }
+  const splash = seg(f, land, land + 26, E.lin), growth = seg(f, rel(T.f, 'permanent', 205) - 14, rel(T.f, 'permanent', 205) + 30, E.out);
+  return (
+    <>
+      <Stage cam={cam} bg="#AEB9BE">
+        {/* sky and the seafront far behind */}
+        <Obj p={[0, -60000, 4000]} r={[-90, 0, 0]} w={3000} h={1500} s={60} flat>
+          <div style={{position: 'absolute', inset: 0, background: 'linear-gradient(180deg, #8E9BA6 0%, #B8C2C6 55%, #D6D4CA 100%)'}} />
+          {Array.from({length: 9}).map((_, i) => <div key={i} style={{position: 'absolute', left: `${rnd(i, 131) * 90}%`, top: `${10 + rnd(i, 132) * 40}%`, width: `${14 + rnd(i, 133) * 18}%`, height: '5%', borderRadius: '50%', background: 'rgba(240,240,236,.45)', filter: 'blur(6px)'}} />)}
+        </Obj>
+        <Obj p={[0, -24000, 3000]} r={[-90, 0, 0]} w={3000} h={600} s={30} flat>
+          <svg width={3000} height={600} viewBox="0 0 3000 600" style={{position: 'absolute', inset: 0}}>
+            <path d="M0 330 L0 200 L120 200 L120 150 L260 150 L260 210 L400 210 L400 120 L470 90 L540 120 L540 210 L760 210 L760 170 L900 170 L900 210 L1100 210 L1100 140 L1180 110 L1260 140 L1260 210 L1500 210 L1500 160 L1640 160 L1640 210 L1880 210 L1880 130 L1960 100 L2040 130 L2040 210 L2300 210 L2300 170 L2460 170 L2460 210 L3000 210 L3000 330Z" fill="#6F7A82" />
+            {Array.from({length: 40}).map((_, i) => <rect key={i} x={40 + i * 74} y={160 + (i % 3) * 14} width={18} height={22} fill="#D8DDE0" opacity={0.5} />)}
+            <rect x={0} y={226} width={3000} height={10} fill="#5E676E" />
+            {Array.from({length: 120}).map((_, i) => <rect key={'r' + i} x={i * 25} y={212} width={3} height={16} fill="#5E676E" />)}
+            <rect x={0} y={236} width={3000} height={364} fill="#7E7C72" />
+            {Array.from({length: 12}).map((_, j) => <rect key={'c' + j} x={0} y={260 + j * 28} width={3000} height={2} fill="#6A685F" opacity={0.6} />)}
+          </svg>
+        </Obj>
+        {/* pier: deck, far columns, bracing */}
+        <Obj p={[-1300, -14000, DECK_Z]} w={340} h={2900} s={10} flat>
+          <div style={{position: 'absolute', inset: 0, background: 'repeating-linear-gradient(0deg, #2A2320 0px, #2A2320 9px, #1A1512 9px, #1A1512 11px)'}} />
+          {Array.from({length: 14}).map((_, k) => <div key={k} style={{position: 'absolute', left: 0, right: 0, top: k * 210, height: 26, background: '#14100E'}} />)}
+        </Obj>
+        {Array.from({length: 9}).map((_, j) => [0, -2600].map((x) => (j === 0 && x === 0) ? null : (
+          <Obj key={`${j}_${x}`} p={[x, -2200 * j, (SEABED + DECK_Z) / 2]} r={[-90, 0, -colYaw * 0.5]} w={520} h={DECK_Z - SEABED} flat><Column h={DECK_Z - SEABED} wet={(5300 - SEABED) / (DECK_Z - SEABED)} /></Obj>
+        )))}
+        {[0, -2200, -4400].map((y, j) => (
+          <Obj key={'x' + j} p={[-1300, y - 30, (SEABED + DECK_Z) / 2]} r={[-90, 0, 0]} w={260} h={830} s={10} flat>
+            <svg width={260} height={830} viewBox="0 0 260 830" style={{position: 'absolute', inset: 0}}>
+              {[0, 1, 2].map((k) => <g key={k}><path d={`M0 ${40 + k * 260} L260 ${300 + k * 260} M260 ${40 + k * 260} L0 ${300 + k * 260}`} stroke="#1E2C26" strokeWidth={9} /><rect x={0} y={36 + k * 260} width={260} height={8} fill="#1E2C26" /></g>)}
+            </svg>
+          </Obj>
+        ))}
+        {/* seabed and the lifebuoys that went down before */}
+        <Obj p={[0, -3000, SEABED]} w={1400} h={1000} s={10} flat>
+          <div style={{position: 'absolute', inset: 0, background: 'radial-gradient(ellipse 50% 40% at 50% 70%, #6E6650, #3E3A2C 70%)'}} />
+          <div style={{position: 'absolute', inset: 0, backgroundImage: `url(${tex('grain1.png')})`, backgroundSize: '90px 90px', opacity: 0.5, mixBlendMode: 'multiply'}} />
+        </Obj>
+        {[[-420, 160, -24, 70], [980, -380, 18, 62], [180, -900, -8, 80]].map(([x, y, rz, rx], i) => (
+          <Obj key={'s' + i} p={[x, y, SEABED + 150]} r={[-90 + rx, 0, rz]} w={600} h={600} flat>
+            <div style={{position: 'absolute', inset: 0, filter: 'brightness(.5) saturate(.6)'}}><LifeRing panic={panic} flake={0} /></div>
+          </Obj>
+        ))}
+        {/* our column with the gauge board */}
+        <Obj p={[0, 0, (SEABED + DECK_Z) / 2]} r={[-90, 0, -colYaw]} w={520} h={DECK_Z - SEABED} flat><Column h={DECK_Z - SEABED} wet={(5300 - SEABED) / (DECK_Z - SEABED)} /></Obj>
+        <Obj p={[0, 262, lvlZ((1425 + 550) / 2)]} r={[-90, 0, 0]} w={BOARD_W} h={(1425 - 550) * KP} flat><GaugeHalf top={1425} bot={550} blur={Math.min(14, speed * 0.05)} id="g8f_a" /></Obj>
+        <Obj p={[0, 262, lvlZ((550 - 325) / 2)]} r={[-90, 0, 0]} w={BOARD_W} h={(550 + 325) * KP} flat><GaugeHalf top={550} bot={-325} blur={Math.min(14, speed * 0.05)} id="g8f_b" /></Obj>
+        <Obj p={[0, 300, lvlZ(-250) + 60]} r={[-90, 0, 0]} w={700} h={500} flat><Weed g={growth} f={f} /></Obj>
+        {/* the lifebuoy and its splash */}
+        {fly > 0 && <Obj p={rp} r={rr} w={600} h={600} flat><div style={{position: 'absolute', inset: 0, filter: `brightness(${(1 + sink * 0.55).toFixed(3)})`}}><LifeRing panic={panic} flake={flake} /></div></Obj>}
+        {splash > 0 && splash < 1 && Array.from({length: 16}).map((_, i) => {
+          const a = (i / 16) * Math.PI * 2, v = 380 + rnd(i, 134) * 420, t = splash;
+          return <Obj key={'d' + i} p={[520 + Math.cos(a) * v * t, 420 + Math.sin(a) * 160 * t, wz + (v * 2.2 * t - 2600 * t * t)]} w={28} h={28} flat op={1 - t}><div style={{position: 'absolute', inset: 0, borderRadius: '50%', background: '#F2F6F6'}} /></Obj>;
+        })}
+      </Stage>
+      {/* the lens is half under: below the waterline everything is tinted, murky, flecked */}
+      <div style={{position: 'absolute', inset: 0, transform: `rotate(${-(cam.roll ?? 0)}deg)`, transformOrigin: '50% 50%'}}>
+        <div style={{position: 'absolute', left: -200, right: -200, top: horizonY, bottom: -300, background: 'linear-gradient(180deg, rgba(36,88,84,.42) 0%, rgba(22,58,56,.6) 45%, rgba(10,28,28,.78) 100%)'}} />
+        <svg width={W + 400} height={H + 600} style={{position: 'absolute', left: -200, top: 0}}>
+          {Array.from({length: 40}).map((_, i) => <circle key={i} cx={(rnd(i, 135) * (W + 400) + f * (0.6 + rnd(i, 136))) % (W + 400)} cy={horizonY + 30 + ((rnd(i, 137) * 700 - f * (0.3 + rnd(i, 138) * 0.6)) % 700 + 700) % 700} r={1.2 + rnd(i, 139) * 2.4} fill="#CFE3DA" opacity={0.25} />)}
+          {Array.from({length: 5}).map((_, i) => <path key={'s' + i} d={`M${300 + i * 380 + Math.sin(f * 0.03 + i) * 40} ${horizonY} L${220 + i * 380 + Math.sin(f * 0.03 + i) * 40} ${horizonY + 700} L${300 + i * 380} ${horizonY + 700}Z`} fill="#BFE0D2" opacity={0.06} />)}
+          <rect x={0} y={horizonY - 14} width={W + 400} height={14} fill="#7D9290" opacity={0.85} />
+          <path d={`M0 ${horizonY} ${Array.from({length: 49}).map((_, i) => `L${i * 50} ${horizonY + Math.sin(i * 0.9 + f * 0.35) * (4 + speed * 0.03)}`).join(' ')} L${W + 400} ${horizonY}`} fill="none" stroke="#F2F8F6" strokeWidth={4 + Math.min(8, speed * 0.04)} opacity={0.85} />
+        </svg>
+      </div>
+      <div style={{position: 'absolute', inset: 0, background: 'radial-gradient(ellipse 75% 70% at 50% 50%, rgba(0,0,0,0) 55%, rgba(0,0,0,.4) 100%)'}} />
+      <Src text="Figures illustrative" op={seg(f, 40, 56)} />
+    </>
+  );
+};
+
+export const E8_SHOTS: Shot[] = [{id: '8A', at: T.a, el: A8}, {id: '8B', at: T.b, el: B8}, {id: '8C', at: T.c, el: C8}, {id: '8D', at: T.d, el: D8}, {id: '8E', at: T.e, el: E8}, {id: '8F', at: T.f, el: F8}];
 void H; void W; void mixHex; void rnd; void Src; void NightSky; void PaperPerson; void DOOR;

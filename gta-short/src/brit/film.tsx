@@ -1,8 +1,17 @@
 /* The film: a list of shots (each starts at a video frame and runs to the next one). */
 import React from 'react';
-import {AbsoluteFill, useCurrentFrame} from 'remotion';
+import {AbsoluteFill, Img, staticFile, useCurrentFrame} from 'remotion';
 import {C, Grain, useBritFonts, seg, W} from './kit';
 import {TOTAL_F} from './timeline';
+
+/** every texture the shots use as a CSS background. Remotion waits for <Img> loads but not for CSS backgrounds,
+    so without this a tab's first frame of a new scene could be captured before its texture had arrived. */
+const TEXTURES = ['brick', 'ceiling', 'coir', 'floor', 'grain0', 'grain1', 'grain2', 'grain3', 'lincrusta', 'mould_field', 'paper', 'slabs', 'tarmac', 'wallpaper'];
+const Preload: React.FC = () => (
+  <div style={{position: 'absolute', left: 0, top: 0, width: 2, height: 2, overflow: 'hidden', opacity: 0.001, pointerEvents: 'none'}}>
+    {TEXTURES.map((t) => <Img key={t} src={staticFile(`tex/${t}.png`)} style={{width: 2, height: 2}} />)}
+  </div>
+);
 
 export type Shot = {id: string; at: number; el: (f: number, d: number, g: number) => React.ReactNode; grain?: number};
 
@@ -20,6 +29,7 @@ export const makeFilm = (shots: Shot[], overlay?: (g: number) => React.ReactNode
         {s.el(g - s.at, end - s.at, g)}
         <Grain op={s.grain ?? 0.07} />
         {overlay?.(g)}
+        <Preload />
       </AbsoluteFill>
     );
   };
