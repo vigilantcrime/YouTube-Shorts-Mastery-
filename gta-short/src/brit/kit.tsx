@@ -167,6 +167,30 @@ export const Obj: React.FC<{p: [number, number, number]; r?: [number, number, nu
   );
 };
 
+/* ---------------- arbitrary planes ---------------- */
+type V3 = [number, number, number];
+const sub3 = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const dot3 = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross3 = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const norm3 = (a: V3): V3 => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+/** an element laid on any plane: its local (x, y) px land at world o + u·x + v·y (u, v orthonormal) */
+export const Plane3: React.FC<{o: V3; u: V3; v: V3; w: number; h: number; children?: React.ReactNode; style?: React.CSSProperties}> = ({o, u, v, w, h, children, style}) => {
+  const n = cross3(u, v), m = [...u, 0, ...v, 0, ...n, 0, ...o, 1].map((x) => +x.toFixed(6)).join(',');
+  return <div style={{position: 'absolute', left: 0, top: 0, width: w, height: h, transformOrigin: '0 0', transform: `matrix3d(${m})`, ...style}}>{children}</div>;
+};
+/** a triangle a-b-c in world space; `paint(ax, ay, bx, by, cx, cy)` returns the CSS background in the triangle's own px frame */
+export const Tri3: React.FC<{a: V3; b: V3; c: V3; paint: (p: number[]) => string; op?: number}> = ({a, b, c, paint, op = 1}) => {
+  const ab = sub3(b, a), ac = sub3(c, a), L = Math.hypot(...ab), u = norm3(ab);
+  const cx = dot3(ac, u), v = norm3(sub3(ac, [u[0] * cx, u[1] * cx, u[2] * cx])), cy = dot3(ac, v);
+  const x0 = Math.min(0, cx), w = Math.max(L, cx) - x0, o: V3 = [a[0] + u[0] * x0, a[1] + u[1] * x0, a[2] + u[2] * x0];
+  const p = [-x0, 0, L - x0, 0, cx - x0, cy];
+  return (
+    <Plane3 o={o} u={u} v={v} w={w} h={cy} style={{opacity: op}}>
+      <div style={{position: 'absolute', inset: 0, background: paint(p), clipPath: `polygon(${p[0]}px ${p[1]}px, ${p[2]}px ${p[3]}px, ${p[4]}px ${p[5]}px)`}} />
+    </Plane3>
+  );
+};
+
 /* ---------------- paper primitives ---------------- */
 /** sheet of paper / card with fibre texture, lit edge and soft contact shadow */
 export const Paper: React.FC<{w: number; h: number; color?: string; children?: React.ReactNode; radius?: number; shadow?: number; light?: number; gloss?: number;

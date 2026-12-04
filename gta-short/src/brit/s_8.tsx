@@ -2,7 +2,7 @@
    long-lens creep (hall) · handheld (poster) · boom-over (estate) · push-through (uniforms) · top-down crab (envelopes)
    · hyperlapse (cash machine) · proscenium wrap (shadow play) · snorricam (hi-vis) · fridge POV rack (kitchen). */
 import React from 'react';
-import {C, E, Obj, Stage, W, H, camP, clamp, kf, lerp, lookAt, mixHex, rnd, seg, spline, Src, tex, v3} from './kit';
+import {C, E, Obj, Plane3, Stage, Tri3, W, H, camP, clamp, kf, lerp, lookAt, mixHex, rnd, seg, spline, Src, tex, v3} from './kit';
 import {A} from './timeline';
 import {Hall, LIGHT, Light, DOOR, landing, fallPose, FloorShadow} from './hall';
 import {Pile, CARD_IDX, MAIL, SIZE, MailFace} from './mail';
@@ -762,22 +762,53 @@ const Column: React.FC<{h: number; wet: number}> = ({h, wet}) => (
   </div>
 );
 const RING_R = 300, RING_IN = 172;
-const LifeRing: React.FC<{panic: number; flake: number}> = ({panic, flake}) => (
-  <svg width={600} height={600} viewBox="0 0 600 600" style={{position: 'absolute', inset: 0, overflow: 'visible'}}>
-    <defs>
-      <path id="ringtext8f" d={`M ${300 - 238} 300 A 238 238 0 1 1 ${300 + 238} 300 A 238 238 0 1 1 ${300 - 238} 300`} />
-      <radialGradient id="ringshade8f" cx="0.42" cy="0.38" r="0.62"><stop offset="0.55" stopColor="#FFFFFF" stopOpacity="0.18" /><stop offset="1" stopColor="#000000" stopOpacity="0.35" /></radialGradient>
-    </defs>
-    <path d={`M300 0 A300 300 0 1 1 299.9 0Z M300 ${300 - RING_IN} A${RING_IN} ${RING_IN} 0 1 0 300.1 ${300 - RING_IN}Z`} fill="#E0472A" fillRule="evenodd" />
-    {[45, 135, 225, 315].map((a) => <path key={a} d={`M${300 + Math.cos(((a - 9) * Math.PI) / 180) * 300} ${300 + Math.sin(((a - 9) * Math.PI) / 180) * 300} A300 300 0 0 1 ${300 + Math.cos(((a + 9) * Math.PI) / 180) * 300} ${300 + Math.sin(((a + 9) * Math.PI) / 180) * 300} L${300 + Math.cos(((a + 9) * Math.PI) / 180) * RING_IN} ${300 + Math.sin(((a + 9) * Math.PI) / 180) * RING_IN} A${RING_IN} ${RING_IN} 0 0 0 ${300 + Math.cos(((a - 9) * Math.PI) / 180) * RING_IN} ${300 + Math.sin(((a - 9) * Math.PI) / 180) * RING_IN}Z`} fill="#F2EEE4" />)}
-    <path d={`M300 0 A300 300 0 1 1 299.9 0Z M300 ${300 - RING_IN} A${RING_IN} ${RING_IN} 0 1 0 300.1 ${300 - RING_IN}Z`} fill="url(#ringshade8f)" fillRule="evenodd" />
-    <text fontFamily="Sans" fontWeight={700} fontSize={46} letterSpacing="0.04em" fill="#FFFFFF" stroke="#7A1A0E" strokeWidth={7} paintOrder="stroke" strokeLinejoin="round" opacity={1 - panic}><textPath href="#ringtext8f" startOffset="25%" textAnchor="middle">BUY NOW · PAY LATER</textPath></text>
-    <text fontFamily="Sans" fontWeight={700} fontSize={46} letterSpacing="0.04em" fill="#FFFFFF" stroke="#7A1A0E" strokeWidth={7} paintOrder="stroke" strokeLinejoin="round" opacity={panic}><textPath href="#ringtext8f" startOffset="25%" textAnchor="middle">BUY NOW · PANIC LATER</textPath></text>
-    {flake > 0 && flake < 1 && Array.from({length: 14}).map((_, i) => <rect key={i} x={268 + rnd(i, 120) * 70} y={62 - flake * (80 + rnd(i, 121) * 160)} width={8} height={12} fill="#FFFFFF" opacity={(1 - flake) * 0.9} transform={`rotate(${rnd(i, 122) * 90 + flake * 200} ${268 + rnd(i, 120) * 70} ${62 - flake * 120})`} />)}
-    {/* the grab-line looped round it */}
-    {[20, 110, 200, 290].map((a) => <path key={'l' + a} d={`M${300 + Math.cos((a * Math.PI) / 180) * 304} ${300 + Math.sin((a * Math.PI) / 180) * 304} Q${300 + Math.cos(((a + 45) * Math.PI) / 180) * 330} ${300 + Math.sin(((a + 45) * Math.PI) / 180) * 330} ${300 + Math.cos(((a + 90) * Math.PI) / 180) * 304} ${300 + Math.sin(((a + 90) * Math.PI) / 180) * 304}`} fill="none" stroke="#D8CBA8" strokeWidth={9} />)}
-  </svg>
+/* lettering along the top of the ring (baseline radius 238). Widths are Arimo Bold 46px + 0.04em tracking, measured with
+   fontTools: the two fixed pieces stay put on the rubber while the middle word's slot widens from PAY to PANIC */
+const RT_L = 2 * Math.PI * 238, RT_W = {left: 267.0, gap: 14.6, pay: 100.1, panic: 152.3, right: 162.5};
+const ringText = (panic: number) => {
+  const slot = lerp(RT_W.pay, RT_W.panic, panic), total = RT_W.left + RT_W.gap + slot + RT_W.gap + RT_W.right, s0 = RT_L * 0.25 - total / 2;
+  const mid = s0 + RT_W.left + RT_W.gap;
+  return {left: s0, pay: mid + (slot - RT_W.pay) / 2, panic: mid + (slot - RT_W.panic) / 2, right: mid + slot + RT_W.gap, slotMid: mid + slot / 2};
+};
+const RingWord: React.FC<{at: number; op?: number; children: string}> = ({at, op = 1, children}) => op <= 0.001 ? null : (
+  <text fontFamily="Sans" fontWeight={700} fontSize={46} letterSpacing="0.04em" fill="#FFFFFF" stroke="#7A1A0E" strokeWidth={7} paintOrder="stroke" strokeLinejoin="round" opacity={op}>
+    <textPath href="#ringtext8f" startOffset={at.toFixed(2)}>{children}</textPath>
+  </text>
 );
+const LifeRing: React.FC<{panic: number; flake: number}> = ({panic, flake}) => {
+  const tx = ringText(panic), payOp = clamp(1 - panic * 2.2), panicOp = clamp(panic * 2 - 0.9);
+  /* chips of PAY's white paint, lifting off the word's footprint and floating up */
+  const chips = flake > 0 && flake < 1 ? Array.from({length: 18}).map((_, i) => {
+    const s = tx.pay + rnd(i, 120) * RT_W.pay, a = s / 238 - Math.PI, r0 = 238 + 6 + rnd(i, 121) * 26;
+    const x0 = 300 + Math.cos(a) * r0, y0 = 300 + Math.sin(a) * r0, start = rnd(i, 122) * 0.45, t = clamp((flake - start) / 0.55);
+    if (t <= 0) return null;
+    const x = x0 + Math.sin(t * 5 + i) * 14 * t + (rnd(i, 123) - 0.5) * 60 * t, y = y0 - t * (90 + rnd(i, 124) * 170), sz = 9 + rnd(i, 125) * 9;
+    return <path key={i} d={`M${-sz / 2} ${-sz * 0.3} L${sz * 0.1} ${-sz * 0.55} L${sz / 2} ${sz * 0.05} L${-sz * 0.05} ${sz * 0.5}Z`} fill="#FFFFFF" stroke="#7A1A0E" strokeWidth={2}
+      opacity={clamp(1 - t * 1.1) * 0.95} transform={`translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(rnd(i, 126) * 360 + t * 260).toFixed(1)})`} />;
+  }) : null;
+  /* the grab-line: festooned outside the rubber, through the four white straps */
+  const P = (deg: number, r: number) => `${(300 + Math.cos((deg * Math.PI) / 180) * r).toFixed(1)} ${(300 + Math.sin((deg * Math.PI) / 180) * r).toFixed(1)}`;
+  return (
+    <svg width={600} height={600} viewBox="0 0 600 600" style={{position: 'absolute', inset: 0, overflow: 'visible'}}>
+      <defs>
+        <path id="ringtext8f" d={`M ${300 - 238} 300 A 238 238 0 1 1 ${300 + 238} 300 A 238 238 0 1 1 ${300 - 238} 300`} />
+        <radialGradient id="ringshade8f" cx="0.42" cy="0.38" r="0.62"><stop offset="0.55" stopColor="#FFFFFF" stopOpacity="0.18" /><stop offset="1" stopColor="#000000" stopOpacity="0.35" /></radialGradient>
+      </defs>
+      {[45, 135, 225, 315].map((a) => <g key={'l' + a}>
+        <path d={`M${P(a, 298)} Q${P(a + 45, 420)} ${P(a + 90, 298)}`} fill="none" stroke="#B8A57C" strokeWidth={10} strokeLinecap="round" />
+        <path d={`M${P(a, 298)} Q${P(a + 45, 420)} ${P(a + 90, 298)}`} fill="none" stroke="#EDE3C4" strokeWidth={4} strokeDasharray="7 6" />
+      </g>)}
+      <path d={`M300 0 A300 300 0 1 1 299.9 0Z M300 ${300 - RING_IN} A${RING_IN} ${RING_IN} 0 1 0 300.1 ${300 - RING_IN}Z`} fill="#E0472A" fillRule="evenodd" />
+      {[45, 135, 225, 315].map((a) => <path key={a} d={`M${P(a - 9, 300)} A300 300 0 0 1 ${P(a + 9, 300)} L${P(a + 9, RING_IN)} A${RING_IN} ${RING_IN} 0 0 0 ${P(a - 9, RING_IN)}Z`} fill="#F2EEE4" />)}
+      <path d={`M300 0 A300 300 0 1 1 299.9 0Z M300 ${300 - RING_IN} A${RING_IN} ${RING_IN} 0 1 0 300.1 ${300 - RING_IN}Z`} fill="url(#ringshade8f)" fillRule="evenodd" />
+      <RingWord at={tx.left}>BUY NOW ·</RingWord>
+      <RingWord at={tx.pay} op={payOp}>PAY</RingWord>
+      <RingWord at={tx.panic} op={panicOp}>PANIC</RingWord>
+      <RingWord at={tx.right}>LATER</RingWord>
+      {chips}
+    </svg>
+  );
+};
 const Weed: React.FC<{g: number; f: number}> = ({g, f}) => (
   <svg width={700} height={500} viewBox="0 0 700 500" style={{position: 'absolute', inset: 0, overflow: 'visible'}}>
     {Array.from({length: 22}).map((_, i) => {
@@ -886,5 +917,510 @@ const F8: Shot['el'] = (f, d) => {
   );
 };
 
-export const E8_SHOTS: Shot[] = [{id: '8A', at: T.a, el: A8}, {id: '8B', at: T.b, el: B8}, {id: '8C', at: T.c, el: C8}, {id: '8D', at: T.d, el: D8}, {id: '8E', at: T.e, el: E8}, {id: '8F', at: T.f, el: F8}];
+/* ---------- 8G: a dark front room. A slide projector on a stack of books throws the family slide show onto a bedsheet
+   pinned to the wall; the parent's mug of tea (that's their tea) has gone cold beside it. The camera threads the beam:
+   over the carousel, past the lens, in through the cone of light and out to the sheet, as the slides clunk on:
+   the parent's bowl tipped into the child's, Nan's door, the loan shop, a car with its window down ---------- */
+const SCR_Y = -3600, IMG_W = 1800, IMG_H = 1200, IMG_Z = 1400;
+const LENS: V = [0, 70, 505];
+const IMG_CORNERS: V[] = [[-900, SCR_Y + 14, IMG_Z + 600], [900, SCR_Y + 14, IMG_Z + 600], [900, SCR_Y + 14, IMG_Z - 600], [-900, SCR_Y + 14, IMG_Z - 600]];
+const PaperShadow: React.FC<{id: string}> = ({id}) => (
+  <filter id={id} x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="5" dy="8" stdDeviation="5" floodColor="#1A0E06" floodOpacity="0.35" /></filter>
+);
+const SlideTea: React.FC = () => (
+  <svg viewBox="0 0 1800 1200" width="100%" height="100%" style={{position: 'absolute', inset: 0}}>
+    <defs><PaperShadow id="ps8g1" /></defs>
+    <rect width="1800" height="1200" fill="#D4843B" />
+    {Array.from({length: 8}).map((_, j) => Array.from({length: 12}).map((_, i) => {
+      const x = 40 + i * 165 + (j % 2) * 82, y = 60 + j * 150;
+      return <g key={`${i}_${j}`}><circle cx={x} cy={y} r={52} fill="#BA632C" /><circle cx={x} cy={y} r={22} fill="#EDB960" /></g>;
+    }))}
+    <g filter="url(#ps8g1)">
+      {/* the sofa */}
+      <rect x="-30" y="600" width="1860" height="240" rx="80" fill="#8C562B" />
+      <rect x="-30" y="790" width="1860" height="440" fill="#A9692F" />
+      <rect x="-30" y="768" width="1860" height="64" rx="32" fill="#C07D39" />
+      {/* the child on the sofa, eating */}
+      <path d="M452 935 L452 1010 L520 1010 L520 935Z M560 935 L560 1010 L628 1010 L628 935Z" fill="#33385A" />
+      <path d="M430 950 Q440 860 448 790 L640 790 Q650 860 652 950Z" fill="#33385A" />
+      <path d="M440 800 Q446 650 545 640 Q640 650 648 800Z" fill="#2E6B71" />
+      <circle cx="545" cy="560" r="80" fill="#F0C294" />
+      <path d="M466 560 Q470 470 548 468 Q628 470 626 556 Q598 520 548 520 Q498 522 466 560Z" fill="#5C3321" />
+      <circle cx="590" cy="585" r="11" fill="#E39A86" />
+      <path d="M500 745 L700 745 Q690 830 600 836 Q510 830 500 745Z" fill="#F3EFE5" />
+      <ellipse cx="600" cy="745" rx="100" ry="20" fill="#E4DDCD" />
+      <ellipse cx="600" cy="742" rx="86" ry="14" fill="#E0561F" />
+      <path d="M612 700 L586 598" stroke="#C7CDD3" strokeWidth="10" strokeLinecap="round" />
+      <ellipse cx="585" cy="592" rx="16" ry="10" fill="#C7CDD3" />
+      {/* the parent: leaning in, tipping their own bowl into the child's; their tea in the other hand */}
+      <path d="M1010 1220 L1040 520 Q1120 470 1210 520 L1290 1220Z" fill="#5B2C46" />
+      <circle cx="1122" cy="408" r="86" fill="#E7B48C" />
+      <path d="M1040 412 Q1040 320 1124 316 Q1210 318 1208 400 Q1196 360 1150 356 Q1080 352 1040 412Z" fill="#3C2418" />
+      <path d="M1060 560 Q960 600 850 640" stroke="#5B2C46" strokeWidth="62" strokeLinecap="round" fill="none" />
+      <circle cx="832" cy="648" r="30" fill="#E7B48C" />
+      <g transform="rotate(-128 790 640)"><path d="M720 630 L860 630 Q852 696 790 700 Q728 696 720 630Z" fill="#F3EFE5" /><ellipse cx="790" cy="630" rx="70" ry="15" fill="#E4DDCD" /></g>
+      {[[748, 662], [728, 684], [705, 700], [684, 714], [664, 726], [640, 733]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r={11} fill="none" stroke="#E0561F" strokeWidth={8} />)}
+      <path d="M1190 600 Q1250 640 1236 700" stroke="#5B2C46" strokeWidth="56" strokeLinecap="round" fill="none" />
+      <rect x="1196" y="660" width="80" height="94" rx="10" fill="#F3EFE5" />
+      <path d="M1276 680 Q1316 690 1312 720 Q1306 744 1276 740" stroke="#F3EFE5" strokeWidth="12" fill="none" />
+      <circle cx="1214" cy="700" r="28" fill="#E7B48C" />
+    </g>
+  </svg>
+);
+const SlideNan: React.FC = () => (
+  <svg viewBox="0 0 1800 1200" width="100%" height="100%" style={{position: 'absolute', inset: 0}}>
+    <defs>
+      <PaperShadow id="ps8g2" />
+      <linearGradient id="hall8g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#F6CF84" /><stop offset="1" stopColor="#D49A4E" /></linearGradient>
+    </defs>
+    <rect width="1800" height="1200" fill="#9A4F35" />
+    {Array.from({length: 20}).map((_, j) => <g key={j}>
+      <rect x="0" y={j * 62} width="1800" height="6" fill="#C9B9A2" opacity="0.55" />
+      {Array.from({length: 13}).map((_, i) => <rect key={i} x={(i * 150 + (j % 2) * 75) % 1800} y={j * 62} width="6" height="62" fill="#C9B9A2" opacity="0.5" />)}
+    </g>)}
+    <rect x="700" y="110" width="560" height="1010" fill="#E5DED0" />
+    <rect x="740" y="150" width="480" height="970" fill="url(#hall8g)" />
+    <rect x="1220" y="150" width="70" height="970" fill="#244A36" />
+    <rect x="640" y="1110" width="680" height="90" fill="#BDB5A8" />
+    <rect x="800" y="1060" width="360" height="56" rx="6" fill="#A07A4A" />
+    <g filter="url(#ps8g2)">
+      {/* Nan in her doorway */}
+      <path d="M880 1060 L900 760 L1080 760 L1100 1060Z" fill="#4E5B73" />
+      <path d="M866 790 Q872 560 990 540 Q1108 560 1114 790Z" fill="#8E7DB1" />
+      <circle cx="990" cy="455" r="78" fill="#EDC3A3" />
+      {[[930, 400], [962, 380], [998, 374], [1034, 384], [1060, 410], [918, 438], [1068, 446]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r={30} fill="#DADAD6" />)}
+      <circle cx="966" cy="462" r="18" fill="none" stroke="#2A2A2A" strokeWidth="5" />
+      <circle cx="1016" cy="462" r="18" fill="none" stroke="#2A2A2A" strokeWidth="5" />
+      <path d="M900 620 Q780 640 660 660" stroke="#8E7DB1" strokeWidth="54" strokeLinecap="round" fill="none" />
+      <circle cx="648" cy="662" r="27" fill="#EDC3A3" />
+      <g transform="rotate(-8 600 650)"><rect x="530" y="616" width="150" height="70" rx="4" fill="#BFD7AE" /><rect x="540" y="626" width="130" height="50" rx="3" fill="none" stroke="#7FA070" strokeWidth="3" />
+        <text x="605" y="664" textAnchor="middle" fontFamily="Sans" fontWeight={700} fontSize="34" fill="#4E6E44">£20</text></g>
+      {/* the parent's hand coming in to take it */}
+      <path d="M-40 760 Q240 730 470 690" stroke="#5B2C46" strokeWidth="78" strokeLinecap="round" fill="none" />
+      <path d="M470 664 Q530 650 560 668 Q540 700 480 716Z" fill="#E7B48C" />
+    </g>
+  </svg>
+);
+const SlideShop: React.FC = () => (
+  <svg viewBox="0 0 1800 1200" width="100%" height="100%" style={{position: 'absolute', inset: 0}}>
+    <defs>
+      <PaperShadow id="ps8g3" />
+      <linearGradient id="dusk8g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#262F5E" /><stop offset="1" stopColor="#6E5B8E" /></linearGradient>
+    </defs>
+    <rect width="1800" height="1200" fill="url(#dusk8g)" />
+    <rect x="60" y="120" width="1680" height="980" fill="#3B3F4E" />
+    <g filter="url(#ps8g3)">
+      <rect x="110" y="170" width="1580" height="230" fill="#F3C531" />
+      <text x="900" y="335" textAnchor="middle" fontFamily="Sans" fontWeight={700} fontSize="150" letterSpacing="6" fill="#141414">CASH LOANS</text>
+      <rect x="150" y="430" width="1110" height="620" fill="#EAF2F5" />
+      <rect x="1300" y="430" width="350" height="660" fill="#D9E6EC" />
+      <rect x="1320" y="450" width="310" height="620" fill="none" stroke="#9AA6AE" strokeWidth="8" />
+      <rect x="230" y="500" width="430" height="330" fill="#C8202F" />
+      <text x="445" y="620" textAnchor="middle" fontFamily="Sans" fontWeight={700} fontSize="74" fill="#FFFFFF">APPROVED</text>
+      <text x="445" y="720" textAnchor="middle" fontFamily="Sans" fontWeight={700} fontSize="56" fill="#FFFFFF">IN MINUTES</text>
+      <rect x="720" y="500" width="470" height="330" fill="#F3C531" />
+      <text x="955" y="640" textAnchor="middle" fontFamily="Sans" fontWeight={700} fontSize="72" fill="#141414">TODAY</text>
+      <text x="955" y="740" textAnchor="middle" fontFamily="Sans" fontWeight={700} fontSize="58" fill="#141414">NO FUSS</text>
+      {/* the parent, small, looking in */}
+      <path d="M520 1050 L526 890 L548 890 L552 1050Z M566 1050 L570 890 L592 890 L598 1050Z" fill="#2A1622" />
+      <path d="M506 900 Q512 790 559 780 Q606 790 612 900Z" fill="#5B2C46" />
+      <circle cx="559" cy="745" r="34" fill="#2A1622" />
+    </g>
+    <rect x="0" y="1100" width="1800" height="100" fill="#4A4E5C" />
+  </svg>
+);
+const SlideCar: React.FC<{yes: boolean}> = ({yes}) => (
+  <svg viewBox="0 0 1800 1200" width="100%" height="100%" style={{position: 'absolute', inset: 0}}>
+    <defs>
+      <PaperShadow id="ps8g4" />
+      <radialGradient id="sodium8g" cx="0.3" cy="0.08" r="0.75"><stop offset="0" stopColor="#F0A64E" stopOpacity="0.85" /><stop offset="0.45" stopColor="#B06A2C" stopOpacity="0.35" /><stop offset="1" stopColor="#101728" stopOpacity="0" /></radialGradient>
+      <linearGradient id="carbody8g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#6A7486" /><stop offset="0.5" stopColor="#3E4656" /><stop offset="1" stopColor="#262B36" /></linearGradient>
+    </defs>
+    <rect width="1800" height="1200" fill="#111A2C" />
+    <rect width="1800" height="1200" fill="url(#sodium8g)" />
+    <rect x="0" y="800" width="1800" height="400" fill="#262B39" />
+    <path d="M520 800 L640 1200 L860 1200 L600 800Z" fill="#E9A04A" opacity="0.16" />
+    {[0, 1, 2, 3].map((i) => <path key={i} d={`M${60 + i * 420} 1200 L${210 + i * 420} 820`} stroke="#D9DCE2" strokeWidth="12" opacity="0.45" />)}
+    <rect x="530" y="0" width="24" height="800" fill="#2E3240" />
+    <path d="M490 96 L640 96 L620 132 L510 132Z" fill="#F6C27A" />
+    <g filter="url(#ps8g4)">
+      {/* the car faces right, so the driver's window (right-hand drive) is the one towards us */}
+      <path d="M820 960 Q830 760 960 700 L1140 560 Q1200 520 1300 520 L1480 524 Q1560 530 1610 600 L1680 700 Q1770 720 1790 800 L1796 960Z" fill="url(#carbody8g)" />
+      <path d="M1000 700 L1150 584 Q1196 556 1260 556 L1300 556 L1300 700Z" fill="#0A0E15" />
+      <path d="M1330 556 L1470 560 Q1530 566 1570 620 L1610 700 L1330 700Z" fill="#141B26" />
+      <rect x="1302" y="556" width="26" height="150" fill="#2C323F" />
+      <path d="M840 780 L1790 780" stroke="#8C97AA" strokeWidth="6" opacity="0.6" />
+      <circle cx="1000" cy="960" r="84" fill="#0E1015" /><circle cx="1000" cy="960" r="40" fill="#5A606C" />
+      <circle cx="1600" cy="960" r="84" fill="#0E1015" /><circle cx="1600" cy="960" r="40" fill="#5A606C" />
+      <rect x="1730" y="730" width="56" height="34" rx="8" fill="#F2E6C8" opacity="0.8" />
+      {/* an arm out of the open window, holding out a roll of notes */}
+      <path d="M1200 650 Q1060 640 950 622" stroke="#15181F" strokeWidth="66" strokeLinecap="round" fill="none" />
+      <circle cx="928" cy="618" r="34" fill="#C99A7A" />
+      <g transform="rotate(-6 870 610)"><rect x="790" y="580" width="140" height="62" rx="27" fill="#8DBB76" /><rect x="836" y="580" width="18" height="62" fill="#D23A33" /><rect x="790" y="590" width="140" height="8" fill="#B9DBA6" opacity="0.7" /></g>
+      {/* the parent, stepping up to take it */}
+      <g transform="translate(290 0)">
+        <path d="M340 1080 L350 860 L384 860 L392 1080Z M410 1080 L418 860 L450 860 L458 1080Z" fill="#24121C" />
+        <path d="M316 880 Q326 720 396 706 Q466 720 476 880Z" fill="#5B2C46" />
+        <path d="M440 716 Q470 740 476 880 L452 880 Q450 760 430 724Z" fill="#E9A04A" opacity="0.55" />
+        <path d="M450 760 Q500 700 556 668" stroke="#5B2C46" strokeWidth="34" strokeLinecap="round" fill="none" />
+        <circle cx="396" cy="660" r="48" fill="#24121C" />
+        <path d="M420 618 Q446 636 444 668" stroke="#E9A04A" strokeWidth="7" opacity="0.6" fill="none" />
+      </g>
+      {yes && <g>
+        <path d="M1020 400 Q1020 300 1130 300 L1340 300 Q1450 300 1450 400 Q1450 500 1340 500 L1220 500 L1170 590 L1168 500 L1130 500 Q1020 500 1020 400Z" fill="#F5F2EA" />
+        <text x="1235" y="438" textAnchor="middle" fontFamily="Hand" fontWeight={700} fontSize="130" fill="#141414">yes.</text>
+      </g>}
+    </g>
+  </svg>
+);
+/** slide changes: the frame each new slide starts dropping in (beam dips for 4 frames) */
+const CH8G = [133, 169, 209, 246];
+const SLIDE_LUM = [1, 0.92, 1, 0.78, 0.8], SLIDE_TINT = ['255,226,192', '226,236,214', '255,240,188', '196,208,236', '196,208,236'];
+const FactBlock: React.FC<{f: number; a: number; b: number; label: string; pre?: string; preLine?: boolean; big: string; sub: React.ReactNode; note?: string}> = ({f, a, b, label, pre, preLine, big, sub, note}) => {
+  const lab = seg(f, a, a + 10), bg = seg(f, a + 6, a + 20), sb = seg(f, a + 12, a + 26), out = 1 - seg(f, b - 10, b);
+  if (out <= 0 || f < a) return null;
+  return (
+    <div style={{position: 'absolute', inset: 0, opacity: out}}>
+      <div style={{position: 'absolute', left: 0, top: 0, bottom: 0, width: 900, background: 'linear-gradient(90deg, rgba(3,5,10,.74), rgba(3,5,10,.42) 60%, rgba(3,5,10,0))', opacity: Math.max(lab, bg)}} />
+      <div style={{position: 'absolute', left: 110, top: 300, width: 740, color: '#F2ECDF'}}>
+        <div style={{fontFamily: 'Sans', fontWeight: 700, fontSize: 22, letterSpacing: '0.16em', opacity: lab, transform: `translateY(${(1 - lab) * 10}px)`}}>{label}</div>
+        <div style={{height: 2, width: 420 * lab, background: 'rgba(242,236,223,.6)', margin: '18px 0 26px'}} />
+        <div style={{opacity: bg, transform: `translateY(${(1 - E.out(bg)) * 16}px)`}}>
+          {pre && <span style={{fontFamily: 'Caslon', fontStyle: 'italic', fontSize: 54, color: 'rgba(242,236,223,.85)', display: preLine ? 'block' : 'inline', marginBottom: preLine ? 4 : 0}}>{pre} </span>}
+          <span style={{fontFamily: 'CaslonD', fontSize: 150, lineHeight: 1, color: C.amber, whiteSpace: 'nowrap'}}>{big}</span>
+        </div>
+        <div style={{fontFamily: 'Caslon', fontSize: 44, lineHeight: 1.18, marginTop: 14, opacity: sb, transform: `translateY(${(1 - E.out(sb)) * 12}px)`}}>{sub}</div>
+        {note && <div style={{fontFamily: 'Sans', fontSize: 26, letterSpacing: '0.06em', marginTop: 22, color: 'rgba(242,236,223,.8)', opacity: sb}}>{note}</div>}
+      </div>
+    </div>
+  );
+};
+const G8: Shot['el'] = (f, d) => {
+  /* which slide, and the carousel's clunk: beam dips, the new slide drops in a touch high and soft, then settles */
+  let k = 0, since = f + 40;
+  for (const c of CH8G) if (f >= c + 2) { k++; since = f - (c + 2); }
+  let beam = 1;
+  CH8G.forEach((c) => { const i = f - c; if (i >= 0 && i < 5) beam = Math.min(beam, [0.3, 0.06, 0.04, 0.3, 0.75][i]); });
+  const jolt = 14 * Math.exp(-since / 2.2) * Math.cos(since * 1.5), soft = 3.2 * (1 - seg(since, 0, 9, E.out));
+  const lum = SLIDE_LUM[k] * beam, tint = SLIDE_TINT[k];
+  const slide = [<SlideTea key="t" />, <SlideNan key="n" />, <SlideShop key="s" />, <SlideCar key="c" yes={false} />, <SlideCar key="y" yes /> ][k];
+  /* the camera threads the beam */
+  const P: V = [
+    spline(f, [[0, -190], [60, -110], [112, 170], [170, -110], [225, -220], [d, -140]]),
+    spline(f, [[0, 760], [60, 450], [112, 40], [170, -1250], [225, -1850], [d, -2110]]),
+    spline(f, [[0, 660], [60, 700], [112, 660], [170, 900], [225, 1180], [d, 1330]]),
+  ];
+  const Tg: V = [
+    spline(f, [[0, -640], [60, -560], [126, -200], [175, 0], [d, 0]]),
+    spline(f, [[0, -3600], [d, -3600]]),
+    spline(f, [[0, 1260], [60, 1290], [112, 1320], [175, 1370], [d, 1400]]),
+  ];
+  const cam = lookAt(P, Tg, {fov: spline(f, [[0, 36], [112, 40], [d, 46]]), roll: Math.sin(f * 0.05) * 0.6});
+  const glow = (a: number) => `rgba(${tint},${(a * lum).toFixed(3)})`;
+  const beamPaint = (p: number[]) => {
+    const R = Math.hypot((p[2] + p[4]) / 2 - p[0], (p[3] + p[5]) / 2 - p[1]);
+    return `radial-gradient(circle at ${p[0].toFixed(1)}px ${p[1].toFixed(1)}px, ${glow(0.2)} 0px, ${glow(0.075)} ${(R * 0.25).toFixed(0)}px, ${glow(0.03)} ${(R * 0.6).toFixed(0)}px, ${glow(0.018)} ${R.toFixed(0)}px)`;
+  };
+  /* the lens barrel: an 8-sided prism along -y */
+  const barrel = Array.from({length: 8}).map((_, i) => {
+    const th = (i / 8) * Math.PI * 2, ap = 38.8, side = 34.8, u: V = [0, -1, 0], v: V = [-Math.sin(th), 0, Math.cos(th)];
+    const o: V = [ap * Math.cos(th) - v[0] * side / 2, 150, 505 + ap * Math.sin(th) - v[2] * side / 2];
+    const shade = 0.35 + 0.4 * (Math.sin(th) * 0.5 + 0.5);
+    return <Plane3 key={i} o={o} u={u} v={v} w={80} h={side}><div style={{position: 'absolute', inset: 0, background: mixHex('#141210', '#6A6258', shade)}} /></Plane3>;
+  });
+  const mug = Array.from({length: 10}).map((_, i) => {
+    const th = (i / 10) * Math.PI * 2, r = 44, side = 2 * r * Math.tan(Math.PI / 10), u: V = [-Math.sin(th), Math.cos(th), 0], v: V = [0, 0, -1];
+    const o: V = [310 + r * Math.cos(th) - u[0] * side / 2, 430 + r * Math.sin(th) - u[1] * side / 2, 432];
+    return <Plane3 key={i} o={o} u={u} v={v} w={side} h={100}><div style={{position: 'absolute', inset: 0, background: mixHex('#3A3630', '#B9B2A4', 0.3 + 0.5 * (Math.cos(th - 2.4) * 0.5 + 0.5))}} /></Plane3>;
+  });
+  const BOOKS = [['#8E2E2A', 330], ['#2B3A5E', 370], ['#3F5E3A', 410]] as const;
+  return (
+    <>
+      <Stage cam={cam} bg="#07080C">
+        {/* room: carpet, walls, ceiling, all lit only by what bounces off the sheet */}
+        <Obj p={[0, -600, 0]} w={5200} h={6000} flat>
+          <div style={{position: 'absolute', inset: 0, background: '#141016'}} />
+          <div style={{position: 'absolute', inset: 0, backgroundImage: `url(${tex('grain3.png')})`, backgroundSize: '160px 160px', opacity: 0.25}} />
+          <div style={{position: 'absolute', inset: 0, background: `radial-gradient(ellipse 40% 30% at 50% 8%, ${glow(0.16)}, rgba(0,0,0,0) 100%)`}} />
+        </Obj>
+        <Obj p={[0, SCR_Y, 1300]} r={[-90, 0, 0]} w={5200} h={2600} flat>
+          <div style={{position: 'absolute', inset: 0, background: '#15141A'}} />
+          <div style={{position: 'absolute', inset: 0, backgroundImage: `url(${tex('wallpaper.png')})`, backgroundSize: '140px 140px', opacity: 0.16}} />
+          <div style={{position: 'absolute', inset: 0, background: `radial-gradient(ellipse 30% 40% at 50% 54%, ${glow(0.3)}, ${glow(0.06)} 60%, rgba(0,0,0,0) 100%)`}} />
+        </Obj>
+        <Obj p={[-2600, -600, 1300]} r={[-90, 0, -90]} w={6000} h={2600} flat><div style={{position: 'absolute', inset: 0, background: `linear-gradient(90deg, rgba(0,0,0,0) 40%, ${glow(0.05)}), #0F0E13`}} /></Obj>
+        <Obj p={[2600, -600, 1300]} r={[-90, 0, 90]} w={6000} h={2600} flat><div style={{position: 'absolute', inset: 0, background: `linear-gradient(270deg, rgba(0,0,0,0) 40%, ${glow(0.05)}), #0F0E13`}} /></Obj>
+        <Obj p={[0, -600, 2600]} r={[180, 0, 0]} w={5200} h={6000} flat><div style={{position: 'absolute', inset: 0, background: '#0C0B10'}} /></Obj>
+        {/* drawn curtains on the right wall, the street lamp outside leaking round them; a radiator under the sheet */}
+        <Obj p={[2590, -900, 1350]} r={[-90, 0, 90]} w={1500} h={1900} flat>
+          <div style={{position: 'absolute', inset: 0, background: 'repeating-linear-gradient(90deg, #2A1E22 0 70px, #1C1418 70px 120px)'}} />
+          <div style={{position: 'absolute', left: '49.5%', width: 10, top: 0, bottom: 0, background: '#F0A050', opacity: 0.55, boxShadow: '0 0 40px 12px rgba(240,160,80,.25)'}} />
+          <div style={{position: 'absolute', left: 0, right: 0, top: -14, height: 18, background: '#F0A050', opacity: 0.35}} />
+        </Obj>
+        <Obj p={[0, SCR_Y + 40, 330]} r={[-90, 0, 0]} w={1400} h={560} flat>
+          <div style={{position: 'absolute', inset: 0, background: 'repeating-linear-gradient(90deg, #26252B 0 46px, #1A191E 46px 60px)', borderRadius: 8}} />
+          <div style={{position: 'absolute', inset: 0, background: `linear-gradient(180deg, ${glow(0.12)}, rgba(0,0,0,0) 60%)`, borderRadius: 8}} />
+        </Obj>
+        {/* the bedsheet, pinned, and the picture on it */}
+        <Obj p={[0, SCR_Y + 8, IMG_Z + 40]} r={[-90, 0, 0]} w={2240} h={1560} flat>
+          <div style={{position: 'absolute', inset: 0, background: '#3A3936', boxShadow: '0 10px 30px rgba(0,0,0,.5)'}} />
+          <div style={{position: 'absolute', inset: 0, background: `radial-gradient(ellipse 52% 50% at 50% 52%, ${glow(0.35)}, rgba(0,0,0,0) 100%)`}} />
+          {[[60, 40], [2160, 40], [60, 1500], [2160, 1500]].map(([x, y], i) => <div key={i} style={{position: 'absolute', left: x - 12, top: y - 12, width: 24, height: 24, borderRadius: 12, background: i % 2 ? '#B8322E' : '#2E5AA8', boxShadow: '0 3px 4px rgba(0,0,0,.5)'}} />)}
+        </Obj>
+        <Obj p={[0, SCR_Y + 14, IMG_Z]} r={[-90, 0, 0]} w={IMG_W} h={IMG_H} flat>
+          <div style={{position: 'absolute', inset: 0, borderRadius: 22, overflow: 'hidden', opacity: lum, transform: `translateY(${jolt.toFixed(2)}px)`, filter: `blur(${(0.7 + soft).toFixed(2)}px) saturate(1.12) contrast(1.04)`,
+            boxShadow: `0 0 90px 30px ${glow(0.14)}`}}>
+            {slide}
+            <div style={{position: 'absolute', inset: 0, background: 'radial-gradient(ellipse 70% 70% at 50% 50%, rgba(255,246,228,.10) 0%, rgba(0,0,0,0) 45%, rgba(10,6,2,.5) 100%)'}} />
+            <div style={{position: 'absolute', inset: 0, backgroundImage: `url(${tex('grain0.png')})`, backgroundSize: '300px 300px', opacity: 0.12}} />
+          </div>
+          {/* the sheet's folds run across the picture too */}
+          {[[18, -6, 0.1], [44, 4, 0.07], [71, -3, 0.09]].map(([l, rot, a], i) => <div key={i} style={{position: 'absolute', left: `${l}%`, top: -60, width: 70, bottom: -60, transform: `rotate(${rot}deg)`,
+            background: `linear-gradient(90deg, rgba(0,0,0,0), rgba(0,0,0,${a}) 45%, rgba(255,250,240,${(a * 0.7 * lum).toFixed(3)}) 60%, rgba(0,0,0,0))`}} />)}
+        </Obj>
+        {/* coffee table, a stack of books, the projector and its carousel, the cold tea */}
+        <Obj p={[0, 380, 330]} w={1300} h={720} flat>
+          <div style={{position: 'absolute', inset: 0, background: '#4A3122', borderRadius: 6}} />
+          <div style={{position: 'absolute', inset: 0, backgroundImage: `url(${tex('grain1.png')})`, backgroundSize: '220px 220px', opacity: 0.4, borderRadius: 6}} />
+          <div style={{position: 'absolute', inset: 0, background: `radial-gradient(ellipse 50% 40% at 50% 0%, ${glow(0.12)}, rgba(0,0,0,0))`}} />
+        </Obj>
+        {BOOKS.map(([col, z0], i) => <React.Fragment key={i}>
+          <Obj p={[6 * i - 6, 300 + 4 * i, z0 + 40]} w={310 - i * 8} h={330 - i * 6} flat><div style={{position: 'absolute', inset: 0, background: '#E9E1CF'}} /><div style={{position: 'absolute', inset: 0, border: `6px solid ${col}`}} /></Obj>
+          <Obj p={[6 * i - 6, 300 + 4 * i + (330 - i * 6) / 2, z0 + 20]} r={[-90, 0, 0]} w={310 - i * 8} h={40} flat><div style={{position: 'absolute', inset: 0, background: col, borderTop: '3px solid rgba(255,255,255,.12)'}} /></Obj>
+          <Obj p={[6 * i - 6 - (310 - i * 8) / 2, 300 + 4 * i, z0 + 20]} r={[-90, 0, -90]} w={330 - i * 6} h={40} flat><div style={{position: 'absolute', inset: 0, background: `repeating-linear-gradient(0deg, #EDE5D3 0 3px, #CFC6B2 3px 5px)`}} /></Obj>
+          <Obj p={[6 * i - 6 + (310 - i * 8) / 2, 300 + 4 * i, z0 + 20]} r={[-90, 0, 90]} w={330 - i * 6} h={40} flat><div style={{position: 'absolute', inset: 0, background: mixHex(col, '#000000', 0.25)}} /></Obj>
+        </React.Fragment>)}
+        <Obj p={[0, 300, 562]} w={260} h={300} flat><div style={{position: 'absolute', inset: 0, background: '#BBA884', borderRadius: 10, boxShadow: 'inset 0 0 0 6px #A08E6A'}} /></Obj>
+        <Obj p={[0, 450, 506]} r={[-90, 0, 0]} w={260} h={112} flat><div style={{position: 'absolute', inset: 0, background: '#8E7C5E'}} />{Array.from({length: 7}).map((_, i) => <div key={i} style={{position: 'absolute', left: 40 + i * 28, top: 30, width: 12, height: 52, borderRadius: 6, background: '#2A1A0E', boxShadow: 'inset 0 0 6px rgba(255,150,60,.9)'}} />)}</Obj>
+        <Obj p={[0, 150, 506]} r={[-90, 0, 180]} w={260} h={112} flat><div style={{position: 'absolute', inset: 0, background: '#9C8A6A'}} /></Obj>
+        <Obj p={[-130, 300, 506]} r={[-90, 0, 90]} w={300} h={112} flat><div style={{position: 'absolute', inset: 0, background: '#7A6A50'}} /><div style={{position: 'absolute', left: 0, right: 0, top: 70, height: 10, background: '#4E3E2A'}} /></Obj>
+        <Obj p={[130, 300, 506]} r={[-90, 0, -90]} w={300} h={112} flat><div style={{position: 'absolute', inset: 0, background: '#A6936E'}} /><div style={{position: 'absolute', left: 0, right: 0, top: 70, height: 10, background: '#5E4C34'}} /></Obj>
+        {barrel}
+        <Obj p={[0, 70, 505]} r={[-90, 0, 180]} w={84} h={84} flat><div style={{position: 'absolute', inset: 0, borderRadius: '50%', background: `radial-gradient(circle, rgba(255,252,240,${(0.95 * beam).toFixed(3)}) 0%, rgba(255,240,210,${(0.6 * beam).toFixed(3)}) 45%, #2A2622 72%)`}} /></Obj>
+        <Obj p={[0, 300, 566]} w={250} h={250} flat><div style={{position: 'absolute', inset: 0, borderRadius: '50%', background: '#2B2723', boxShadow: 'inset 0 0 0 10px #3A352F'}} /><div style={{position: 'absolute', left: 90, top: 90, width: 70, height: 70, borderRadius: '50%', background: '#4A433C'}} /></Obj>
+        {Array.from({length: 16}).map((_, i) => {
+          const th = (i / 16) * Math.PI * 2, r = 128, side = 2 * r * Math.tan(Math.PI / 16), u: V = [-Math.sin(th), Math.cos(th), 0];
+          return <Plane3 key={'rim' + i} o={[r * Math.cos(th) - u[0] * side / 2, 300 + r * Math.sin(th) - u[1] * side / 2, 602]} u={u} v={[0, 0, -1]} w={side} h={36}>
+            <div style={{position: 'absolute', inset: 0, background: mixHex('#1E1B18', '#5E564C', 0.5 + 0.5 * Math.cos(th - 2.2)), borderTop: '3px solid #6E665A'}} /></Plane3>;
+        })}
+        <Obj p={[0, 300, 600]} w={60} h={60} flat><div style={{position: 'absolute', inset: 0, borderRadius: '50%', background: 'radial-gradient(circle at 40% 35%, #7A7064, #3A342E)'}} /></Obj>
+        {Array.from({length: 24}).map((_, i) => {
+          const ph = (i / 24) * 360 + 7.5 * seg(f, 0, d), r = 100, x = r * Math.cos((ph * Math.PI) / 180), y = 300 + r * Math.sin((ph * Math.PI) / 180);
+          return <Obj key={i} p={[x, y, 592]} r={[-90, 0, ph]} w={46} h={46} flat><div style={{position: 'absolute', inset: 0, background: mixHex('#5E584E', '#8C8476', 0.5 + 0.5 * Math.cos((ph * Math.PI) / 180 - 2.2)), borderRadius: 3}} /><div style={{position: 'absolute', left: 9, top: 11, width: 28, height: 22, background: mixHex('#2A1E18', '#1E2430', rnd(i, 140))}} /></Obj>;
+        })}
+        {mug}
+        <Obj p={[310, 430, 532]} w={88} h={88} flat><div style={{position: 'absolute', inset: 0, borderRadius: '50%', background: '#BDB6A8'}} /><div style={{position: 'absolute', inset: 7, borderRadius: '50%', background: 'radial-gradient(circle at 45% 40%, #6A4426, #3E2614)'}} /><div style={{position: 'absolute', inset: 12, borderRadius: '50%', border: '2px solid rgba(200,170,130,.35)'}} /></Obj>
+        <Obj p={[364, 430, 490]} r={[-90, 0, 0]} w={44} h={60} flat><div style={{position: 'absolute', inset: 0, borderRadius: 22, border: '10px solid #A9A295', borderLeft: 'none'}} /></Obj>
+        {/* the beam: a cone of light from the lens to the sheet */}
+        {IMG_CORNERS.map((c, i) => <Tri3 key={'b' + i} a={LENS} b={c} c={IMG_CORNERS[(i + 1) % 4]} paint={beamPaint} />)}
+      </Stage>
+      <div style={{position: 'absolute', inset: 0, background: 'radial-gradient(ellipse 75% 72% at 50% 46%, rgba(0,0,0,0) 52%, rgba(0,0,0,.5) 100%)'}} />
+      <FactBlock f={f} a={14} b={126} label="PARENTS OF PRIMARY-AGE CHILDREN" pre="nearly" big="1 in 3" sub={<>skipped meals at least once a week<br />so their children could eat.</>} />
+      <Src text="Comic Relief & Sainsbury's: Censuswide survey of 2,010 UK parents, May 2026" op={seg(f, 14, 30) * (1 - seg(f, 116, 126))} />
+      <FactBlock f={f} a={212} b={d + 30} label="ILLEGAL MONEY LENDERS" pre="an estimated" preLine big="2 million" sub={<>people across the UK<br />are likely borrowing from one.</>} />
+      <Src text="Centre for Social Justice, Swimming with Sharks: an update, June 2026" op={seg(f, 214, 230)} />
+    </>
+  );
+};
+
+/* ---------- 8H: a care-home lounge in the evening. The carer is cut from the same floral wallpaper as the wall behind her,
+   printed for exactly one viewpoint. The camera glides in until it reaches that point and she is gone: only her shadow, her
+   fob watch and the cup of tea she is carrying are left, and the tea floats on to a resident's side table by itself.
+   Visitors walk straight past; the camera pans on its nodal point so she stays hidden. Then the camera moves off again, and
+   this time there is nobody there to give away ---------- */
+const HW = {x0: -200, y: 300, z0: 850, w: 760, h: 1700};       // the carer's cut-out (centre x, depth from the wall, centre z, size)
+const WALL = {x0: 0, z0: 1300, w: 6400, h: 2600};
+const HA: V = [-100, 3000, 1300];                                // the one viewpoint her print was made for
+const LAMP8H: V = [-1600, 1300, 1500];                           // standard lamp, out of shot front-left: throws her shadow
+const CARER_PATH = 'M380 40 C450 40 492 92 490 156 C488 214 452 254 412 266 L420 300 C470 306 560 320 600 352 L640 560 C646 600 640 640 600 660 L600 760 L520 790 L486 700 L500 610 L486 880 L470 1690 L396 1690 L380 960 L364 1690 L290 1690 L274 880 L250 640 L224 960 L156 952 L150 640 L176 352 C214 320 300 306 342 300 L350 266 C306 252 270 212 270 156 C270 92 312 40 380 40Z';
+const wallLocal = (x: number, z: number) => [x - (WALL.x0 - WALL.w / 2), WALL.z0 + WALL.h / 2 - z];
+const Wallpaper8H: React.FC<{id: string}> = ({id}) => (
+  <svg width={WALL.w} height={WALL.h} style={{position: 'absolute', left: 0, top: 0}}>
+    <defs>
+      <pattern id={id} x="0" y="0" width="240" height="240" patternUnits="userSpaceOnUse">
+        <rect width="240" height="240" fill="#EDE2CC" />
+        <rect x="0" y="0" width="34" height="240" fill="#CDD5BB" /><rect x="120" y="0" width="34" height="240" fill="#CDD5BB" />
+        {[[77, 60], [197, 180]].map(([x, y], i) => <g key={i}>
+          <path d={`M${x} ${y + 34} Q${x - 4} ${y + 60} ${x + 6} ${y + 82}`} stroke="#6F8D5C" strokeWidth="4" fill="none" />
+          <path d={`M${x} ${y + 50} Q${x - 26} ${y + 40} ${x - 30} ${y + 58} Q${x - 14} ${y + 64} ${x} ${y + 50}Z M${x + 2} ${y + 62} Q${x + 26} ${y + 52} ${x + 32} ${y + 68} Q${x + 14} ${y + 76} ${x + 2} ${y + 62}Z`} fill="#7E9A68" />
+          <circle cx={x} cy={y + 18} r="20" fill="#C9788D" /><circle cx={x - 8} cy={y + 12} r="11" fill="#D995A6" /><circle cx={x + 3} cy={y + 20} r="7" fill="#A85570" />
+          <circle cx={x - 22} cy={y + 2} r="7" fill="#E3B6C2" /><circle cx={x + 22} cy={y + 4} r="6" fill="#E3B6C2" />
+        </g>)}
+      </pattern>
+    </defs>
+    <rect width={WALL.w} height={WALL.h} fill={`url(#${id})`} />
+  </svg>
+);
+/** everything printed on the back wall, lighting included: drawn twice, once as the wall and once (re-projected) as her */
+const WallFace8H: React.FC<{id: string; shadowOp: number}> = ({id, shadowOp}) => {
+  const [dx, dz] = wallLocal(-2350, 1050), [px, pz] = wallLocal(-60, 1540), [wx, wz] = wallLocal(1300, 1500), [ex, ez] = wallLocal(-2350, 2260);
+  const [l1x, l1z] = wallLocal(-500, 1350), [l2x, l2z] = wallLocal(-1330, 1150);
+  /* her shadow from the standard lamp: her outline scaled 1.3 about the lamp's projection on the wall */
+  const k = 1.3, sx = LAMP8H[0] + k * (HW.x0 - HW.w / 2 - LAMP8H[0]), sz = LAMP8H[2] + k * (HW.z0 + HW.h / 2 - LAMP8H[2]), [shx, shz] = wallLocal(sx, sz);
+  return (
+    <div style={{position: 'absolute', left: 0, top: 0, width: WALL.w, height: WALL.h, overflow: 'hidden'}}>
+      <Wallpaper8H id={id} />
+      {/* fire door with its wired-glass panel, the green running-man sign above */}
+      <div style={{position: 'absolute', left: dx - 520, top: dz - 1050, width: 1040, height: 2100, background: '#B9A27E', boxShadow: 'inset 0 0 0 26px #8E7A5C'}}>
+        <div style={{position: 'absolute', left: 330, top: 260, width: 380, height: 620, background: '#2A3242', boxShadow: 'inset 0 0 0 10px #6E6250', backgroundImage: 'repeating-linear-gradient(45deg, rgba(200,210,220,.18) 0 2px, rgba(0,0,0,0) 2px 40px), repeating-linear-gradient(-45deg, rgba(200,210,220,.18) 0 2px, rgba(0,0,0,0) 2px 40px)'}} />
+        <div style={{position: 'absolute', left: 120, top: 1080, width: 800, height: 40, background: '#C8C8C4', borderRadius: 8}} />
+      </div>
+      <div style={{position: 'absolute', left: ex - 300, top: ez - 100, width: 600, height: 200, background: '#18A55A', borderRadius: 8, boxShadow: '0 0 60px 20px rgba(60,220,120,.35)'}}>
+        <svg viewBox="0 0 600 200" width="600" height="200"><circle cx="150" cy="44" r="18" fill="#F4FFF6" /><path d="M150 66 L130 120 L96 150 M138 96 L180 110 L200 90 M130 120 L170 160 L160 190 M150 70 L110 80 L100 110" stroke="#F4FFF6" strokeWidth="18" strokeLinecap="round" fill="none" />
+          <rect x="250" y="40" width="20" height="120" fill="#F4FFF6" /><path d="M330 100 L520 100 M460 50 L520 100 L460 150" stroke="#F4FFF6" strokeWidth="24" fill="none" /></svg>
+      </div>
+      {/* a framed seaside print, half behind her */}
+      <div style={{position: 'absolute', left: px - 380, top: pz - 270, width: 760, height: 540, background: '#4A3424', padding: 30, boxSizing: 'border-box', boxShadow: '6px 10px 20px rgba(0,0,0,.35)'}}>
+        <div style={{position: 'absolute', inset: 30, background: '#F2EEE2', padding: 40}}>
+          <svg viewBox="0 0 620 400" width="100%" height="100%" preserveAspectRatio="none" style={{display: 'block'}}>
+            <rect width="620" height="200" fill="#9CC3D9" /><rect y="190" width="620" height="90" fill="#3E7E9A" /><rect y="270" width="620" height="130" fill="#E6CF98" />
+            {[[150, 300], [300, 316]].map(([x, y], i) => <g key={i}><path d={`M${x} ${y} L${x + 40} ${y - 70} L${x + 110} ${y - 70} L${x + 80} ${y}Z`} fill={i ? '#D4473A' : '#3A6EA8'} /><path d={`M${x + 20} ${y} L${x + 54} ${y - 62} M${x + 50} ${y} L${x + 86} ${y - 62}`} stroke="#F4F0E6" strokeWidth="10" /></g>)}
+            <circle cx="520" cy="70" r="34" fill="#F6E7A8" />
+          </svg>
+        </div>
+      </div>
+      {/* the window: evening, net curtains */}
+      <div style={{position: 'absolute', left: wx - 420, top: wz - 620, width: 840, height: 1240, background: 'linear-gradient(180deg, #1A2848, #33456E)', boxShadow: 'inset 0 0 0 34px #E6E0D2'}}>
+        <div style={{position: 'absolute', inset: 34, backgroundImage: 'radial-gradient(circle, rgba(240,240,236,.32) 2px, rgba(0,0,0,0) 3px)', backgroundSize: '18px 18px', background: undefined}} />
+        <div style={{position: 'absolute', left: 34, right: 34, top: 34, height: 140, background: 'repeating-linear-gradient(90deg, rgba(240,236,226,.7) 0 30px, rgba(220,214,200,.55) 30px 60px)'}} />
+        <div style={{position: 'absolute', left: 410, width: 20, top: 34, bottom: 34, background: '#E6E0D2'}} />
+      </div>
+      {/* her shadow on the wall (soft, from the standard lamp) */}
+      {shadowOp > 0 && <svg width={HW.w * k} height={HW.h * k} viewBox={`0 0 ${HW.w} ${HW.h}`} style={{position: 'absolute', left: shx, top: shz, opacity: 0.3 * shadowOp, filter: 'blur(16px)'}}><path d={CARER_PATH} fill="#1A0E10" /></svg>}
+      {/* the room's light, as it falls on the wall */}
+      <div style={{position: 'absolute', inset: 0, background: 'rgba(14,10,22,.46)'}} />
+      <div style={{position: 'absolute', inset: 0, background: `radial-gradient(circle 1700px at ${l1x}px ${l1z}px, rgba(255,196,124,.36), rgba(255,180,110,.12) 50%, rgba(0,0,0,0) 100%)`}} />
+      <div style={{position: 'absolute', inset: 0, background: `radial-gradient(circle 650px at ${l2x}px ${l2z}px, rgba(255,206,140,.42), rgba(0,0,0,0) 100%)`}} />
+      <div style={{position: 'absolute', inset: 0, background: `radial-gradient(circle 1100px at ${wx}px ${wz}px, rgba(120,150,210,.16), rgba(0,0,0,0) 100%)`}} />
+      <div style={{position: 'absolute', inset: 0, background: `radial-gradient(circle 700px at ${ex}px ${ez}px, rgba(60,210,120,.2), rgba(0,0,0,0) 100%)`}} />
+      <div style={{position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(0,0,0,.4), rgba(0,0,0,0) 28%, rgba(0,0,0,0) 80%, rgba(0,0,0,.25))'}} />
+    </div>
+  );
+};
+const Walker8H: React.FC<{ph: number; coat: string; skin?: string; hair: string; flowers?: boolean; bag?: boolean}> = ({ph, coat, skin = '#E2B08A', hair, flowers, bag}) => {
+  const sw = Math.sin(ph), leg = sw * 22, arm = -sw * 18, bob = Math.abs(Math.cos(ph)) * 6;
+  return (
+    <svg viewBox="0 0 200 400" width="100%" height="100%" style={{position: 'absolute', inset: 0, overflow: 'visible'}}>
+      <g transform={`translate(0 ${-bob})`}>
+        <g transform={`rotate(${leg} 100 236)`}><path d="M90 236 L86 390 L104 390 L108 236Z" fill="#2A2630" /><path d="M84 384 L112 384 L112 396 L80 396Z" fill="#141216" /></g>
+        <g transform={`rotate(${-leg} 100 236)`}><path d="M92 236 L96 390 L114 390 L110 236Z" fill="#35303C" /><path d="M94 384 L122 384 L124 396 L92 396Z" fill="#141216" /></g>
+        <g transform={`rotate(${-arm} 100 112)`}><path d="M92 112 L84 220 L98 222 L106 114Z" fill={mixHex(coat, '#000000', 0.25)} /></g>
+        <path d="M66 110 Q100 92 134 110 L146 262 L54 262Z" fill={coat} />
+        <rect x="92" y="78" width="16" height="22" fill={skin} />
+        <circle cx="100" cy="62" r="26" fill={skin} />
+        <path d={`M74 60 Q76 30 100 30 Q126 30 126 58 Q114 44 100 44 Q86 44 74 60Z`} fill={hair} />
+        <g transform={`rotate(${arm} 100 112)`}>
+          <path d="M94 112 L104 222 L118 220 L108 110Z" fill={mixHex(coat, '#000000', 0.12)} />
+          {flowers && <g transform="translate(112 214)"><path d="M0 0 L-6 -46 M0 0 L4 -50 M0 0 L12 -42" stroke="#4E7A3A" strokeWidth="3" /><circle cx="-6" cy="-50" r="9" fill="#E8C34A" /><circle cx="5" cy="-56" r="9" fill="#D9627A" /><circle cx="14" cy="-46" r="8" fill="#F2F0EA" /><path d="M-12 -30 L18 -30 L6 4Z" fill="#CFE0EA" opacity="0.8" /></g>}
+          {bag && <g transform="translate(112 218)"><path d="M-14 0 L14 0 L18 44 L-18 44Z" fill="#E9E6DE" /><path d="M-8 0 Q0 -16 8 0" stroke="#B8B2A4" strokeWidth="3" fill="none" /></g>}
+        </g>
+      </g>
+    </svg>
+  );
+};
+const H8: Shot['el'] = (f, d) => {
+  /* the camera: an arc in to the one viewpoint (arriving on "invisible"), a nodal pan with the visitors, then away */
+  const P: V = [
+    spline(f, [[0, 1100], [40, 520], [72, HA[0]], [182, HA[0]], [d, -820]]),
+    spline(f, [[0, 2500], [40, 2900], [72, HA[1]], [182, HA[1]], [d, 2560]]),
+    spline(f, [[0, 1200], [40, 1270], [72, HA[2]], [182, HA[2]], [d, 1700]]),
+  ];
+  const Tg: V = [
+    spline(f, [[0, 120], [72, -100], [100, -60], [182, 420], [d, -260]]),
+    0,
+    spline(f, [[0, 1050], [72, 1100], [182, 1060], [d, 1150]]),
+  ];
+  const cam = lookAt(P, Tg, {fov: 40});
+  /* her print: the wall re-projected through the viewpoint onto her plane (parallel planes: a uniform scale + offset) */
+  const D = HA[1], t = D / (D - HW.y);
+  const Ox = HA[0] * (1 - t) + t * (HW.x0 - HW.w / 2) - WALL.x0 + WALL.w / 2, Oy = WALL.z0 + WALL.h / 2 - HA[2] * (1 - t) - t * (HW.z0 + HW.h / 2);
+  const off = Math.hypot(P[0] - HA[0], P[1] - HA[1], P[2] - HA[2]);
+  const herOp = 1 - seg(f, 206, 242, E.io), traceOp = 1 - seg(f, 214, 252, E.io);
+  const edge = clamp(off / 700) * 0.6 * herOp;
+  /* the tea: in her hand, then carried (by nobody) to the side table */
+  const carry = seg(f, 84, 106, E.io);
+  const cup: V = [lerp(-20, 430, carry), lerp(HW.y + 40, 640, carry), lerp(950, 690, carry) + Math.sin(carry * Math.PI) * 120];
+  const steam = (i: number) => {
+    const ph = (f * 0.9 + i * 23) % 60;
+    return <path key={i} d={`M${60 + i * 16} ${70 - ph * 0.9} q ${Math.sin((f + i * 9) * 0.12) * 10} -14 0 -28`} stroke="rgba(240,236,228,.5)" strokeWidth="4" fill="none" opacity={clamp(1 - ph / 60) * 0.8} strokeLinecap="round" />;
+  };
+  const v1x = lerp(-2900, 1700, seg(f, 100, 212, E.lin)), v2x = lerp(-2900, 1000, seg(f, 122, 226, E.lin));
+  return (
+    <>
+      <Stage cam={cam} bg="#0B0A10">
+        {/* carpet */}
+        <Obj p={[0, 2000, 0]} w={7000} h={4200} flat>
+          <svg width="7000" height="4200" style={{position: 'absolute', inset: 0}}>
+            <defs><pattern id="carpet8h" width="180" height="180" patternUnits="userSpaceOnUse"><rect width="180" height="180" fill="#5B3446" /><path d="M0 90 Q45 30 90 90 T180 90" stroke="#6E4458" strokeWidth="14" fill="none" /><circle cx="90" cy="150" r="14" fill="#4A2838" /><circle cx="0" cy="20" r="10" fill="#7A5062" /></pattern></defs>
+            <rect width="7000" height="4200" fill="url(#carpet8h)" />
+          </svg>
+          <div style={{position: 'absolute', inset: 0, background: 'radial-gradient(ellipse 34% 40% at 34% 30%, rgba(255,190,120,.22), rgba(0,0,0,0) 100%), rgba(10,6,14,.45)'}} />
+        </Obj>
+        {/* the back wall */}
+        <Obj p={[WALL.x0, 0, WALL.z0]} r={[-90, 0, 0]} w={WALL.w} h={WALL.h} flat><WallFace8H id="wp8h_wall" shadowOp={traceOp} /></Obj>
+        {/* the carer: a cut-out of the wall itself */}
+        {herOp > 0 && <Obj p={[HW.x0, HW.y, HW.z0]} r={[-90, 0, 0]} w={HW.w} h={HW.h} flat op={herOp}>
+          <div style={{position: 'absolute', inset: 0, clipPath: `path('${CARER_PATH}')`}}>
+            <div style={{position: 'absolute', left: 0, top: 0, width: WALL.w, height: WALL.h, transformOrigin: '0 0', transform: `translate(${(-Ox / t).toFixed(3)}px, ${(-Oy / t).toFixed(3)}px) scale(${(1 / t).toFixed(6)})`}}>
+              <WallFace8H id="wp8h_her" shadowOp={traceOp} />
+            </div>
+          </div>
+          {edge > 0.01 && <svg width={HW.w} height={HW.h} style={{position: 'absolute', inset: 0, overflow: 'visible', opacity: edge}}>
+            <path d={CARER_PATH} fill="none" stroke="rgba(20,10,8,.55)" strokeWidth="9" transform="translate(5 7)" />
+            <path d={CARER_PATH} fill="none" stroke="rgba(255,246,228,.75)" strokeWidth="3" />
+          </svg>}
+        </Obj>}
+        {/* her fob watch, the one thing on her that is not wallpaper */}
+        {traceOp > 0 && <Obj p={[HW.x0 - HW.w / 2 + 300, HW.y + 12, HW.z0 + HW.h / 2 - 430]} r={[-90, 0, 0]} w={56} h={84} flat op={traceOp}>
+          <svg viewBox="0 0 56 84" width="56" height="84"><path d="M28 4 L28 20" stroke="#B8BCC4" strokeWidth="5" /><circle cx="28" cy="6" r="6" fill="#C9CDD4" /><circle cx="28" cy="50" r="26" fill="#3E7FC0" /><circle cx="28" cy="50" r="19" fill="#F6F6F2" />
+            <path d="M28 50 L28 36 M28 50 L37 54" stroke="#222" strokeWidth="3" strokeLinecap="round" /></svg>
+        </Obj>}
+        {/* resident asleep in a wing-back chair, a crocheted blanket over her knees; the side table the tea goes to */}
+        <Obj p={[1000, 760, 640]} r={[-90, 0, 0]} w={760} h={1280} flat>
+          <svg viewBox="0 0 760 1280" width="760" height="1280" style={{position: 'absolute', inset: 0}}>
+            <path d="M80 1280 L80 300 Q80 120 230 100 L530 100 Q680 120 680 300 L680 1280Z" fill="#6E3B4C" />
+            <path d="M20 560 Q20 420 120 420 L150 420 L150 1280 L20 1280Z M740 560 Q740 420 640 420 L610 420 L610 1280 L740 1280Z" fill="#5A2E3E" />
+            <path d="M260 560 Q380 520 500 560 L540 900 L220 900Z" fill="#8FA4B8" />
+            <circle cx="372" cy="470" r="70" fill="#EBC2A4" transform="rotate(-14 372 470)" />
+            <path d="M306 452 Q300 384 366 380 Q440 382 440 446 Q420 414 372 412 Q330 414 306 452Z" fill="#E8E8E4" transform="rotate(-14 372 470)" />
+            <path d="M160 880 L600 880 L620 1120 L140 1120Z" fill="#D9C46A" />
+            {Array.from({length: 12}).map((_, i) => <rect key={i} x={170 + (i % 6) * 72} y={890 + Math.floor(i / 6) * 110} width={62} height={100} fill={['#C9563C', '#3E7A9A', '#E8D8A8', '#6A9A4A', '#9A5AA0', '#D98A3A'][i % 6]} stroke="#F4EDDA" strokeWidth={6} />)}
+            <path d="M150 1120 L610 1120 L610 1280 L150 1280Z" fill="#4E2533" />
+          </svg>
+        </Obj>
+        <Obj p={[430, 640, 310]} r={[-90, 0, 0]} w={300} h={620} flat>
+          <svg viewBox="0 0 300 620" width="300" height="620"><ellipse cx="150" cy="22" rx="150" ry="22" fill="#6A4A30" /><ellipse cx="150" cy="18" rx="120" ry="14" fill="#F2EEE4" opacity="0.85" /><rect x="138" y="30" width="24" height="560" fill="#5A3C26" /><path d="M60 620 L150 560 L240 620" stroke="#5A3C26" strokeWidth="20" fill="none" /></svg>
+        </Obj>
+        {/* sideboard with a lamp, left */}
+        <Obj p={[-1330, 420, 430]} r={[-90, 0, 0]} w={900} h={860} flat>
+          <svg viewBox="0 0 900 860" width="900" height="860"><rect x="0" y="40" width="900" height="820" fill="#4A2E1E" /><rect x="0" y="40" width="900" height="30" fill="#6A4630" />
+            <rect x="40" y="120" width="390" height="640" fill="#563624" /><rect x="470" y="120" width="390" height="640" fill="#563624" /><circle cx="410" cy="440" r="12" fill="#C9A35A" /><circle cx="490" cy="440" r="12" fill="#C9A35A" /></svg>
+        </Obj>
+        <Obj p={[-1330, 430, 1110]} r={[-90, 0, 0]} w={460} h={560} flat>
+          <svg viewBox="0 0 460 560" width="460" height="560"><path d="M90 20 L370 20 L430 260 L30 260Z" fill="#F4D9A0" /><path d="M90 20 L370 20 L430 260 L30 260Z" fill="url(#lampglow8h)" /><defs><radialGradient id="lampglow8h" cx="0.5" cy="0.9" r="0.7"><stop offset="0" stopColor="#FFF4D8" /><stop offset="1" stopColor="#E8B868" /></radialGradient></defs>
+            <rect x="210" y="260" width="40" height="160" fill="#C9A35A" /><ellipse cx="230" cy="470" rx="90" ry="70" fill="#8A6A3A" /></svg>
+          <div style={{position: 'absolute', left: -200, right: -200, top: -150, height: 520, background: 'radial-gradient(ellipse 50% 50% at 50% 40%, rgba(255,214,150,.28), rgba(0,0,0,0) 100%)'}} />
+        </Obj>
+        {/* the cup of tea, steam rising */}
+        <Obj p={cup} r={[-90, 0, 0]} w={170} h={150} flat>
+          <svg viewBox="0 0 170 150" width="170" height="150" style={{overflow: 'visible'}}>
+            {[0, 1, 2].map(steam)}
+            <ellipse cx="85" cy="124" rx="80" ry="16" fill="#F2EEE6" /><ellipse cx="85" cy="120" rx="64" ry="10" fill="#D8D2C6" />
+            <path d="M40 66 L130 66 Q126 118 85 122 Q44 118 40 66Z" fill="#F6F2EA" /><ellipse cx="85" cy="66" rx="45" ry="9" fill="#8A5A34" /><path d="M48 80 Q85 90 122 80" stroke="#5E8BC0" strokeWidth="4" fill="none" />
+            <path d="M128 76 Q152 78 150 94 Q148 108 124 106" stroke="#F6F2EA" strokeWidth="8" fill="none" />
+          </svg>
+        </Obj>
+        {/* visitors, walking straight past */}
+        <Obj p={[v1x, 1350, 850]} r={[-90, 0, 0]} w={850} h={1700} flat><Walker8H ph={f * 0.42} coat="#B23A3A" hair="#3A2418" flowers /></Obj>
+        <Obj p={[v2x, 1620, 880]} r={[-90, 0, 0]} w={880} h={1760} flat><Walker8H ph={f * 0.4 + 1.3} coat="#A0845E" hair="#6A6A66" skin="#D9A884" bag /></Obj>
+      </Stage>
+      <div style={{position: 'absolute', inset: 0, background: 'radial-gradient(ellipse 75% 72% at 50% 46%, rgba(0,0,0,0) 55%, rgba(0,0,0,.42) 100%)'}} />
+    </>
+  );
+};
+
+/** placeholder until the shot is built (keeps the previous shot's duration right) */
+const TBD8: Shot['el'] = () => <div style={{position: 'absolute', inset: 0, background: '#000'}} />;
+
+export const E8_SHOTS: Shot[] = [{id: '8A', at: T.a, el: A8}, {id: '8B', at: T.b, el: B8}, {id: '8C', at: T.c, el: C8}, {id: '8D', at: T.d, el: D8}, {id: '8E', at: T.e, el: E8}, {id: '8F', at: T.f, el: F8}, {id: '8G', at: T.g, el: G8}, {id: '8H', at: T.h, el: H8}, {id: '8I', at: T.i, el: TBD8}];
 void H; void W; void mixHex; void rnd; void Src; void NightSky; void PaperPerson; void DOOR;
