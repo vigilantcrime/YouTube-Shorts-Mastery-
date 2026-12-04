@@ -3,7 +3,7 @@
 # Renders BritFilm (1920x1080, 30 fps) in resumable 900-frame HEVC segments (video only). A segment is skipped
 # when its file already holds the right number of frames.
 SB=/tmp/claude-0/-home-user-YouTube-Shorts-Mastery-/6185ca79-affc-5c77-a075-fed7566a1549/scratchpad
-BR=/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell
+BR=/home/user/YouTube-Shorts-Mastery-/gta-short/tools/brit/chrome.sh   # adds --run-all-compositor-stages-before-draw (stops one-frame layer dropouts)
 BUNDLE=$1; OUT=$2; i=$3; LAST=$4; CRF=${5:-16}; CONC=${6:-3}; SEG=900
 TOTAL=$(node -e "const s=require('fs').readFileSync('src/brit/timeline.ts','utf8');const c=[...s.matchAll(/\[([\d.]+),\s*([\d.]+)\]/g)].map(m=>+m[2]).reduce((a,b)=>a+b,0);console.log(Math.ceil((709.2245+c+4)*30))")
 mkdir -p $OUT

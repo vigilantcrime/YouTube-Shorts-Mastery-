@@ -479,7 +479,7 @@ const H9: Shot['el'] = (f, d) => {
   const L = mixLight(LIGHT.dusk, LIGHT.afternoon, 0.3);
   const t = seg(f, 0, d - 24, E.io);
   /* square on to the door, the post in the foreground: the frame rolls level as the line lands */
-  const cam = lookAt([lerp(900, 500, t), lerp(3600, 3000, t), lerp(820, 1000, t)], [lerp(-250, -150, t), DOOR.y, lerp(1500, 1700, t)], {fov: 50, roll: lerp(-18, 0, t)});
+  const cam = lookAt([lerp(900, 500, t), lerp(3600, 3000, t), lerp(820, 1000, t)], [lerp(-250, -150, t), DOOR.y, lerp(1500, 1150, t)], {fov: 50, roll: lerp(-18, 0, t)});
   const q = seg(f, 10, 30) * (1 - seg(f, kList - 34, kList - 8));
   return (
     <>

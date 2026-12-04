@@ -3,7 +3,7 @@
 import {renderStill, selectComposition, openBrowser} from '@remotion/renderer';
 const [, , serveUrl, id, framesCsv, outDir, scaleS, glS] = process.argv;
 const chromiumOptions = {gl: (glS || 'swangle')};
-const CH = '/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell';
+const CH = '/home/user/YouTube-Shorts-Mastery-/gta-short/tools/brit/chrome.sh';
 const browser = await openBrowser('chrome', {browserExecutable: CH, chromiumOptions});
 const composition = await selectComposition({serveUrl, id, puppeteerInstance: browser, browserExecutable: CH, chromiumOptions});
 for (const fr of framesCsv.split(',').map(Number)) {

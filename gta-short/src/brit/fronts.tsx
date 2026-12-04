@@ -95,3 +95,75 @@ export const VillageFront: React.FC = () => (
     <Title x={286} y={346} text="Your Village Post Office" size={42} anchor="middle" />
   </Print>
 );
+
+/* #8 · "Hard Work Pays": the Victorian emblem of industry, a straw skep in a sunlit cottage garden */
+const Skep: React.FC<{x: number; y: number; s?: number}> = ({x, y, s = 1}) => (
+  <g transform={`translate(${x} ${y}) scale(${s})`}>
+    <path d="M-74 0 C-80 -62 -46 -104 0 -106 C46 -104 80 -62 74 0Z" fill="#D9A441" stroke="#5A3B0E" strokeWidth={3} />
+    {[-92, -78, -62, -46, -30, -14].map((yy, k) => {
+      const hw = 74 * Math.sqrt(Math.max(0, 1 - Math.pow((yy + 4) / 108, 2)));
+      return <path key={k} d={`M${-hw} ${yy} Q0 ${yy + 9} ${hw} ${yy}`} fill="none" stroke="#9C6A1E" strokeWidth={3} />;
+    })}
+    <path d="M-38 -100 Q0 -112 38 -100" fill="none" stroke="#F4D58A" strokeWidth={3} opacity={0.8} />
+    <path d="M-60 -40 Q-66 -70 -40 -92" fill="none" stroke="#F7E2A6" strokeWidth={4} opacity={0.6} strokeLinecap="round" />
+    <path d="M-14 0 Q0 -18 14 0Z" fill="#2A1A08" />
+  </g>
+);
+const Bee: React.FC<{x: number; y: number; r?: number}> = ({x, y, r = 0}) => (
+  <g transform={`translate(${x} ${y}) rotate(${r})`}>
+    <ellipse cx={-2} cy={-6} rx={5} ry={7} fill="#FFFFFF" opacity={0.75} stroke="#1E2B4A" strokeWidth={0.8} transform="rotate(-25)" />
+    <ellipse cx={3} cy={-6} rx={5} ry={7} fill="#FFFFFF" opacity={0.75} stroke="#1E2B4A" strokeWidth={0.8} transform="rotate(25)" />
+    <ellipse cx={0} cy={0} rx={7} ry={4.6} fill="#E8B53A" stroke="#1E2B4A" strokeWidth={1.2} />
+    <path d="M-2 -4.2 V4.2 M2.4 -4 V4" stroke="#1E2B4A" strokeWidth={1.8} />
+  </g>
+);
+const Hollyhock: React.FC<{x: number; y: number; h: number; c: string}> = ({x, y, h, c}) => (
+  <g>
+    <path d={`M${x} ${y} L${x + 2} ${y - h}`} stroke="#3F6B34" strokeWidth={3} />
+    {Array.from({length: Math.floor(h / 16)}).map((_, k) => {
+      const yy = y - 18 - k * 16, r = 9 - k * 0.5;
+      return <g key={k}><circle cx={x + (k % 2 ? 7 : -7)} cy={yy} r={r} fill={c} stroke="#5A1A2A" strokeWidth={1} /><circle cx={x + (k % 2 ? 7 : -7)} cy={yy} r={2.4} fill="#F7E2A6" /></g>;
+    })}
+    {[0.2, 0.5].map((k) => <path key={k} d={`M${x} ${y - h * k} q-16 -4 -20 -14 q14 0 20 14Z`} fill="#4F7F3E" />)}
+  </g>
+);
+export const WorkFront: React.FC = () => (
+  <Print bg="#F6D58C">
+    <defs>
+      <linearGradient id="hw_sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#F0A04B" /><stop offset="0.6" stopColor="#F8CF7C" /><stop offset="1" stopColor="#FFEFC2" /></linearGradient>
+    </defs>
+    <rect width={572} height={236} fill="url(#hw_sky)" />
+    {/* sunburst behind the hill */}
+    {Array.from({length: 18}).map((_, k) => {
+      const a0 = Math.PI + (k / 18) * Math.PI, a1 = a0 + Math.PI / 36, R = 420;
+      return <path key={k} d={`M400 214 L${400 + R * Math.cos(a0)} ${214 + R * Math.sin(a0)} L${400 + R * Math.cos(a1)} ${214 + R * Math.sin(a1)}Z`} fill="#FFF3CC" opacity={0.35} />;
+    })}
+    <circle cx={400} cy={214} r={52} fill="#FFF6D6" />
+    <circle cx={400} cy={214} r={36} fill="#FFFBEA" />
+    {/* hills, hedgerow, cottage */}
+    <path d="M0 196 C90 170 170 176 250 198 C330 178 460 168 572 190 L572 260 L0 260Z" fill="#8DB25C" />
+    <path d="M0 222 C120 206 250 214 572 206 L572 260 L0 260Z" fill="#6E9A48" />
+    <g transform="translate(476 196)"><path d="M-30 0 L0 -26 L30 0Z" fill="#8A3B2A" stroke="#1E2B4A" strokeWidth={1.6} /><rect x={-26} y={0} width={52} height={30} fill="#F4E8CC" stroke="#1E2B4A" strokeWidth={1.6} /><rect x={-6} y={12} width={12} height={18} fill="#2E6F95" /><rect x={-20} y={6} width={9} height={9} fill="#F2B25C" /><rect x={11} y={6} width={9} height={9} fill="#F2B25C" /></g>
+    {/* garden: picket fence, flowers, the bench and the skep */}
+    <rect y={256} width={572} height={116} fill="#7FA94F" />
+    {Array.from({length: 24}).map((_, k) => <path key={k} d={`M${k * 24 + 4} 284 v-34 l6 -8 l6 8 v34Z`} fill="#FBF3DE" stroke="#1E2B4A" strokeWidth={1.2} />)}
+    <rect y={256} width={572} height={5} fill="#FBF3DE" stroke="#1E2B4A" strokeWidth={1} />
+    <rect y={272} width={572} height={5} fill="#FBF3DE" stroke="#1E2B4A" strokeWidth={1} />
+    <Hollyhock x={40} y={300} h={150} c="#D9455F" />
+    <Hollyhock x={74} y={306} h={120} c="#F2A0B8" />
+    <Hollyhock x={524} y={304} h={140} c="#C4122F" />
+    <Hollyhock x={550} y={310} h={110} c="#F2A0B8" />
+    <rect x={186} y={262} width={200} height={14} rx={3} fill="#8A5A30" stroke="#3A2410" strokeWidth={2} />
+    <rect x={200} y={276} width={12} height={34} fill="#6B4422" /><rect x={360} y={276} width={12} height={34} fill="#6B4422" />
+    <Skep x={286} y={262} s={1.02} />
+    <g transform="translate(372 248)"><path d="M-14 0 C-16 -22 16 -22 14 0Z" fill="#F2C14E" stroke="#5A3B0E" strokeWidth={2} /><rect x={-16} y={-24} width={32} height={6} rx={2} fill="#F7F0E0" stroke="#5A3B0E" strokeWidth={1.5} /></g>
+    {/* bees on their dotted rounds */}
+    <path d="M300 176 C340 120 420 150 410 200 M260 190 C220 140 160 170 170 214 M330 236 C380 236 400 262 380 280" fill="none" stroke="#1E2B4A" strokeWidth={1.4} strokeDasharray="2 6" strokeLinecap="round" opacity={0.7} />
+    <Bee x={350} y={128} r={20} /><Bee x={176} y={174} r={-30} /><Bee x={410} y={196} r={60} /><Bee x={232} y={146} r={-10} /><Bee x={384} y={276} r={140} />
+    {/* motto ribbon */}
+    <path d="M70 318 L40 340 L72 354 L60 372 L130 352Z" fill="#9E1B2E" stroke="#1E2B4A" strokeWidth={2} />
+    <path d="M502 318 L532 340 L500 354 L512 372 L442 352Z" fill="#9E1B2E" stroke="#1E2B4A" strokeWidth={2} />
+    <path d="M86 304 Q286 286 486 304 L486 352 Q286 334 86 352Z" fill="#C4122F" stroke="#1E2B4A" strokeWidth={2.4} />
+    <text x={286} y={338} textAnchor="middle" fontFamily="Script" fontSize={44} fill="#FBF3DE" stroke="#5A0A16" strokeWidth={4} paintOrder="stroke" strokeLinejoin="round">Hard Work Pays</text>
+  </Print>
+);

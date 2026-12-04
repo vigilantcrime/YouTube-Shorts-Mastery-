@@ -28,7 +28,7 @@ export const CREDIT: Record<number, string> = {
 /** the back of entry e's card; p = write-on progress of the handwritten title */
 export const EntryBack: React.FC<{e: number; p?: number}> = ({e, p = 1}) => (
   <PostBack
-    message={<Write text={`No. ${e}\n${TITLES[e]}`} p={p} size={QUIET.has(e) ? 38 : 42} lh={1.04} color={C.inkBlue} />}
+    message={<Write text={`No. ${e}\n${e === 8 ? TITLES[e].replace(', and ', ',\nand ') : TITLES[e]}`} p={p} size={QUIET.has(e) ? 38 : 42} lh={1.04} color={C.inkBlue} />}
     stamp={<Stamp value={String(e)} color={STAMP_COL[e]} />}
     postmark={<Postmark place={POSTMARK[e][0]} date={POSTMARK[e][1]} seed={e + 20} />}
     address={['The Occupier', 'No. 14', 'Britain']}
