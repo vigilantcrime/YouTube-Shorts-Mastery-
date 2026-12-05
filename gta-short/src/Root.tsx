@@ -40,6 +40,7 @@ import {GpThumb} from './gp/Thumb';
 import {GpThumb2} from './gp/Thumb2';
 import {GxFilm, GX_DUR} from './gx/Film';
 import {GoatSlides, GoatLogo, GoatGrid} from './goat/Comps';
+import {OneLastSunrise, SUN_DUR} from './within/Sunrise';
 import {GoatReel1, R1_DUR} from './goat/reel/Reel1';
 import {GoatReel2, R2_DUR} from './goat/reel/Reel2';
 import {GoatReel3, R3_DUR} from './goat/reel/Reel3';
@@ -73,7 +74,8 @@ import {BmFilm, BM_DUR, rFrames} from './bm/Film';
 export const FPS = 30;
 export const Root = () => (
   <>
-    <Composition id="BmFilm" component={BmFilm} durationInFrames={Math.round(BM_DUR * 30)} fps={30} width={1920} height={1080} />
+    <Composition id="OneLastSunrise" component={OneLastSunrise} durationInFrames={SUN_DUR} fps={30} width={1080} height={1920} />
+      <Composition id="BmFilm" component={BmFilm} durationInFrames={Math.round(BM_DUR * 30)} fps={30} width={1920} height={1080} />
     {STORIES.map((_, i) => <Composition key={i} id={`GoatNight${i + 1}`} component={NightComp(i)} durationInFrames={NIGHT_DUR} fps={30} width={1080} height={1920} />)}
     {PT_STORIES.map((_, i) => <Composition key={`pt${i}`} id={`GoatPT${i + 1}`} component={PTComp(i)} durationInFrames={PT_DUR} fps={30} width={1080} height={1920} />)}
     {OF_STORIES.map((st, i) => <Composition key={`of${i}`} id={`GoatOF${i + 1}`} component={OfComp(i)} durationInFrames={st.dur} fps={30} width={1080} height={1920} />)}

@@ -474,3 +474,9 @@ Props: moving spotlight rig, figures lit/unlit by distance to the beam, shove po
 - **3 · The Wheel:** a giant hamster wheel (back rim, rungs, spokes, front rim with spinning studs); red lanyard badges; a tripper carried up and dropped; his badge rides the rim forever; thrown out of the open side; a tug-of-war rescue. Move: **slow Dutch roll that leans with the strain, then rights itself**.
 - **4 · The Strings:** synced marionette dance; red strings up to control-bar crosses in the dark; a dead puppet hanging by one string; three snaps; two attempts to stand; the watcher's string goes slack. Move: **tilt down from the control bars to the floor**.
 - **5 · The River:** floaters on their backs with red earbuds, flow streaks, a waterfall lip with foam and falling streaks; the last rock; a reach that misses. Move: **rack focus from the back rows to the hero**.
+
+## One Last Sunrise (split-screen, wheelchair mother)
+- Shared: leaf-fall follow across both panels
+- Top (CHOSE MONEY): suitcase ride, star-locked roll, flicker-step, bouquet ride, spring-tether follow
+- Bottom (CHOSE MOTHER): shadow lock on wall, hand-lock on push handles, poppy-bud bloom at sunrise crest
+- Locations: rain-slick cobbled hill lane, porch with single bulb, sea crest at dawn, growing city skyline
