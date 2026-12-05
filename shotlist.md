@@ -480,3 +480,9 @@ Props: moving spotlight rig, figures lit/unlit by distance to the beam, shove po
 - Top (CHOSE MONEY): suitcase ride, star-locked roll, flicker-step, bouquet ride, spring-tether follow
 - Bottom (CHOSE MOTHER): shadow lock on wall, hand-lock on push handles, poppy-bud bloom at sunrise crest
 - Locations: rain-slick cobbled hill lane, porch with single bulb, sea crest at dawn, growing city skyline
+
+## Family series (Neuron Visuals format, 10 reels): one continuous shot each, each with its own drift
+1 Piggyback: lateral pan L→R, commuter rows | 2 Phone: slow roll, dinner table and chairs | 3 Briefcase: vertical tilt, walking treadmill
+4 Umbrella: crane down, rain | 5 Door: pull-out from 1.1×, lit doorway | 6 Seesaw: dolly drift R, plank and red bricks
+7 Ladder: tilt up following the climb | 8 Lantern: pan that settles, radial lamp darkness | 9 Bridge: tilt down at the fall, chasm
+10 Apple: diagonal drift, floor plates

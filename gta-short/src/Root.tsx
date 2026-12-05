@@ -66,6 +66,7 @@ import {OfComp, OF_STORIES} from './goat/of';
 import {BBTest} from './goat/bb/Test';
 import {BB} from './goat/bb';
 import {NV} from './goat/nv';
+import {FAM} from './fam';
 import {NvPoses} from './goat/nv/Poses';
 import {BritFilm} from './brit/BritFilm';
 import {TOTAL_F as BRIT_TOTAL} from './brit/timeline';
@@ -81,6 +82,7 @@ export const Root = () => (
     {OF_STORIES.map((st, i) => <Composition key={`of${i}`} id={`GoatOF${i + 1}`} component={OfComp(i)} durationInFrames={st.dur} fps={30} width={1080} height={1920} />)}
     <Composition id="BritFilm" component={BritFilm} durationInFrames={BRIT_TOTAL} fps={30} width={1920} height={1080} />
     <Composition id="NvPoses" component={NvPoses} durationInFrames={60} fps={30} width={1080} height={1920} />
+    {FAM.map((b, i) => <Composition key={`fam${i}`} id={`Fam${i + 1}`} component={b.Comp} durationInFrames={b.dur} fps={30} width={1080} height={1920} />)}
     {NV.map((b, i) => <Composition key={`nv${i}`} id={`GoatNV${i + 1}`} component={b.Comp} durationInFrames={b.dur} fps={30} width={1080} height={1920} />)}
     <Composition id="BBTest" component={BBTest} durationInFrames={90} fps={30} width={1080} height={1920} />
     {BB.map((b, i) => <Composition key={`bb${i}`} id={`GoatBB${i + 1}`} component={b.Comp} durationInFrames={b.dur} fps={30} width={1080} height={1920} />)}
