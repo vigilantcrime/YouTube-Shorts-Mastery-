@@ -167,3 +167,94 @@ export const WorkFront: React.FC = () => (
     <text x={286} y={338} textAnchor="middle" fontFamily="Script" fontSize={44} fill="#FBF3DE" stroke="#5A0A16" strokeWidth={4} paintOrder="stroke" strokeLinejoin="round">Hard Work Pays</text>
   </Print>
 );
+
+/* #7 · "A Land of Plenty": a harvest-festival horn of plenty over patchwork fields */
+const Apple: React.FC<{x: number; y: number; r?: number; c?: string}> = ({x, y, r = 22, c = '#C4122F'}) => (
+  <g transform={`translate(${x} ${y})`}>
+    <path d={`M0 ${-r * 0.72} C${r * 0.9} ${-r * 1.18} ${r * 1.28} ${-r * 0.1} ${r * 0.86} ${r * 0.62} C${r * 0.55} ${r * 1.08} ${r * 0.14} ${r * 0.98} 0 ${r * 0.86} C${-r * 0.14} ${r * 0.98} ${-r * 0.55} ${r * 1.08} ${-r * 0.86} ${r * 0.62} C${-r * 1.28} ${-r * 0.1} ${-r * 0.9} ${-r * 1.18} 0 ${-r * 0.72}Z`} fill={c} stroke="#1E2B4A" strokeWidth={1.8} />
+    <path d={`M${-r * 0.5} ${-r * 0.2} q${r * 0.1} ${-r * 0.4} ${r * 0.42} ${-r * 0.42}`} fill="none" stroke="#FFF3DA" strokeWidth={r * 0.16} strokeLinecap="round" opacity={0.75} />
+    <path d={`M0 ${-r * 0.7} q${r * 0.08} ${-r * 0.36} ${r * 0.24} ${-r * 0.5}`} fill="none" stroke="#4A2E16" strokeWidth={2.2} strokeLinecap="round" />
+    <path d={`M${r * 0.12} ${-r * 0.98} c${r * 0.3} ${-r * 0.3} ${r * 0.74} ${-r * 0.2} ${r * 0.8} ${-r * 0.02} c${-r * 0.3} ${r * 0.2} ${-r * 0.62} ${r * 0.2} ${-r * 0.8} ${r * 0.02}Z`} fill="#5E8C3A" stroke="#1E2B4A" strokeWidth={1.2} />
+  </g>
+);
+const Pear: React.FC<{x: number; y: number; s?: number; rot?: number}> = ({x, y, s = 1, rot = 0}) => (
+  <g transform={`translate(${x} ${y}) rotate(${rot}) scale(${s})`}>
+    <path d="M0 -34 C10 -34 12 -20 14 -10 C26 0 28 26 0 30 C-28 26 -26 0 -14 -10 C-12 -20 -10 -34 0 -34Z" fill="#C9C24A" stroke="#1E2B4A" strokeWidth={1.8} />
+    <path d="M-12 4 q2 -10 10 -12" fill="none" stroke="#FFF7C8" strokeWidth={4} strokeLinecap="round" opacity={0.7} />
+    <path d="M0 -33 q2 -8 6 -12" fill="none" stroke="#4A2E16" strokeWidth={2.2} strokeLinecap="round" />
+  </g>
+);
+const Grapes: React.FC<{x: number; y: number; s?: number}> = ({x, y, s = 1}) => (
+  <g transform={`translate(${x} ${y}) scale(${s})`}>
+    {[[0, 0], [-12, -2], [12, -2], [-6, 11], [6, 11], [0, 22], [-18, -12], [18, -12], [-6, -12], [6, -12], [0, -22], [-12, 22], [12, 22], [-6, 33], [6, 33], [0, 44]].map(([gx, gy], i) => (
+      <circle key={i} cx={gx} cy={gy} r={7.4} fill={i % 3 ? '#5B2C6F' : '#6E3A86'} stroke="#1E2B4A" strokeWidth={1.2} />
+    ))}
+    <path d="M0 -26 q-2 -12 8 -18" fill="none" stroke="#4A2E16" strokeWidth={2.4} strokeLinecap="round" />
+    <path d="M6 -40 c14 -10 30 -2 30 10 c-14 4 -26 0 -30 -10Z" fill="#5E8C3A" stroke="#1E2B4A" strokeWidth={1.2} />
+  </g>
+);
+const Wheat: React.FC<{x: number; y: number; s?: number; rot?: number}> = ({x, y, s = 1, rot = 0}) => (
+  <g transform={`translate(${x} ${y}) rotate(${rot}) scale(${s})`}>
+    <path d="M0 0 L0 -70" stroke="#B8862E" strokeWidth={2.4} />
+    {Array.from({length: 7}).map((_, k) => (
+      <g key={k}>
+        <ellipse cx={-5} cy={-62 + k * 8} rx={4} ry={7} transform={`rotate(-24 -5 ${-62 + k * 8})`} fill="#E8B84A" stroke="#7A5418" strokeWidth={1} />
+        <ellipse cx={5} cy={-58 + k * 8} rx={4} ry={7} transform={`rotate(24 5 ${-58 + k * 8})`} fill="#E8B84A" stroke="#7A5418" strokeWidth={1} />
+      </g>
+    ))}
+    <ellipse cx={0} cy={-72} rx={3.6} ry={7} fill="#E8B84A" stroke="#7A5418" strokeWidth={1} />
+  </g>
+);
+export const PlentyFront: React.FC = () => (
+  <Print bg="#F4DFA8">
+    <defs>
+      <linearGradient id="lp_sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#F3B866" /><stop offset="0.55" stopColor="#F9DA9A" /><stop offset="1" stopColor="#FFF1CF" /></linearGradient>
+      <clipPath id="lp_horn"><path d="M96 70 C70 92 78 132 110 150 C150 176 196 200 236 232 C262 252 286 268 312 276 C330 250 336 214 326 184 C296 182 262 170 228 150 C184 124 150 96 134 70 C126 56 108 58 96 70Z" /></clipPath>
+    </defs>
+    <rect width={572} height={240} fill="url(#lp_sky)" />
+    {/* harvest sun with soft rays */}
+    {Array.from({length: 16}).map((_, k) => {
+      const a0 = Math.PI + (k / 16) * Math.PI, a1 = a0 + Math.PI / 32, R = 400;
+      return <path key={k} d={`M470 186 L${470 + R * Math.cos(a0)} ${186 + R * Math.sin(a0)} L${470 + R * Math.cos(a1)} ${186 + R * Math.sin(a1)}Z`} fill="#FFF4D0" opacity={0.32} />;
+    })}
+    <circle cx={470} cy={186} r={44} fill="#FFF3CF" />
+    {/* patchwork fields, hedgerows, a spire */}
+    <path d="M0 176 C100 160 200 168 300 182 C380 168 480 162 572 172 L572 372 L0 372Z" fill="#B9C46A" />
+    <path d="M0 200 L180 186 L260 214 L0 236Z" fill="#E1C25A" /><path d="M260 214 L420 190 L572 200 L572 230 L330 240Z" fill="#8FB25C" />
+    <path d="M0 236 L330 240 L572 230 L572 270 L0 280Z" fill="#D9A94A" />
+    {Array.from({length: 22}).map((_, k) => <path key={k} d={`M${k * 27} ${262 - (k % 3) * 2} l9 -16 l9 16`} fill="none" stroke="#B3822E" strokeWidth={1.4} opacity={0.6} />)}
+    <path d="M0 200 L180 186 L260 214 L420 190 L572 200 M0 236 L330 240 L572 230" fill="none" stroke="#5E7A34" strokeWidth={4} strokeLinecap="round" />
+    <g transform="translate(404 168)"><path d="M-14 10 L-14 -14 L0 -48 L14 -14 L14 10Z" fill="#E9DEC4" stroke="#1E2B4A" strokeWidth={1.6} /><rect x={-24} y={0} width={60} height={14} fill="#E9DEC4" stroke="#1E2B4A" strokeWidth={1.6} /><rect x={-4} y={-10} width={8} height={10} fill="#1E2B4A" /></g>
+    <Wheat x={36} y={300} s={1.25} rot={-10} /><Wheat x={52} y={302} s={1.1} rot={4} /><Wheat x={22} y={304} s={1} rot={-22} />
+    <Wheat x={540} y={300} s={1.25} rot={10} /><Wheat x={524} y={302} s={1.1} rot={-4} /><Wheat x={552} y={304} s={1} rot={22} />
+    {/* the wicker horn: a fat curl with its mouth to the right, spilling the harvest */}
+    <g transform="translate(14 -6)">
+      <defs><clipPath id="lp_horn2"><path d="M70 96 C60 70 84 50 104 62 C120 72 112 92 100 92 C150 118 214 128 268 140 C298 146 318 160 322 176 C330 214 326 262 304 300 C276 296 236 282 196 256 C150 226 104 184 82 140 C74 124 70 110 70 96Z" /></clipPath></defs>
+      <path d="M70 96 C60 70 84 50 104 62 C120 72 112 92 100 92 C150 118 214 128 268 140 C298 146 318 160 322 176 C330 214 326 262 304 300 C276 296 236 282 196 256 C150 226 104 184 82 140 C74 124 70 110 70 96Z" fill="#C98E46" stroke="#1E2B4A" strokeWidth={2.4} />
+      <g clipPath="url(#lp_horn2)">
+        {Array.from({length: 34}).map((_, k) => <path key={`a${k}`} d={`M${20 + k * 11} 40 l-110 300`} stroke="#9A6224" strokeWidth={3.2} opacity={0.5} />)}
+        {Array.from({length: 34}).map((_, k) => <path key={`b${k}`} d={`M${-90 + k * 11} 40 l110 300`} stroke="#EBBE7E" strokeWidth={2} opacity={0.45} />)}
+        {[0.2, 0.38, 0.56, 0.74, 0.9].map((u, k) => <path key={`r${k}`} d={`M${84 + u * 236} ${96 + u * 70} q${-4 - u * 30} ${40 + u * 50} ${-10 - u * 40} ${70 + u * 70}`} fill="none" stroke="#6E3E14" strokeWidth={3} opacity={0.55} />)}
+        <path d="M70 96 C110 180 190 250 304 300 L340 300 L340 60 L60 60Z" fill="#000" opacity={0.12} />
+      </g>
+      <ellipse cx={314} cy={238} rx={30} ry={66} transform="rotate(-6 314 238)" fill="#5A3210" stroke="#1E2B4A" strokeWidth={2.4} />
+    </g>
+    {/* the plenty, back to front */}
+    <Wheat x={300} y={196} s={1.5} rot={38} /><Wheat x={312} y={204} s={1.4} rot={56} /><Wheat x={292} y={206} s={1.3} rot={20} />
+    <g transform="translate(468 214)"><ellipse cx={0} cy={0} rx={50} ry={36} fill="#E8892E" stroke="#1E2B4A" strokeWidth={2} />{[-30, -12, 12, 30].map((x) => <path key={x} d={`M${x} -34 Q${x * 1.25} 0 ${x} 34`} fill="none" stroke="#B65E1A" strokeWidth={2} />)}<path d="M-2 -36 q2 -10 10 -14" stroke="#4E6A2A" strokeWidth={4} strokeLinecap="round" fill="none" /></g>
+    <g transform="translate(404 278)"><ellipse cx={0} cy={0} rx={70} ry={22} transform="rotate(-6)" fill="#6E9A48" stroke="#1E2B4A" strokeWidth={2} />{[0, 1, 2, 3, 4].map((k) => <path key={k} d={`M${-52 + k * 24} ${-6 + k * -1} q14 6 24 4`} fill="none" stroke="#3E6A2A" strokeWidth={3} opacity={0.7} />)}</g>
+    <g transform="translate(516 276)"><ellipse cx={0} cy={0} rx={44} ry={26} fill="#D9A05A" stroke="#1E2B4A" strokeWidth={2} /><ellipse cx={0} cy={-26} rx={26} ry={17} fill="#E2AE68" stroke="#1E2B4A" strokeWidth={2} /><path d="M-26 -4 q26 10 52 0 M-14 -30 q14 6 28 0" fill="none" stroke="#9A6224" strokeWidth={2} /></g>
+    <g transform="translate(456 300)"><path d="M-36 8 L-36 -10 L30 -24 L30 -6Z" fill="#F6D778" stroke="#1E2B4A" strokeWidth={1.8} /><path d="M-36 -10 L30 -24 L42 -16 L-24 -2Z" fill="#FBE79C" stroke="#1E2B4A" strokeWidth={1.8} />{[[-20, -4], [4, -10], [18, -14]].map(([x, y], k) => <circle key={k} cx={x} cy={y} r={3} fill="#E3B84A" />)}</g>
+    <Grapes x={352} y={176} s={1.35} />
+    <Apple x={392} y={226} r={27} /><Apple x={432} y={196} r={22} c="#8FB23C" /><Apple x={354} y={258} r={25} c="#D9455F" />
+    <Apple x={424} y={250} r={21} c="#C4122F" /><Apple x={300} y={292} r={20} c="#8FB23C" />
+    <Pear x={470} y={262} s={1.05} rot={16} /><Pear x={330} y={232} s={0.95} rot={-24} />
+    {[[372, 300], [386, 292], [360, 296]].map(([x, y], k) => <circle key={k} cx={x} cy={y} r={9} fill="#5B2C6F" stroke="#1E2B4A" strokeWidth={1.3} />)}
+    {[0, 1, 2].map((k) => <g key={k} transform={`translate(${520 + k * 14} ${236 - k * 4}) rotate(${-70 + k * 16})`}><path d="M0 0 L7 -52 L14 0Z" fill="#E8782A" stroke="#1E2B4A" strokeWidth={1.4} /><path d="M7 -52 l-9 -13 M7 -52 l2 -15 M7 -52 l10 -12" stroke="#4E8A2E" strokeWidth={2.6} strokeLinecap="round" /></g>)}
+    {/* motto ribbon */}
+    <path d="M70 318 L40 340 L72 354 L60 372 L130 352Z" fill="#2E5A30" stroke="#1E2B4A" strokeWidth={2} />
+    <path d="M502 318 L532 340 L500 354 L512 372 L442 352Z" fill="#2E5A30" stroke="#1E2B4A" strokeWidth={2} />
+    <path d="M86 304 Q286 286 486 304 L486 352 Q286 334 86 352Z" fill="#3E7A3E" stroke="#1E2B4A" strokeWidth={2.4} />
+    <text x={286} y={338} textAnchor="middle" fontFamily="Script" fontSize={44} fill="#FBF3DE" stroke="#163A1C" strokeWidth={4} paintOrder="stroke" strokeLinejoin="round">A Land of Plenty</text>
+  </Print>
+);

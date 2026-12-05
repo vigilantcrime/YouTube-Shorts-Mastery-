@@ -118,3 +118,20 @@ Times are in VO seconds. Anchor words come from `words.json`.
 | O2 | 681.7–688 | disappear 685.55 | The stamp sheet from I4, now empty | — | Dusk | — |
 | O3 | 688–699.3 | message 689.59 / neighbor's 693.95 / wait 697.63 | A card goes OUT through the letterbox; warm light returns | Fly-through the letterbox with the card | Sunrise | "How are you, really?" |
 | O4 | 699.3–end | eyes 701.43 / missed 705.31 / subscribe 705.91 | Blank card: "Your turn: what did we miss?"; subscribe stamp; end screen | Settle | Morning | — |
+
+## Paused 5 Dec 2026: resume notes for No. 7 onward
+- Built: intro, #10, #9, #8 and 7A (frost hall, skate-lead, "No. 7 · The food bank queue"); segments 0–6 (frames 0–6299) rendered.
+- Still to do from earlier: re-render seg 4 (9F sign fix) and re-run the flicker check on the new seg 0.
+- The #7 rows above are superseded (door-frame height marks, pallets with dust motes, a door-hinge cam and railings conflict with shotlist.md or 9C):
+  - **7B+7C (7231–7886), one shot, model-railway cab ride.** A card-kit model railway: a loop town, then a tunnel, then a main line north.
+    - Lap 1 is golden 2005 light. A siding wagon is a quarter full: "2008/09 · 25,899 parcels", with the legend "1 wagon = 100,000 parcels". The church hall noticeboard reads "Harvest supper · Sat 1 Oct 2005".
+    - Tunnel from "stepped inside" to "Today".
+    - Lap 2 is grey present-day light: the same church hall now has FOOD BANK and a faceless queue.
+    - After the junction the camera turns to look back at 31 parcel wagons on a big curve: "2023/24 · 3.1 million, the most ever". Small print: "2024/25 2.9m · 2025 (calendar year) 2.6m+".
+    - It turns forward again for three halts with laminated signs: Independent food bank / Church pantry / Community fridge. Then it speeds up "up and down the country", and the light shifts toward evening and drizzle.
+    - Sources: Trussell end-of-year stats; IFAN (at least 1,172 independent food banks); Hubbub (700+ community fridges).
+  - **7D** baby's-eye POV from a pram rocking in the drizzle queue, through the rain cover; faceless, waist-height details (fob watch, TA lanyard, stick, hi-vis).
+  - **7E** kettle pack passed hand to hand along a packing line (ITV News Central, 7 Apr 2022).
+  - **7F** dark kitchen, cold hob lit only by igniter sparks (≤3 flashes/s); no-cook food.
+  - **7G** church hall at dusk; ride a mug of tea slid across a trestle table to the stranger's hands. Ends about 8997, where #6 starts (A('number six', 297) − 6).
+- The #6 → #1 rows need the same check against shotlist.md before building.
