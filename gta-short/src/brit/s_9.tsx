@@ -333,7 +333,10 @@ const F9: Shot['el'] = (f, d) => {
   const kCleared = rel(T.f, 'cleared', 142), kTook = rel(T.f, 'some took', 143);
   const back = seg(f, 0, d, E.io2);
   const cam = lookAt([lerp(120, -260, back), lerp(1900, 4600, back), lerp(1250, 1500, back)], [0, -200, lerp(1150, 1250, back)], {fov: 40, roll: 0.5});
-  const closed = seg(f, kCleared - 4, kCleared + 6, E.io);
+  // the door sign turns on its cord (14 frames), then swings to rest; it never goes fully edge-on (a sliver stays)
+  const turn = seg(f, kCleared - 5, kCleared + 9, E.io);
+  const swing = f > kCleared + 9 ? 16 * Math.exp(-(f - kCleared - 9) / 9) * Math.sin(((f - kCleared - 9) / 11) * Math.PI * 2) : 0;
+  const signA = turn * 180 + swing, signC = Math.cos((signA * Math.PI) / 180);
   const out = (k: number) => 1 - seg(f, kCleared + 12 + k * 9, kCleared + 16 + k * 9, E.lin);
   const sky = seg(f, 0, d, E.lin);
   return (
@@ -370,9 +373,10 @@ const F9: Shot['el'] = (f, d) => {
           <div style={{position: 'absolute', left: 2200 / 2, top: 1240 / 2, width: 640 / 2, height: 1320 / 2, background: '#1F3B2F', boxShadow: 'inset 0 0 0 10px #2A2218'}}>
             {[0, 1].map((k) => <div key={k} style={{position: 'absolute', left: 30, right: 30, top: 300 + k * 170, height: 140, boxShadow: 'inset 4px 4px 8px rgba(255,255,255,.08), inset -6px -6px 10px rgba(0,0,0,.35)'}} />)}
             <div style={{position: 'absolute', right: 34, top: 330, width: 18, height: 18, borderRadius: '50%', background: '#C9A14A'}} />
-            <div style={{position: 'absolute', left: 60, top: 60, width: 200, height: 120, background: '#3A2E20', borderRadius: 4, transformStyle: 'preserve-3d', transform: `rotateY(${closed * 180}deg)`}}>
-              <div style={{position: 'absolute', inset: 6, background: '#F2ECDF', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'Sans', fontWeight: 700, fontSize: 40, color: '#2E7D32', backfaceVisibility: 'hidden'}}>OPEN</div>
-              <div style={{position: 'absolute', inset: 6, background: '#F2ECDF', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'Sans', fontWeight: 700, fontSize: 36, color: C.red, backfaceVisibility: 'hidden', transform: 'rotateY(180deg)'}}>CLOSED</div>
+            <div style={{position: 'absolute', left: 60, top: 60, width: 200, height: 120, background: '#3A2E20', borderRadius: 4, transform: `scaleX(${Math.max(Math.abs(signC), 0.045).toFixed(4)})`, filter: `brightness(${(0.62 + 0.38 * Math.abs(signC)).toFixed(3)})`}}>
+              {signC >= 0
+                ? <div style={{position: 'absolute', inset: 6, background: '#F2ECDF', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'Sans', fontWeight: 700, fontSize: 40, color: '#2E7D32', opacity: clamp((Math.abs(signC) - 0.06) / 0.1)}}>OPEN</div>
+                : <div style={{position: 'absolute', inset: 6, background: '#F2ECDF', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'Sans', fontWeight: 700, fontSize: 36, color: C.red, opacity: clamp((Math.abs(signC) - 0.06) / 0.1)}}>CLOSED</div>}
             </div>
           </div>
         </Flat>

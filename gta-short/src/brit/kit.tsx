@@ -128,6 +128,18 @@ export const depthOf = (cam: Cam, p: [number, number, number]) => {
   return -z2;
 };
 
+/** where a world point lands on the 1920x1080 frame for a camera (null when behind or too near the lens) */
+export const screenOf = (cam: Cam, p: [number, number, number]): [number, number] | null => {
+  const P = camP(cam.fov ?? 40);
+  const dx = p[0] - cam.x, dy = p[1] - cam.y, dz = p[2] - cam.z;
+  const yw = (-(cam.yaw ?? 0) * Math.PI) / 180, pt = ((cam.pitch ?? 0) * Math.PI) / 180, r = (-(cam.roll ?? 0) * Math.PI) / 180;
+  const x1 = dx * Math.cos(yw) - dy * Math.sin(yw), y1 = dx * Math.sin(yw) + dy * Math.cos(yw);
+  const y2 = y1 * Math.cos(pt) - dz * Math.sin(pt), z2 = y1 * Math.sin(pt) + dz * Math.cos(pt);
+  if (-z2 < 20) return null;
+  const x3 = x1 * Math.cos(r) - y2 * Math.sin(r), y3 = x1 * Math.sin(r) + y2 * Math.cos(r);
+  return [W / 2 + (x3 * P) / -z2, H / 2 + (y3 * P) / -z2];
+};
+
 /** camera at `from` looking at `to` (pitch 0 = straight down, 90 = level, >90 = looking up) */
 export const lookAt = (from: [number, number, number], to: [number, number, number], o: {roll?: number; fov?: number; yaw?: number} = {}): Cam => {
   const dx = to[0] - from[0], dy = to[1] - from[1], dz = to[2] - from[2], hl = Math.hypot(dx, dy);

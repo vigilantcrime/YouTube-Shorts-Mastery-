@@ -1,6 +1,7 @@
 /* No. 8 · Working, and still poor (VO 163.4–235.5). Nine settings, nine lights, nine camera moves:
-   long-lens creep (hall) · handheld (poster) · boom-over (estate) · push-through (uniforms) · top-down crab (envelopes)
-   · hyperlapse (cash machine) · proscenium wrap (shadow play) · snorricam (hi-vis) · fridge POV rack (kitchen). */
+   long-lens creep (hall) · handheld peel (poster) · boom-over (terrace roofs) · push-through (uniform rail) · top-down crab (jam jars)
+   · waterline ride (pier gauge) · threading the projector beam (front room) · camouflage lock + nodal pan (care-home lounge)
+   · riding the edge of the fridge light (kitchen). */
 import React from 'react';
 import {C, E, Obj, Plane3, Stage, Tri3, W, H, camP, clamp, kf, lerp, lookAt, mixHex, rnd, seg, spline, Src, tex, v3} from './kit';
 import {A} from './timeline';
@@ -1223,17 +1224,62 @@ const G8: Shot['el'] = (f, d) => {
   );
 };
 
-/* ---------- 8H: a care-home lounge in the evening. The carer is cut from the same floral wallpaper as the wall behind her,
-   printed for exactly one viewpoint. The camera glides in until it reaches that point and she is gone: only her shadow, her
-   fob watch and the cup of tea she is carrying are left, and the tea floats on to a resident's side table by itself.
-   Visitors walk straight past; the camera pans on its nodal point so she stays hidden. Then the camera moves off again, and
-   this time there is nobody there to give away ---------- */
-const HW = {x0: -200, y: 300, z0: 850, w: 760, h: 1700};       // the carer's cut-out (centre x, depth from the wall, centre z, size)
+/* ---------- 8H: a care-home lounge in the evening. The carer is a paper puppet cut from the same floral wallpaper as the
+   wall behind her, printed for exactly one viewpoint. She walks in with a cup of tea while the camera arcs round; on
+   "invisible" the camera reaches that viewpoint and she is gone: only her shadow, her fob watch and the tea are left, and the
+   tea floats on to a resident's side table by itself. Visitors walk straight past while the camera pans on its nodal point,
+   so she stays hidden. On "don't even see themselves" the camera breaks away and she shows again, already walking on to the
+   next resident ---------- */
+const PL8H = {left: -2600, y: 300, w: 4000, h: 1800};           // the plane she moves in: x from -2600, 300 off the wall, z 0..1800
 const WALL = {x0: 0, z0: 1300, w: 6400, h: 2600};
-const HA: V = [-100, 3000, 1300];                                // the one viewpoint her print was made for
+const HA: V = [-100, 3000, 1300];                                // the one viewpoint her print is made for
 const LAMP8H: V = [-1600, 1300, 1500];                           // standard lamp, out of shot front-left: throws her shadow
-const CARER_PATH = 'M380 40 C450 40 492 92 490 156 C488 214 452 254 412 266 L420 300 C470 306 560 320 600 352 L640 560 C646 600 640 640 600 660 L600 760 L520 790 L486 700 L500 610 L486 880 L470 1690 L396 1690 L380 960 L364 1690 L290 1690 L274 880 L250 640 L224 960 L156 952 L150 640 L176 352 C214 320 300 306 342 300 L350 266 C306 252 270 212 270 156 C270 92 312 40 380 40Z';
+const SH8H = LAMP8H[1] / (LAMP8H[1] - PL8H.y);                   // her shadow's scale on the wall
 const wallLocal = (x: number, z: number) => [x - (WALL.x0 - WALL.w / 2), WALL.z0 + WALL.h / 2 - z];
+/* the puppet. Every piece winds the same way, so one nonzero path is the union of them all */
+const f1 = (v: number) => +v.toFixed(1);
+const cap8 = (x1: number, y1: number, x2: number, y2: number, r: number) => {
+  const dx = x2 - x1, dy = y2 - y1, l = Math.hypot(dx, dy) || 1e-6, nx = (-dy / l) * r, ny = (dx / l) * r;
+  return `M${f1(x1 + nx)} ${f1(y1 + ny)}L${f1(x2 + nx)} ${f1(y2 + ny)}A${r} ${r} 0 0 0 ${f1(x2 - nx)} ${f1(y2 - ny)}L${f1(x1 - nx)} ${f1(y1 - ny)}A${r} ${r} 0 0 0 ${f1(x1 + nx)} ${f1(y1 + ny)}Z`;
+};
+const ell8 = (cx: number, cy: number, rx: number, ry: number) => `M${f1(cx - rx)} ${f1(cy)}A${rx} ${ry} 0 0 0 ${f1(cx + rx)} ${f1(cy)}A${rx} ${ry} 0 0 0 ${f1(cx - rx)} ${f1(cy)}Z`;
+/** moves every coordinate pair of an absolute M/L/Q/C path */
+const shift8 = (d: string, ox: number, oy: number) => {
+  let i = 0;
+  return d.replace(/-?\d+(\.\d+)?/g, (n) => String(f1(+n + (i++ % 2 ? oy : ox))));
+};
+/* her tunic and the top of her trousers, facing +x, feet at y 0 (standing) */
+const BODY8H = 'M-40 -1440 C-82 -1430 -106 -1402 -110 -1362 L-122 -1200 Q-120 -1120 -106 -1060 Q-126 -980 -136 -900 L-144 -760 L142 -760 L128 -900 Q114 -980 100 -1060 Q142 -1140 136 -1222 Q130 -1312 96 -1348 Q62 -1384 42 -1436 Z';
+const NOSE8H = 'M88 -1566 L88 -1500 L122 -1516 Z';
+/** x: where she stands; th: leg swing (rad); sw: arm swing (rad); carry: 1 = both hands out with the cup */
+const carer8H = (x: number, th: number, sw: number, carry: number) => {
+  const L = 760, drop = L * (1 - Math.cos(th)), ox = x - PL8H.left, oy = PL8H.h;
+  const C = (x1: number, y1: number, x2: number, y2: number, r: number) => cap8(ox + x1, oy + y1, ox + x2, oy + y2, r);
+  const parts: string[] = [];
+  const hip = [-10, -L * Math.cos(th)];
+  for (const s of [1, -1]) {
+    const a = s * th, ax = hip[0] + 720 * Math.sin(a), ay = hip[1] + 720 * Math.cos(a);
+    parts.push(C(hip[0], hip[1], ax, ay, 64), C(ax - 24, -32, ax + 86, -32, 32));
+  }
+  parts.push(shift8(BODY8H, ox, oy + drop), shift8(NOSE8H, ox, oy + drop), C(0, -1455 + drop, 6, -1395 + drop, 42));
+  parts.push(ell8(ox + 12, oy - 1532 + drop, 90, 104), ell8(ox - 84, oy - 1574 + drop, 48, 46));
+  let hand: number[] = [0, 0];
+  for (const [k, sx, sy, s, ec, hc] of [[0, 8, -1358, 1, [40, -1112], [206, -1090]], [1, -6, -1350, -1, [30, -1104], [196, -1084]]] as const) {
+    const au = s * sw, eh = [sx + 250 * Math.sin(au), sy + 250 * Math.cos(au)], af = au + 0.22, hh = [eh[0] + 236 * Math.sin(af), eh[1] + 236 * Math.cos(af)];
+    const e = [lerp(eh[0], ec[0], carry), lerp(eh[1], ec[1], carry) + drop], h = [lerp(hh[0], hc[0], carry), lerp(hh[1], hc[1], carry) + drop];
+    parts.push(C(sx, sy + drop, e[0], e[1], 44), C(e[0], e[1], h[0], h[1], 38), ell8(ox + h[0], oy + h[1], 40, 36));
+    if (k === 0) hand = h;
+  }
+  return {d: parts.join(''), hand, drop};
+};
+/** where she is: walks in and stops, stands, then walks on */
+const carerX8H = (f: number) => {
+  if (f < 24) return -970 + 22 * f;
+  if (f < 46) { const u = f - 24; return -442 + 22 * u - 0.5 * u * u; }
+  if (f < 194) return -200;
+  const u = f - 194;
+  return -200 + (u < 14 ? (13 / 28) * u * u : 91 + 13 * (u - 14));
+};
 const Wallpaper8H: React.FC<{id: string}> = ({id}) => (
   <svg width={WALL.w} height={WALL.h} style={{position: 'absolute', left: 0, top: 0}}>
     <defs>
@@ -1251,12 +1297,13 @@ const Wallpaper8H: React.FC<{id: string}> = ({id}) => (
     <rect width={WALL.w} height={WALL.h} fill={`url(#${id})`} />
   </svg>
 );
-/** everything printed on the back wall, lighting included: drawn twice, once as the wall and once (re-projected) as her */
-const WallFace8H: React.FC<{id: string; shadowOp: number}> = ({id, shadowOp}) => {
+/** everything on the back wall, lighting and her shadow included: drawn twice, once as the wall and once (re-projected) as her */
+const WallFace8H: React.FC<{id: string; sil: string; sx: number}> = ({id, sil, sx}) => {
   const [dx, dz] = wallLocal(-2350, 1050), [px, pz] = wallLocal(-60, 1540), [wx, wz] = wallLocal(1300, 1500), [ex, ez] = wallLocal(-2350, 2260);
   const [l1x, l1z] = wallLocal(-500, 1350), [l2x, l2z] = wallLocal(-1330, 1150);
-  /* her shadow from the standard lamp: her outline scaled 1.3 about the lamp's projection on the wall */
-  const k = 1.3, sx = LAMP8H[0] + k * (HW.x0 - HW.w / 2 - LAMP8H[0]), sz = LAMP8H[2] + k * (HW.z0 + HW.h / 2 - LAMP8H[2]), [shx, shz] = wallLocal(sx, sz);
+  /* her shadow from the standard lamp: her outline scaled about the lamp's projection on the wall */
+  const [ax, ay] = wallLocal(LAMP8H[0] + SH8H * (PL8H.left - LAMP8H[0]), LAMP8H[2] + SH8H * (PL8H.h - LAMP8H[2]));
+  const bx = sx - PL8H.left - 240, bw = 560, bh = PL8H.h;
   return (
     <div style={{position: 'absolute', left: 0, top: 0, width: WALL.w, height: WALL.h, overflow: 'hidden'}}>
       <Wallpaper8H id={id} />
@@ -1269,7 +1316,7 @@ const WallFace8H: React.FC<{id: string; shadowOp: number}> = ({id, shadowOp}) =>
         <svg viewBox="0 0 600 200" width="600" height="200"><circle cx="150" cy="44" r="18" fill="#F4FFF6" /><path d="M150 66 L130 120 L96 150 M138 96 L180 110 L200 90 M130 120 L170 160 L160 190 M150 70 L110 80 L100 110" stroke="#F4FFF6" strokeWidth="18" strokeLinecap="round" fill="none" />
           <rect x="250" y="40" width="20" height="120" fill="#F4FFF6" /><path d="M330 100 L520 100 M460 50 L520 100 L460 150" stroke="#F4FFF6" strokeWidth="24" fill="none" /></svg>
       </div>
-      {/* a framed seaside print, half behind her */}
+      {/* a framed seaside print */}
       <div style={{position: 'absolute', left: px - 380, top: pz - 270, width: 760, height: 540, background: '#4A3424', padding: 30, boxSizing: 'border-box', boxShadow: '6px 10px 20px rgba(0,0,0,.35)'}}>
         <div style={{position: 'absolute', inset: 30, background: '#F2EEE2', padding: 40}}>
           <svg viewBox="0 0 620 400" width="100%" height="100%" preserveAspectRatio="none" style={{display: 'block'}}>
@@ -1281,12 +1328,12 @@ const WallFace8H: React.FC<{id: string; shadowOp: number}> = ({id, shadowOp}) =>
       </div>
       {/* the window: evening, net curtains */}
       <div style={{position: 'absolute', left: wx - 420, top: wz - 620, width: 840, height: 1240, background: 'linear-gradient(180deg, #1A2848, #33456E)', boxShadow: 'inset 0 0 0 34px #E6E0D2'}}>
-        <div style={{position: 'absolute', inset: 34, backgroundImage: 'radial-gradient(circle, rgba(240,240,236,.32) 2px, rgba(0,0,0,0) 3px)', backgroundSize: '18px 18px', background: undefined}} />
+        <div style={{position: 'absolute', inset: 34, backgroundImage: 'radial-gradient(circle, rgba(240,240,236,.32) 2px, rgba(0,0,0,0) 3px)', backgroundSize: '18px 18px'}} />
         <div style={{position: 'absolute', left: 34, right: 34, top: 34, height: 140, background: 'repeating-linear-gradient(90deg, rgba(240,236,226,.7) 0 30px, rgba(220,214,200,.55) 30px 60px)'}} />
         <div style={{position: 'absolute', left: 410, width: 20, top: 34, bottom: 34, background: '#E6E0D2'}} />
       </div>
       {/* her shadow on the wall (soft, from the standard lamp) */}
-      {shadowOp > 0 && <svg width={HW.w * k} height={HW.h * k} viewBox={`0 0 ${HW.w} ${HW.h}`} style={{position: 'absolute', left: shx, top: shz, opacity: 0.3 * shadowOp, filter: 'blur(16px)'}}><path d={CARER_PATH} fill="#1A0E10" /></svg>}
+      <svg viewBox={`${bx} 0 ${bw} ${bh}`} width={bw * SH8H} height={bh * SH8H} style={{position: 'absolute', left: ax + SH8H * bx, top: ay, opacity: 0.3, filter: 'blur(16px)', overflow: 'visible'}}><path d={sil} fill="#1A0E10" /></svg>
       {/* the room's light, as it falls on the wall */}
       <div style={{position: 'absolute', inset: 0, background: 'rgba(14,10,22,.46)'}} />
       <div style={{position: 'absolute', inset: 0, background: `radial-gradient(circle 1700px at ${l1x}px ${l1z}px, rgba(255,196,124,.36), rgba(255,180,110,.12) 50%, rgba(0,0,0,0) 100%)`}} />
@@ -1297,54 +1344,97 @@ const WallFace8H: React.FC<{id: string; shadowOp: number}> = ({id, shadowOp}) =>
     </div>
   );
 };
-const Walker8H: React.FC<{ph: number; coat: string; skin?: string; hair: string; flowers?: boolean; bag?: boolean}> = ({ph, coat, skin = '#E2B08A', hair, flowers, bag}) => {
-  const sw = Math.sin(ph), leg = sw * 22, arm = -sw * 18, bob = Math.abs(Math.cos(ph)) * 6;
+/** a visitor in profile, walking to the right. ph: stride phase */
+const Visitor8H: React.FC<{ph: number; coat: string; legs: string; skin: string; hair: string; grey?: boolean; flowers?: boolean; bag?: boolean}> = ({ph, coat, legs, skin, hair, grey, flowers, bag}) => {
+  const s = Math.sin(ph), th = s * 22, drop = 160 * (1 - Math.cos((th * Math.PI) / 180)), hy = 236 + drop, sw = -s * 20;
+  const dk = (c: string, k: number) => mixHex(c, '#000000', k);
+  const leg = (a: number, c: string) => (
+    <g transform={`rotate(${a.toFixed(2)} 100 ${hy.toFixed(2)})`}>
+      <path d={`M89 ${hy} L91 ${hy + 150} L111 ${hy + 150} L113 ${hy}Z`} fill={c} />
+      <path d={`M87 ${hy + 145} L122 ${hy + 147} Q133 ${hy + 151} 131 ${hy + 160} L87 ${hy + 160}Z`} fill="#18151B" />
+    </g>
+  );
+  const arm = (a: number, c: string, extra?: React.ReactNode) => (
+    <g transform={`rotate(${a.toFixed(2)} 104 ${(112 + drop).toFixed(2)})`}>
+      <path d={`M97 ${108 + drop} L99 ${212 + drop} L112 ${212 + drop} L112 ${108 + drop}Z`} fill={c} />
+      <circle cx="105.5" cy={216 + drop} r="7.5" fill={skin} />
+      {extra}
+    </g>
+  );
   return (
     <svg viewBox="0 0 200 400" width="100%" height="100%" style={{position: 'absolute', inset: 0, overflow: 'visible'}}>
-      <g transform={`translate(0 ${-bob})`}>
-        <g transform={`rotate(${leg} 100 236)`}><path d="M90 236 L86 390 L104 390 L108 236Z" fill="#2A2630" /><path d="M84 384 L112 384 L112 396 L80 396Z" fill="#141216" /></g>
-        <g transform={`rotate(${-leg} 100 236)`}><path d="M92 236 L96 390 L114 390 L110 236Z" fill="#35303C" /><path d="M94 384 L122 384 L124 396 L92 396Z" fill="#141216" /></g>
-        <g transform={`rotate(${-arm} 100 112)`}><path d="M92 112 L84 220 L98 222 L106 114Z" fill={mixHex(coat, '#000000', 0.25)} /></g>
-        <path d="M66 110 Q100 92 134 110 L146 262 L54 262Z" fill={coat} />
-        <rect x="92" y="78" width="16" height="22" fill={skin} />
-        <circle cx="100" cy="62" r="26" fill={skin} />
-        <path d={`M74 60 Q76 30 100 30 Q126 30 126 58 Q114 44 100 44 Q86 44 74 60Z`} fill={hair} />
-        <g transform={`rotate(${arm} 100 112)`}>
-          <path d="M94 112 L104 222 L118 220 L108 110Z" fill={mixHex(coat, '#000000', 0.12)} />
-          {flowers && <g transform="translate(112 214)"><path d="M0 0 L-6 -46 M0 0 L4 -50 M0 0 L12 -42" stroke="#4E7A3A" strokeWidth="3" /><circle cx="-6" cy="-50" r="9" fill="#E8C34A" /><circle cx="5" cy="-56" r="9" fill="#D9627A" /><circle cx="14" cy="-46" r="8" fill="#F2F0EA" /><path d="M-12 -30 L18 -30 L6 4Z" fill="#CFE0EA" opacity="0.8" /></g>}
-          {bag && <g transform="translate(112 218)"><path d="M-14 0 L14 0 L18 44 L-18 44Z" fill="#E9E6DE" /><path d="M-8 0 Q0 -16 8 0" stroke="#B8B2A4" strokeWidth="3" fill="none" /></g>}
-        </g>
+      {leg(-th, dk(legs, 0.3))}
+      {arm(-sw, dk(coat, 0.3))}
+      <g transform={`translate(0 ${drop.toFixed(2)})`}>
+        <path d="M80 104 Q100 92 122 102 L137 262 L67 262 Z" fill={coat} />
+        <path d="M101 96 L113 122 L105 128 L96 104Z" fill={dk(coat, 0.2)} />
+        <rect x="96" y="76" width="15" height="26" fill={dk(skin, 0.08)} />
+        <path d="M82 48 Q88 31 106 31 Q123 32 127 47 L128 52 L135 63 L128 66 L129 71 L126.5 73.5 L128 76.5 Q127 84 115 85.5 Q104 86 97 80 Q84 74 82 62Z" fill={skin} />
+        <circle cx="117.5" cy="52" r="2.5" fill="#2A1E1A" />
+        <path d="M122.5 73.8 L126 73.6" stroke={dk(skin, 0.4)} strokeWidth="1.8" strokeLinecap="round" />
+        <ellipse cx="99" cy="60" rx="4" ry="6.5" fill={dk(skin, 0.14)} />
+        {grey
+          ? <path d="M80 58 Q79 30 104 31 Q125 31 128 47 Q116 40 104 42 Q94 46 93 60 Q89 68 82 68Z" fill={hair} />
+          : <path d="M78 68 Q74 30 104 30 Q129 30 128 48 Q113 38 101 46 Q97 64 94 86 Q80 84 78 68Z" fill={hair} />}
       </g>
+      {leg(th, legs)}
+      {flowers ? (
+        <g transform={`translate(0 ${drop.toFixed(2)})`}>
+          <path d="M98 108 L104 168 L117 166 L112 106Z" fill={dk(coat, 0.1)} />
+          <path d="M105 158 L146 148 L149 161 L109 172Z" fill={dk(coat, 0.1)} />
+          <circle cx="149" cy="155" r="7.5" fill={skin} />
+          <g transform="translate(150 152) rotate(28)">
+            <path d="M0 0 L-8 -52 M0 0 L3 -58 M0 0 L12 -50 M0 0 L-2 -46" stroke="#4E7A3A" strokeWidth="3" />
+            <circle cx="-9" cy="-54" r="9" fill="#E8C34A" /><circle cx="4" cy="-60" r="9" fill="#D9627A" /><circle cx="14" cy="-50" r="8" fill="#F2F0EA" /><circle cx="-1" cy="-47" r="7" fill="#9A5AA0" />
+            <path d="M-4 4 L4 4 L19 -40 L-19 -40Z" fill="#DCE8EE" opacity="0.9" />
+          </g>
+        </g>
+      ) : arm(sw, dk(coat, 0.1), bag && (
+        <g transform={`translate(105.5 ${222 + drop})`}>
+          <path d="M-8 0 Q0 -14 8 0" stroke="#BDB6A6" strokeWidth="3" fill="none" />
+          <path d="M-15 0 L15 0 L19 48 L-19 48Z" fill="#ECE9E1" /><path d="M-11 14 L11 14" stroke="#4A7A9A" strokeWidth="4" />
+        </g>
+      ))}
     </svg>
   );
 };
 const H8: Shot['el'] = (f, d) => {
-  /* the camera: an arc in to the one viewpoint (arriving on "invisible"), a nodal pan with the visitors, then away */
+  /* the camera: an arc in to the one viewpoint (arriving on "invisible"), a nodal pan with the visitors, then off with her */
   const P: V = [
-    spline(f, [[0, 1100], [40, 520], [72, HA[0]], [182, HA[0]], [d, -820]]),
-    spline(f, [[0, 2500], [40, 2900], [72, HA[1]], [182, HA[1]], [d, 2560]]),
-    spline(f, [[0, 1200], [40, 1270], [72, HA[2]], [182, HA[2]], [d, 1700]]),
+    spline(f, [[0, 1100], [40, 520], [72, HA[0]], [182, HA[0]], [d, 700]]),
+    spline(f, [[0, 2500], [40, 2900], [72, HA[1]], [182, HA[1]], [d, 2700]]),
+    spline(f, [[0, 1200], [40, 1270], [72, HA[2]], [182, HA[2]], [d, 1350]]),
   ];
   const Tg: V = [
-    spline(f, [[0, 120], [72, -100], [100, -60], [182, 420], [d, -260]]),
+    spline(f, [[0, 120], [72, -100], [110, -80], [182, 420], [d, 560]]),
     0,
-    spline(f, [[0, 1050], [72, 1100], [182, 1060], [d, 1150]]),
+    spline(f, [[0, 1050], [72, 1100], [182, 1060], [d, 1050]]),
   ];
   const cam = lookAt(P, Tg, {fov: 40});
   /* her print: the wall re-projected through the viewpoint onto her plane (parallel planes: a uniform scale + offset) */
-  const D = HA[1], t = D / (D - HW.y);
-  const Ox = HA[0] * (1 - t) + t * (HW.x0 - HW.w / 2) - WALL.x0 + WALL.w / 2, Oy = WALL.z0 + WALL.h / 2 - HA[2] * (1 - t) - t * (HW.z0 + HW.h / 2);
+  const t = HA[1] / (HA[1] - PL8H.y);
+  const Ox = HA[0] * (1 - t) + t * PL8H.left - WALL.x0 + WALL.w / 2, Oy = WALL.z0 + WALL.h / 2 - HA[2] * (1 - t) - t * PL8H.h;
   const off = Math.hypot(P[0] - HA[0], P[1] - HA[1], P[2] - HA[2]);
-  const herOp = 1 - seg(f, 206, 242, E.io), traceOp = 1 - seg(f, 214, 252, E.io);
-  const edge = clamp(off / 700) * 0.6 * herOp;
-  /* the tea: in her hand, then carried (by nobody) to the side table */
-  const carry = seg(f, 84, 106, E.io);
-  const cup: V = [lerp(-20, 430, carry), lerp(HW.y + 40, 640, carry), lerp(950, 690, carry) + Math.sin(carry * Math.PI) * 120];
+  const edge = clamp(off / 700) * 0.75;
+  /* her walk */
+  const x = carerX8H(f), speed = carerX8H(f + 0.5) - carerX8H(f - 0.5), amp = clamp(speed / 13);
+  const ph = (Math.PI * (x + 970)) / 520, th = amp * 0.34 * Math.sin(ph), sw = -amp * 0.32 * Math.sin(ph);
+  const lift = seg(f, 84, 100, E.io);
+  const pup = carer8H(x, th, sw, 1 - lift);
+  /* the tea: in her hands, then on by itself to the side table */
+  const held: V = [x + pup.hand[0], PL8H.y + 44, -pup.hand[1] + 99];
+  const at84 = carer8H(carerX8H(84), 0, 0, 1).hand, from: V = [carerX8H(84) + at84[0], PL8H.y + 44, -at84[1] + 99];
+  const go = seg(f, 84, 106, E.io);
+  const cup: V = f < 84 ? held : [lerp(from[0], 430, go), lerp(from[1], 640, go), lerp(from[2], 690, go) + Math.sin(go * Math.PI) * 110];
   const steam = (i: number) => {
-    const ph = (f * 0.9 + i * 23) % 60;
-    return <path key={i} d={`M${60 + i * 16} ${70 - ph * 0.9} q ${Math.sin((f + i * 9) * 0.12) * 10} -14 0 -28`} stroke="rgba(240,236,228,.5)" strokeWidth="4" fill="none" opacity={clamp(1 - ph / 60) * 0.8} strokeLinecap="round" />;
+    const sp = (f * 0.9 + i * 23) % 60;
+    return <path key={i} d={`M${60 + i * 16} ${70 - sp * 0.9} q ${Math.sin((f + i * 9) * 0.12) * 10} -14 0 -28`} stroke="rgba(240,236,228,.5)" strokeWidth="4" fill="none" opacity={clamp(1 - sp / 60) * 0.8} strokeLinecap="round" />;
   };
-  const v1x = lerp(-2900, 1700, seg(f, 100, 212, E.lin)), v2x = lerp(-2900, 1000, seg(f, 122, 226, E.lin));
+  /* her fob watch: the one thing on her that is not wallpaper. It swings as she walks and catches the lamp once she has gone */
+  const watch = [x + 100, 0, 1262 - pup.drop], swing = amp * 9 * Math.sin(ph + 0.6);
+  const glint = Math.sin(clamp((f - 74) / 18) * Math.PI);
+  /* visitors, walking straight past */
+  const v1x = -2900 + (f - 78) * 41, v2x = -2900 + (f - 98) * 37.5;
   return (
     <>
       <Stage cam={cam} bg="#0B0A10">
@@ -1357,32 +1447,51 @@ const H8: Shot['el'] = (f, d) => {
           <div style={{position: 'absolute', inset: 0, background: 'radial-gradient(ellipse 34% 40% at 34% 30%, rgba(255,190,120,.22), rgba(0,0,0,0) 100%), rgba(10,6,14,.45)'}} />
         </Obj>
         {/* the back wall */}
-        <Obj p={[WALL.x0, 0, WALL.z0]} r={[-90, 0, 0]} w={WALL.w} h={WALL.h} flat><WallFace8H id="wp8h_wall" shadowOp={traceOp} /></Obj>
-        {/* the carer: a cut-out of the wall itself */}
-        {herOp > 0 && <Obj p={[HW.x0, HW.y, HW.z0]} r={[-90, 0, 0]} w={HW.w} h={HW.h} flat op={herOp}>
-          <div style={{position: 'absolute', inset: 0, clipPath: `path('${CARER_PATH}')`}}>
+        <Obj p={[WALL.x0, 0, WALL.z0]} r={[-90, 0, 0]} w={WALL.w} h={WALL.h} flat><WallFace8H id="wp8h_wall" sil={pup.d} sx={x} /></Obj>
+        {/* the carer: the wall itself, seen through her outline */}
+        <Obj p={[PL8H.left + PL8H.w / 2, PL8H.y, PL8H.h / 2]} r={[-90, 0, 0]} w={PL8H.w} h={PL8H.h} flat>
+          <div style={{position: 'absolute', inset: 0, clipPath: `path('${pup.d}')`}}>
             <div style={{position: 'absolute', left: 0, top: 0, width: WALL.w, height: WALL.h, transformOrigin: '0 0', transform: `translate(${(-Ox / t).toFixed(3)}px, ${(-Oy / t).toFixed(3)}px) scale(${(1 / t).toFixed(6)})`}}>
-              <WallFace8H id="wp8h_her" shadowOp={traceOp} />
+              <WallFace8H id="wp8h_her" sil={pup.d} sx={x} />
             </div>
           </div>
-          {edge > 0.01 && <svg width={HW.w} height={HW.h} style={{position: 'absolute', inset: 0, overflow: 'visible', opacity: edge}}>
-            <path d={CARER_PATH} fill="none" stroke="rgba(20,10,8,.55)" strokeWidth="9" transform="translate(5 7)" />
-            <path d={CARER_PATH} fill="none" stroke="rgba(255,246,228,.75)" strokeWidth="3" />
+          {edge > 0.01 && <svg width={PL8H.w} height={PL8H.h} style={{position: 'absolute', inset: 0, overflow: 'visible', opacity: edge}}>
+            <defs><mask id="m8h_edge" maskUnits="userSpaceOnUse" x={-60} y={-60} width={PL8H.w + 120} height={PL8H.h + 120}>
+              <rect x={-60} y={-60} width={PL8H.w + 120} height={PL8H.h + 120} fill="#fff" /><path d={pup.d} fill="#000" />
+            </mask></defs>
+            <g mask="url(#m8h_edge)">
+              <path d={pup.d} fill="none" stroke="rgba(20,10,8,.55)" strokeWidth="18" transform="translate(7 9)" />
+              <path d={pup.d} fill="none" stroke="rgba(255,246,228,.9)" strokeWidth="8" />
+            </g>
           </svg>}
-        </Obj>}
-        {/* her fob watch, the one thing on her that is not wallpaper */}
-        {traceOp > 0 && <Obj p={[HW.x0 - HW.w / 2 + 300, HW.y + 12, HW.z0 + HW.h / 2 - 430]} r={[-90, 0, 0]} w={56} h={84} flat op={traceOp}>
-          <svg viewBox="0 0 56 84" width="56" height="84"><path d="M28 4 L28 20" stroke="#B8BCC4" strokeWidth="5" /><circle cx="28" cy="6" r="6" fill="#C9CDD4" /><circle cx="28" cy="50" r="26" fill="#3E7FC0" /><circle cx="28" cy="50" r="19" fill="#F6F6F2" />
-            <path d="M28 50 L28 36 M28 50 L37 54" stroke="#222" strokeWidth="3" strokeLinecap="round" /></svg>
-        </Obj>}
+          {/* her fob watch, pinned on: the one thing on her that is not wallpaper */}
+          <svg viewBox="0 0 90 136" width="90" height="136" style={{position: 'absolute', left: watch[0] - PL8H.left - 45, top: PL8H.h - watch[2] - 68, overflow: 'visible'}}>
+            <g transform={`rotate(${swing.toFixed(2)} 45 6)`}>
+              <path d="M45 6 L45 30" stroke="#B8BCC4" strokeWidth="7" /><circle cx="45" cy="8" r="8" fill="#C9CDD4" />
+              <circle cx="45" cy="78" r="40" fill="#3E7FC0" /><circle cx="45" cy="78" r="30" fill="#F6F6F2" />
+              <path d="M45 78 L45 56 M45 78 L59 84" stroke="#222" strokeWidth="4" strokeLinecap="round" />
+              {glint > 0.01 && <g transform={`translate(74 48) scale(${(glint * 1.5).toFixed(3)})`} opacity={glint}>
+                <circle r="30" fill="rgba(255,244,214,.35)" /><path d="M0 -44 L5 -5 L44 0 L5 5 L0 44 L-5 5 L-44 0 L-5 -5Z" fill="#FFFBEE" /><circle r="8" fill="#FFFFFF" />
+              </g>}
+            </g>
+          </svg>
+        </Obj>
         {/* resident asleep in a wing-back chair, a crocheted blanket over her knees; the side table the tea goes to */}
         <Obj p={[1000, 760, 640]} r={[-90, 0, 0]} w={760} h={1280} flat>
           <svg viewBox="0 0 760 1280" width="760" height="1280" style={{position: 'absolute', inset: 0}}>
             <path d="M80 1280 L80 300 Q80 120 230 100 L530 100 Q680 120 680 300 L680 1280Z" fill="#6E3B4C" />
             <path d="M20 560 Q20 420 120 420 L150 420 L150 1280 L20 1280Z M740 560 Q740 420 640 420 L610 420 L610 1280 L740 1280Z" fill="#5A2E3E" />
             <path d="M260 560 Q380 520 500 560 L540 900 L220 900Z" fill="#8FA4B8" />
-            <circle cx="372" cy="470" r="70" fill="#EBC2A4" transform="rotate(-14 372 470)" />
-            <path d="M306 452 Q300 384 366 380 Q440 382 440 446 Q420 414 372 412 Q330 414 306 452Z" fill="#E8E8E4" transform="rotate(-14 372 470)" />
+            <path d="M258 562 Q296 546 328 540 L352 900 L220 900Z M502 562 Q464 546 432 540 L408 900 L540 900Z" fill="#B49AC4" />
+            <g transform="rotate(-14 372 470)">
+              <circle cx="372" cy="470" r="70" fill="#EBC2A4" />
+              <path d="M306 452 Q300 384 366 380 Q440 382 440 446 Q420 414 372 412 Q330 414 306 452Z" fill="#E8E8E4" />
+              <path d="M336 478 Q348 487 360 478 M384 478 Q396 487 408 478" stroke="#6A4434" strokeWidth="4" fill="none" strokeLinecap="round" />
+              <circle cx="348" cy="478" r="18" fill="none" stroke="#8A7A6A" strokeWidth="3" /><circle cx="396" cy="478" r="18" fill="none" stroke="#8A7A6A" strokeWidth="3" /><path d="M366 476 L378 476" stroke="#8A7A6A" strokeWidth="3" />
+              <path d="M372 488 Q365 505 376 507" stroke="#C99A80" strokeWidth="3" fill="none" />
+              <ellipse cx="372" cy="522" rx="9" ry="6" fill="#8A4A44" />
+              <circle cx="336" cy="502" r="11" fill="#E39A8C" opacity="0.35" /><circle cx="408" cy="502" r="11" fill="#E39A8C" opacity="0.35" />
+            </g>
             <path d="M160 880 L600 880 L620 1120 L140 1120Z" fill="#D9C46A" />
             {Array.from({length: 12}).map((_, i) => <rect key={i} x={170 + (i % 6) * 72} y={890 + Math.floor(i / 6) * 110} width={62} height={100} fill={['#C9563C', '#3E7A9A', '#E8D8A8', '#6A9A4A', '#9A5AA0', '#D98A3A'][i % 6]} stroke="#F4EDDA" strokeWidth={6} />)}
             <path d="M150 1120 L610 1120 L610 1280 L150 1280Z" fill="#4E2533" />
@@ -1410,17 +1519,252 @@ const H8: Shot['el'] = (f, d) => {
             <path d="M128 76 Q152 78 150 94 Q148 108 124 106" stroke="#F6F2EA" strokeWidth="8" fill="none" />
           </svg>
         </Obj>
-        {/* visitors, walking straight past */}
-        <Obj p={[v1x, 1350, 850]} r={[-90, 0, 0]} w={850} h={1700} flat><Walker8H ph={f * 0.42} coat="#B23A3A" hair="#3A2418" flowers /></Obj>
-        <Obj p={[v2x, 1620, 880]} r={[-90, 0, 0]} w={880} h={1760} flat><Walker8H ph={f * 0.4 + 1.3} coat="#A0845E" hair="#6A6A66" skin="#D9A884" bag /></Obj>
+        {Math.abs(v1x) < 4200 && <Obj p={[v1x, 1350, 850]} r={[-90, 0, 0]} w={850} h={1700} flat>
+          <Visitor8H ph={(Math.PI * (v1x + 2900)) / 509} coat="#B23A3A" legs="#2A2630" skin="#E2B08A" hair="#3A2418" flowers />
+        </Obj>}
+        {Math.abs(v2x) < 4200 && <Obj p={[v2x, 1550, 800]} r={[-90, 0, 0]} w={800} h={1600} flat>
+          <Visitor8H ph={(Math.PI * (v2x + 2900)) / 480} coat="#A0845E" legs="#3A3540" skin="#D9A884" hair="#8E8C88" grey bag />
+        </Obj>}
       </Stage>
       <div style={{position: 'absolute', inset: 0, background: 'radial-gradient(ellipse 75% 72% at 50% 46%, rgba(0,0,0,0) 55%, rgba(0,0,0,.42) 100%)'}} />
     </>
   );
 };
 
-/** placeholder until the shot is built (keeps the previous shot's duration right) */
-const TBD8: Shot['el'] = () => <div style={{position: 'absolute', inset: 0, background: '#000'}} />;
+/* ---------- 8I: a kitchen at night, lit only by the streetlight through a blind. The fridge door swings open and the camera
+   rides the edge of the fridge light as it sweeps over the lino, rising with it into the fridge: empty. It crosses to the
+   meter cupboard, where the prepay meter is flashing EMERGENCY, and comes back as the door swings shut by itself, to the
+   magnetic letters on the door: PAYDAY IN 9 DAYS ---------- */
+const HINGE8I: [number, number] = [-300, 652];
+const DOOR8I = {w: 600, h: 950, t: 56, z0: 800};
+/** door angle (deg): opens on "fridge", settles, swings shut by itself */
+const doorA8I = (f: number) => {
+  if (f < 10) return 0;
+  if (f < 36) return 102 * E.sine(clamp((f - 10) / 26));
+  if (f < 46) return 102 - 4 * E.io(clamp((f - 36) / 10));
+  if (f < 100) return 98;
+  if (f < 121) return 98 * (1 - E.in(clamp((f - 100) / 21)));
+  if (f < 127) return 1.8 * Math.sin(((f - 121) / 6) * Math.PI);
+  return 0;
+};
+const LETTER_COL = ['#E23A3A', '#F2C230', '#2E7BD6', '#3BA55C', '#F08A24', '#8E4FC9'];
+const Magnet: React.FC<{ch: string; x: number; y: number; size: number; col: string; rot: number}> = ({ch, x, y, size, col, rot}) => (
+  <g transform={`translate(${x} ${y}) rotate(${rot})`} fontFamily="Sans" fontWeight="700" fontSize={size} textAnchor="middle">
+    <text y={size * 0.36 + 7} x={4} fill="rgba(0,0,0,.45)" stroke="rgba(0,0,0,.45)" strokeWidth={size * 0.2} strokeLinejoin="round">{ch}</text>
+    <text y={size * 0.36 + 4} fill={mixHex(col, '#000000', 0.38)} stroke={mixHex(col, '#000000', 0.38)} strokeWidth={size * 0.2} strokeLinejoin="round">{ch}</text>
+    <text y={size * 0.36} fill={col} stroke={col} strokeWidth={size * 0.2} strokeLinejoin="round">{ch}</text>
+    <text y={size * 0.36} x={-2} fill={mixHex(col, '#FFFFFF', 0.35)} opacity={0.5} fontSize={size * 0.98}>{ch}</text>
+  </g>
+);
+/** the outside of the fridge door: magnetic letters, a child's drawing, the handle. light: 0..1 general level */
+const DoorFront8I: React.FC<{red: number; bars: number}> = ({red, bars}) => {
+  const row1 = 'PAYDAY'.split(''), row2: [string, number][] = [['I', 62], ['N', 116], ['9', 214], ['D', 310], ['A', 372], ['Y', 434], ['S', 496]];
+  return (
+    <div style={{position: 'absolute', inset: 0, background: '#E9E7E1', borderRadius: 10, overflow: 'hidden'}}>
+      <svg width={600} height={950} style={{position: 'absolute', inset: 0}}>
+        <rect x="572" y="240" width="18" height="460" rx="9" fill="#C9C8C2" /><rect x="576" y="250" width="6" height="440" rx="3" fill="#F4F3EE" />
+        {/* a child's drawing, held up by an apple magnet */}
+        <g transform="translate(200 712) rotate(-3)">
+          <rect x="-132" y="-150" width="264" height="300" fill="#FBFAF4" />
+          <path d="M-90 40 L-90 -30 L-30 -30 L-30 40Z M-100 -28 L-60 -70 L-20 -28" stroke="#C2463A" strokeWidth="5" fill="none" strokeLinejoin="round" />
+          <path d="M-66 40 L-66 8 L-52 8 L-52 40" stroke="#5A6ED0" strokeWidth="4" fill="none" />
+          <circle cx="88" cy="-104" r="22" fill="none" stroke="#F0B62A" strokeWidth="6" />
+          {[0, 1, 2, 3, 4, 5, 6, 7].map((k) => <path key={k} d={`M${88 + 30 * Math.cos(k * 0.785)} ${-104 + 30 * Math.sin(k * 0.785)} L${88 + 42 * Math.cos(k * 0.785)} ${-104 + 42 * Math.sin(k * 0.785)}`} stroke="#F0B62A" strokeWidth="4" />)}
+          {[[10, 0, 1.15], [52, 0, 0.8], [84, 0, 0.72]].map(([x, , s], k) => <g key={k} transform={`translate(${x} 62) scale(${s})`} stroke={['#7A3FA0', '#2E8A4A', '#E0602E'][k]} strokeWidth={5 / s} fill="none" strokeLinecap="round">
+            <circle cx="0" cy="-58" r="12" /><path d="M0 -46 L0 -10 M0 -10 L-12 14 M0 -10 L12 14 M-16 -34 L16 -34" />
+          </g>)}
+          <path d="M-128 92 Q-60 82 0 92 T128 90" stroke="#4CA04A" strokeWidth="6" fill="none" />
+          <text x="0" y="132" fontFamily="Hand" fontWeight="700" fontSize="30" textAnchor="middle" fill="#2E5FB8">my family</text>
+          <g transform="translate(0 -148)"><circle r="17" fill="#D8332E" /><path d="M0 -15 Q4 -26 12 -28" stroke="#5A3A1E" strokeWidth="4" fill="none" /><ellipse cx="-6" cy="-6" rx="5" ry="7" fill="#F07A70" opacity="0.7" /></g>
+        </g>
+        {row1.map((ch, i) => <Magnet key={i} ch={ch} x={86 + i * 80} y={318} size={88} col={LETTER_COL[i % 6]} rot={(rnd(i, 81) - 0.5) * 14} />)}
+        {row2.map(([ch, x], i) => <Magnet key={i} ch={ch} x={x} y={462} size={ch === '9' ? 104 : 74} col={ch === '9' ? '#E23A3A' : LETTER_COL[(i + 2) % 6]} rot={(rnd(i, 82) - 0.5) * 16} />)}
+      </svg>
+      {/* night: the streetlight through the blind falls across the door in bars; the meter's red pulse from the right */}
+      <div style={{position: 'absolute', inset: 0, background: 'rgba(14,16,34,.56)'}} />
+      <div style={{position: 'absolute', inset: -200, opacity: bars, background: 'repeating-linear-gradient(-24deg, rgba(0,0,0,0) 0 46px, rgba(255,166,72,.34) 58px 100px, rgba(0,0,0,0) 112px 150px)', maskImage: 'linear-gradient(90deg, #000 0%, #000 60%, rgba(0,0,0,.35) 100%)', WebkitMaskImage: 'linear-gradient(90deg, #000 0%, #000 60%, rgba(0,0,0,.35) 100%)'}} />
+      <div style={{position: 'absolute', inset: 0, background: `radial-gradient(ellipse 70% 80% at 108% 40%, rgba(255,40,30,${(0.42 * red).toFixed(3)}), rgba(255,40,30,0) 70%)`}} />
+    </div>
+  );
+};
+const Lino8I: React.FC<{wedge: string; lit: number}> = ({wedge, lit}) => (
+  <svg width={5200} height={3400} style={{position: 'absolute', inset: 0}}>
+    <defs>
+      <pattern id="lino8i" width="300" height="300" patternUnits="userSpaceOnUse">
+        <rect width="300" height="300" fill="#CFC5A6" /><rect width="150" height="150" fill="#8FA08A" /><rect x="150" y="150" width="150" height="150" fill="#8FA08A" />
+        <circle cx="150" cy="150" r="22" fill="#B8A57C" /><circle cx="0" cy="0" r="22" fill="#B8A57C" />
+      </pattern>
+      <radialGradient id="wedge8i" gradientUnits="userSpaceOnUse" cx="2600" cy="954" r="2600"><stop offset="0" stopColor="#FFFFFF" /><stop offset="0.5" stopColor="#8A8A8A" /><stop offset="1" stopColor="#000000" /></radialGradient>
+      <filter id="soft8i" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="14" /></filter>
+      <mask id="wmask8i" maskUnits="userSpaceOnUse" x="0" y="0" width="5200" height="3400"><path d={wedge} fill="url(#wedge8i)" filter="url(#soft8i)" /></mask>
+    </defs>
+    <rect width="5200" height="3400" fill="url(#lino8i)" />
+    <rect width="5200" height="3400" fill="rgba(10,12,28,.74)" />
+    {/* the blind's bars on the floor by the window */}
+    <g opacity="0.55">{[0, 1, 2, 3, 4].map((k) => <path key={k} d={`M${300 + k * 150} 1300 L${420 + k * 150} 1300 L${900 + k * 150} 2500 L${780 + k * 150} 2500Z`} fill="rgba(255,160,70,.32)" filter="url(#soft8i)" />)}</g>
+    {lit > 0 && <g mask="url(#wmask8i)" opacity={lit}><rect width="5200" height="3400" fill="url(#lino8i)" /><rect width="5200" height="3400" fill="rgba(200,222,255,.22)" /></g>}
+  </svg>
+);
+const Meter8I: React.FC<{led: boolean; lcd: boolean; text: string}> = ({led, lcd, text}) => (
+  <svg viewBox="0 0 280 360" width="280" height="360">
+    <rect x="0" y="0" width="280" height="360" rx="16" fill="#AEB2AF" /><rect x="0" y="250" width="280" height="110" rx="12" fill="#8E928F" />
+    <rect x="34" y="40" width="212" height="86" rx="6" fill="#2A2E2A" />
+    <rect x="42" y="48" width="196" height="70" rx="3" fill={lcd ? '#A6E0A0' : '#4A5A48'} />
+    <text x="140" y="94" textAnchor="middle" fontFamily="Sans" fontWeight="700" fontSize="27" letterSpacing="1" fill={lcd ? '#17301A' : '#2E3A2C'}>{text}</text>
+    <circle cx="232" cy="164" r="13" fill={led ? '#FF3B2E' : '#5A1A16'} />{led && <circle cx="232" cy="164" r="26" fill="rgba(255,60,40,.35)" />}
+    <text x="40" y="170" fontFamily="Sans" fontWeight="700" fontSize="16" fill="#4A4E4B" letterSpacing="2">ELECTRICITY</text>
+    <text x="40" y="198" fontFamily="Sans" fontSize="15" fill="#5A5E5B">kWh · PREPAYMENT</text>
+    <rect x="96" y="276" width="88" height="22" rx="4" fill="#3A3E3B" />
+    <path d="M112 280 L168 280 L172 262 L184 262 L184 236 L96 236 L96 262 L108 262Z" fill="#2E73C8" /><rect x="118" y="244" width="44" height="10" rx="3" fill="#5E9AE0" />
+  </svg>
+);
+const I8: Shot['el'] = (f, d) => {
+  const al = doorA8I(f), ar = (al * Math.PI) / 180, ca = Math.cos(ar), sa = Math.sin(ar);
+  /* the fridge light: pops on as the seal breaks (a small stutter), off when the door shuts */
+  const lit = al > 0.4 ? (f < 16 ? [1, 0.35, 1, 1][Math.max(0, Math.min(3, Math.floor(f - 12)))] : 1) : 0;
+  /* the wedge of light on the floor (top view): bounded by the ray past the cabinet's right edge and the ray past the door's edge */
+  const L8 = [0, 350], Ex = HINGE8I[0] + DOOR8I.w * ca, Ey = HINGE8I[1] + DOOR8I.w * sa;
+  const k = Ex / Math.max(1, Ey - L8[1]);
+  const fx = (x: number) => x + 2600;
+  const wedge = `M${fx(k * 604)} 954 L${fx(604)} 954 L${fx(3050)} 3400 L${fx(k * 3050)} 3400 Z`;
+  /* the meter: a slow blink, then on "flashing" the backlight and the LED flash fast */
+  const fast = f >= 79;
+  const led = fast ? Math.floor((f - 79) / 4) % 2 === 0 : f % 30 < 4;
+  const lcd = fast ? Math.floor((f - 79) / 4) % 2 === 0 : true;
+  const lcdText = fast && Math.floor((f - 79) / 16) % 2 === 1 ? 'CREDIT 0.43' : 'EMERGENCY';
+  const red = led ? 1 : 0;
+  const P: V = [
+    spline(f, [[0, 1020], [10, 1000], [15, 820], [20, 480], [25, 230], [31, 90], [40, 60], [50, 40], [62, 20], [86, 640], [100, 650], [128, 50], [d, -60]]),
+    spline(f, [[0, 2150], [10, 2140], [20, 2060], [31, 1900], [40, 1640], [50, 1470], [62, 1420], [86, 950], [100, 950], [128, 1640], [d, 1580]]),
+    spline(f, [[0, 940], [10, 930], [20, 900], [31, 860], [40, 880], [50, 980], [62, 1030], [86, 1380], [100, 1380], [128, 1260], [d, 1250]]),
+  ];
+  const Tg: V = [
+    spline(f, [[0, 960], [10, 940], [15, 720], [20, 330], [25, 0], [31, -240], [40, -120], [48, 0], [62, 0], [86, 950], [100, 950], [128, 20], [d, 10]]),
+    spline(f, [[0, 1330], [10, 1330], [31, 1300], [40, 900], [48, 320], [62, 300], [86, 0], [100, 0], [128, 650], [d, 650]]),
+    spline(f, [[0, 0], [10, 0], [31, 0], [40, 560], [48, 1160], [62, 1180], [86, 1530], [100, 1530], [128, 1240], [d, 1240]]),
+  ];
+  const cam = lookAt(P, Tg, {fov: 42, roll: Math.sin(f * 0.045) * 0.5});
+  const inner = (c: string, k2 = 1) => mixHex('#0E1020', c, clamp(0.12 + 0.88 * lit * k2));
+  const nOut: [number, number] = [-sa, ca];
+  const doorMid = (off: number): V => [HINGE8I[0] + 300 * ca + off * nOut[0], HINGE8I[1] + 300 * sa + off * nOut[1], DOOR8I.z0 + DOOR8I.h / 2];
+  const glowWall = led ? 0.5 : 0.08;
+  return (
+    <>
+      <Stage cam={cam} bg="#06070E">
+        {/* lino */}
+        <Obj p={[0, 1700, 0]} w={5200} h={3400} flat><Lino8I wedge={wedge} lit={lit} /></Obj>
+        {/* back wall: paint, splashback tiles, the streetlight bars to the left of the fridge, the meter's red glow */}
+        <Obj p={[0, 0, 1300]} r={[-90, 0, 0]} w={5200} h={2600} flat>
+          <div style={{position: 'absolute', inset: 0, background: '#7E8F7C'}} />
+          <div style={{position: 'absolute', left: 2930, top: 1350, width: 1470, height: 350, backgroundColor: '#E8E6DE', backgroundImage: 'linear-gradient(90deg, rgba(120,120,110,.5) 3px, rgba(0,0,0,0) 3px), linear-gradient(rgba(120,120,110,.5) 3px, rgba(0,0,0,0) 3px)', backgroundSize: '98px 98px'}} />
+          <div style={{position: 'absolute', inset: 0, background: 'rgba(10,12,30,.72)'}} />
+          <div style={{position: 'absolute', left: 300, top: 300, width: 2100, height: 1900, background: 'repeating-linear-gradient(-24deg, rgba(0,0,0,0) 0 60px, rgba(255,160,70,.2) 74px 120px, rgba(0,0,0,0) 134px 180px)', maskImage: 'radial-gradient(ellipse 50% 50% at 50% 50%, #000 40%, rgba(0,0,0,0) 100%)', WebkitMaskImage: 'radial-gradient(ellipse 50% 50% at 50% 50%, #000 40%, rgba(0,0,0,0) 100%)'}} />
+          <div style={{position: 'absolute', left: 3550 - 700, top: 1070 - 700, width: 1400, height: 1400, background: `radial-gradient(circle, rgba(255,50,36,${glowWall * 0.55}), rgba(255,50,36,0) 70%)`}} />
+          <div style={{position: 'absolute', left: 3550 - 500, top: 1070 - 500, width: 1000, height: 1000, background: `radial-gradient(circle, rgba(150,230,160,${lcd ? 0.16 : 0.03}), rgba(0,0,0,0) 70%)`}} />
+          {lit > 0 && <div style={{position: 'absolute', left: 2600 - 900, top: 2600 - 1900, width: 1800, height: 1700, opacity: lit, background: 'radial-gradient(ellipse 50% 50% at 50% 50%, rgba(220,235,255,.16), rgba(0,0,0,0) 100%)'}} />}
+        </Obj>
+        {/* left wall with the window: the blind glows sodium orange from the street */}
+        <Obj p={[-1500, 1700, 1300]} r={[-90, 0, -90]} w={3400} h={2600} flat>
+          <div style={{position: 'absolute', inset: 0, background: '#5E6C5C'}} />
+          <div style={{position: 'absolute', inset: 0, background: 'rgba(10,12,30,.74)'}} />
+          <div style={{position: 'absolute', left: 3400 - 1700, top: 2600 - 2000, width: 800, height: 1000, background: '#2A1C14', boxShadow: '0 0 120px 40px rgba(255,150,60,.16)'}}>
+            {Array.from({length: 14}).map((_, i) => <div key={i} style={{position: 'absolute', left: 20, right: 20, top: 20 + i * 69, height: 50, background: 'linear-gradient(180deg, #F2A55A, #C77434)', opacity: 0.85}} />)}
+          </div>
+        </Obj>
+        {/* right wall */}
+        <Obj p={[1900, 1700, 1300]} r={[-90, 0, 90]} w={3400} h={2600} flat><div style={{position: 'absolute', inset: 0, background: '#141824'}} /></Obj>
+        {/* base units and worktop, right of the fridge */}
+        <Obj p={[1075, 600, 435]} r={[-90, 0, 0]} w={1450} h={870} flat>
+          <svg width={1450} height={870} style={{position: 'absolute', inset: 0}}>
+            <rect width="1450" height="870" fill="#3E5A6E" />
+            {[0, 1, 2].map((k) => <g key={k}><rect x={20 + k * 476} y={20} width={456} height={740} fill="#456478" /><rect x={k * 476 + 220} y={60} width={60} height={14} rx="7" fill="#B8BCC0" /></g>)}
+            <rect y="780" width="1450" height="90" fill="#1E2832" />
+          </svg>
+          <div style={{position: 'absolute', inset: 0, background: 'rgba(8,10,24,.62)'}} />
+        </Obj>
+        <Obj p={[1075, 310, 900]} w={1460} h={620} flat><div style={{position: 'absolute', inset: 0, background: '#5A5048'}} /><div style={{position: 'absolute', inset: 0, background: 'rgba(8,10,24,.6)'}} /></Obj>
+        <Obj p={[1075, 620, 885]} r={[-90, 0, 0]} w={1460} h={30} flat><div style={{position: 'absolute', inset: 0, background: '#8A7E70', opacity: 0.5}} /></Obj>
+        {/* kettle and a mug on the worktop */}
+        <Obj p={[560, 330, 1040]} r={[-90, 0, 0]} w={260} h={280} flat>
+          <svg viewBox="0 0 260 280" width="260" height="280"><path d="M60 270 L70 80 Q130 50 190 80 L200 270Z" fill="#3C4048" /><path d="M190 110 Q250 120 240 200 L200 220" stroke="#2A2E34" strokeWidth="18" fill="none" /><path d="M70 90 L20 60 L30 50 L80 80Z" fill="#3C4048" /><rect x="100" y="56" width="60" height="16" rx="8" fill="#2A2E34" /></svg>
+        </Obj>
+        <Obj p={[780, 330, 960]} r={[-90, 0, 0]} w={130} h={120} flat>
+          <svg viewBox="0 0 130 120" width="130" height="120"><path d="M14 10 L96 10 L90 116 L20 116Z" fill="#5E4A6A" /><path d="M96 30 Q126 34 122 64 Q118 90 92 88" stroke="#5E4A6A" strokeWidth="12" fill="none" /><path d="M70 10 L70 -10 M64 -10 L76 -10 L76 4 L64 4Z" stroke="#D8D2C2" strokeWidth="3" fill="#D8D2C2" /></svg>
+        </Obj>
+        {/* the meter cupboard: a box on the wall, its door swung open */}
+        <Obj p={[750, 150, 1530]} r={[-90, 0, 90]} w={300} h={460} flat><div style={{position: 'absolute', inset: 0, background: mixHex('#2A2422', '#7A2A22', glowWall * 0.6)}} /></Obj>
+        <Obj p={[1150, 150, 1530]} r={[-90, 0, -90]} w={300} h={460} flat><div style={{position: 'absolute', inset: 0, background: mixHex('#2A2422', '#7A2A22', glowWall * 0.45)}} /></Obj>
+        <Obj p={[950, 150, 1300]} r={[180, 0, 0]} w={400} h={300} flat><div style={{position: 'absolute', inset: 0, background: '#1C1816'}} /></Obj>
+        <Obj p={[950, 1, 1530]} r={[-90, 0, 0]} w={400} h={460} flat><div style={{position: 'absolute', inset: 0, background: mixHex('#26201E', '#5A1E18', glowWall * 0.7)}} /></Obj>
+        <Obj p={[1150 - 200 * Math.cos((115 * Math.PI) / 180), 300 + 200 * Math.sin((115 * Math.PI) / 180), 1530]} r={[-90, 0, 65]} w={400} h={460} flat>
+          <div style={{position: 'absolute', inset: 0, background: '#4A3A30', boxShadow: 'inset 0 0 0 14px #3A2C24'}} /><div style={{position: 'absolute', inset: 0, background: `rgba(10,10,24,${led ? 0.5 : 0.72})`}} />
+        </Obj>
+        <Obj p={[950, 40, 1530]} r={[-90, 0, 0]} w={280} h={360} flat>
+          <Meter8I led={led} lcd={lcd} text={lcdText} />
+          <div style={{position: 'absolute', inset: 0, background: `rgba(10,10,24,${lcd ? 0.12 : 0.3})`, borderRadius: 16}} />
+        </Obj>
+        {/* the fridge-freezer: cabinet sides and top */}
+        <Obj p={[-300, 325, 875]} r={[-90, 0, 90]} w={650} h={1750} flat><div style={{position: 'absolute', inset: 0, background: '#262A34'}} /></Obj>
+        <Obj p={[300, 325, 875]} r={[-90, 0, -90]} w={650} h={1750} flat><div style={{position: 'absolute', inset: 0, background: '#2A2E3A'}} /><div style={{position: 'absolute', inset: 0, opacity: lit, background: 'linear-gradient(270deg, rgba(220,236,255,.18), rgba(0,0,0,0) 40%)'}} /></Obj>
+        <Obj p={[0, 325, 1750]} w={600} h={650} flat><div style={{position: 'absolute', inset: 0, background: '#30343E'}} /></Obj>
+        {/* the cabinet's front frame round the fridge opening */}
+        <Obj p={[0, 651, 1275]} r={[-90, 0, 0]} w={600} h={950} flat>
+          <svg width={600} height={950} style={{position: 'absolute', inset: 0}}><path d="M0 0 H600 V950 H0Z M30 30 V920 H570 V30Z" fillRule="evenodd" fill={inner('#D3D6D6', 0.7)} /></svg>
+        </Obj>
+        {/* freezer door */}
+        <Obj p={[0, 708, 395]} r={[-90, 0, 0]} w={600} h={790} flat>
+          <div style={{position: 'absolute', inset: 0, background: '#E9E7E1', borderRadius: 10}} />
+          <div style={{position: 'absolute', left: 60, right: 60, top: 26, height: 22, borderRadius: 11, background: '#C9C8C2'}} />
+          <div style={{position: 'absolute', inset: 0, background: 'rgba(14,16,34,.66)', borderRadius: 10}} />
+          <div style={{position: 'absolute', inset: 0, opacity: lit * 0.6, background: 'linear-gradient(180deg, rgba(220,236,255,.22), rgba(0,0,0,0) 30%)', borderRadius: 10}} />
+        </Obj>
+        <Obj p={[0, 680, 800]} w={600} h={56} flat><div style={{position: 'absolute', inset: 0, background: inner('#D8DADA', 0.5)}} /></Obj>
+        {/* the fridge's inside: back, sides, roof, floor, two glass shelves, the salad drawer, a milk bottle with a splash left */}
+        {al > 0.3 && <>
+          <Obj p={[0, 30, 1275]} r={[-90, 0, 0]} w={540} h={890} flat>
+            <div style={{position: 'absolute', inset: 0, background: inner('#E4EAEC')}} />
+            <div style={{position: 'absolute', inset: 0, opacity: lit, background: 'linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(40,58,70,.32) 100%)'}} />
+            {[370, 640].map((y) => <div key={y} style={{position: 'absolute', left: 0, right: 0, top: y, height: 90, opacity: lit, background: 'linear-gradient(180deg, rgba(30,46,58,.3), rgba(0,0,0,0))'}} />)}
+            <div style={{position: 'absolute', inset: 0, opacity: lit, background: 'radial-gradient(ellipse 60% 40% at 50% 4%, rgba(255,255,255,.9), rgba(255,255,255,0) 100%)'}} />
+            <div style={{position: 'absolute', left: 230, width: 80, top: 14, height: 30, borderRadius: 8, background: lit ? '#FFFFFF' : '#556', boxShadow: lit ? '0 0 40px 18px rgba(255,255,255,.8)' : undefined}} />
+          </Obj>
+          <Obj p={[-270, 340, 1275]} r={[-90, 0, -90]} w={620} h={890} flat><div style={{position: 'absolute', inset: 0, background: inner('#CDD4D6', 0.9)}} /><div style={{position: 'absolute', inset: 0, opacity: lit, background: 'linear-gradient(180deg, rgba(0,0,0,0) 10%, rgba(30,46,58,.34) 100%), linear-gradient(270deg, rgba(0,0,0,0) 40%, rgba(30,46,58,.2) 100%)'}} /></Obj>
+          <Obj p={[270, 340, 1275]} r={[-90, 0, 90]} w={620} h={890} flat><div style={{position: 'absolute', inset: 0, background: inner('#D6DCDE', 0.95)}} /><div style={{position: 'absolute', inset: 0, opacity: lit, background: 'linear-gradient(180deg, rgba(0,0,0,0) 10%, rgba(30,46,58,.3) 100%), linear-gradient(90deg, rgba(0,0,0,0) 40%, rgba(30,46,58,.2) 100%)'}} /></Obj>
+          <Obj p={[0, 340, 1720]} r={[180, 0, 0]} w={540} h={620} flat><div style={{position: 'absolute', inset: 0, background: inner('#F2F6F6')}} /></Obj>
+          <Obj p={[0, 340, 830]} w={540} h={620} flat><div style={{position: 'absolute', inset: 0, background: inner('#BFC6C8', 0.8)}} /></Obj>
+          {[1080, 1350].map((z) => <React.Fragment key={z}>
+            <Obj p={[0, 330, z]} w={540} h={600} flat><div style={{position: 'absolute', inset: 0, background: `rgba(225,240,248,${(0.25 * lit + 0.05).toFixed(3)})`}} /></Obj>
+            <Obj p={[0, 631, z - 5]} r={[-90, 0, 0]} w={540} h={12} flat><div style={{position: 'absolute', inset: 0, background: inner('#FFFFFF')}} /></Obj>
+          </React.Fragment>)}
+          <Obj p={[0, 600, 925]} r={[-90, 0, 0]} w={520} h={170} flat><div style={{position: 'absolute', inset: 0, borderRadius: 10, background: `rgba(225,240,248,${(0.3 * lit + 0.04).toFixed(3)})`, boxShadow: 'inset 0 0 0 6px rgba(255,255,255,.35)'}} /></Obj>
+          <Obj p={[-140, 420, 1080 + 128]} r={[-90, 0, 0]} w={104} h={256} flat>
+            <svg viewBox="0 0 104 256" width="104" height="256" style={{opacity: 0.35 + 0.65 * lit}}>
+              <path d="M30 6 L74 6 L74 30 Q100 50 100 90 L100 244 Q100 254 90 254 L14 254 Q4 254 4 244 L4 90 Q4 50 30 30Z" fill="rgba(240,246,248,.55)" stroke="rgba(255,255,255,.8)" strokeWidth="3" />
+              <rect x="30" y="0" width="44" height="18" rx="4" fill="#2E9A4A" />
+              <path d="M6 222 Q52 214 98 222 L98 244 Q98 252 90 252 L14 252 Q6 252 6 244Z" fill="#F6F6F2" />
+              <rect x="6" y="120" width="92" height="46" fill="rgba(46,154,74,.55)" /><path d="M4 90 L4 244" stroke="rgba(120,140,150,.5)" strokeWidth="3" />
+            </svg>
+          </Obj>
+        </>}
+        {/* the door: inner face (one egg in the egg tray), its edge, and the outer face with the magnets */}
+        {al > 0.3 && <Obj p={doorMid(-1)} r={[-90, 0, al + 180]} w={DOOR8I.w} h={DOOR8I.h} flat>
+          <div style={{position: 'absolute', inset: 0, background: inner('#D7DADB', 0.85), borderRadius: 10, boxShadow: `inset 0 0 0 22px ${inner('#9AA0A2', 0.7)}`}} />
+          {[150, 420, 700].map((y) => <div key={y} style={{position: 'absolute', left: 50, right: 50, top: y, height: 120, borderRadius: 8, background: `rgba(235,244,248,${(0.22 * lit + 0.04).toFixed(3)})`, borderBottom: `10px solid ${inner('#F4F7F8', 0.9)}`}} />)}
+          <svg width={600} height={950} style={{position: 'absolute', inset: 0}}>
+            {[0, 1, 2, 3, 4, 5].map((i) => <ellipse key={i} cx={110 + i * 76} cy={252} rx={30} ry={14} fill={inner('#B8C0C2', 0.85)} />)}
+            <ellipse cx={414} cy={222} rx={28} ry={36} fill={inner('#F2E4CC', 0.9)} />
+          </svg>
+        </Obj>}
+        <Obj p={[HINGE8I[0] + 600 * ca + 28 * nOut[0], HINGE8I[1] + 600 * sa + 28 * nOut[1], 1275]} r={[-90, 0, al - 90]} w={DOOR8I.t} h={DOOR8I.h} flat>
+          <div style={{position: 'absolute', inset: 0, background: '#BDBFBE'}} /><div style={{position: 'absolute', inset: 0, background: 'rgba(14,16,34,.5)'}} />
+        </Obj>
+        <Obj p={doorMid(DOOR8I.t)} r={[-90, 0, al]} w={DOOR8I.w} h={DOOR8I.h} flat><DoorFront8I red={red} bars={1} /></Obj>
+      </Stage>
+      <div style={{position: 'absolute', inset: 0, background: 'radial-gradient(ellipse 78% 74% at 50% 48%, rgba(0,0,0,0) 52%, rgba(0,0,0,.5) 100%)'}} />
+    </>
+  );
+};
 
-export const E8_SHOTS: Shot[] = [{id: '8A', at: T.a, el: A8}, {id: '8B', at: T.b, el: B8}, {id: '8C', at: T.c, el: C8}, {id: '8D', at: T.d, el: D8}, {id: '8E', at: T.e, el: E8}, {id: '8F', at: T.f, el: F8}, {id: '8G', at: T.g, el: G8}, {id: '8H', at: T.h, el: H8}, {id: '8I', at: T.i, el: TBD8}];
+
+export const E8_SHOTS: Shot[] = [{id: '8A', at: T.a, el: A8}, {id: '8B', at: T.b, el: B8}, {id: '8C', at: T.c, el: C8}, {id: '8D', at: T.d, el: D8}, {id: '8E', at: T.e, el: E8}, {id: '8F', at: T.f, el: F8}, {id: '8G', at: T.g, el: G8}, {id: '8H', at: T.h, el: H8}, {id: '8I', at: T.i, el: I8}];
 void H; void W; void mixHex; void rnd; void Src; void NightSky; void PaperPerson; void DOOR;

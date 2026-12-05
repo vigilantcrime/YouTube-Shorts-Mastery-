@@ -1,6 +1,6 @@
 /* INTRO: the sell, the scratch, the title, the promise. */
 import React from 'react';
-import {C, E, Obj, Paper, Stage, clamp, depthOf, kf, lerp, lookAt, rnd, seg, v3, Src} from './kit';
+import {C, E, Obj, Paper, Stage, clamp, depthOf, kf, lerp, lookAt, rnd, screenOf, seg, v3, Src} from './kit';
 import {A, vf} from './timeline';
 import {Hall, LIGHT, landing, DOOR, LB, MAT, FloorShadow, mixLight} from './hall';
 import {Pile} from './mail';
@@ -96,7 +96,10 @@ const I2: Shot['el'] = (f, d) => {
   const [wx, wy] = rotV(lx - 286 + 14 - 14, ly - 186, P0.rot);
   const coinP: [number, number, number] = [P0.x + wx, P0.y + wy, P0.z + 30 + lift * 60];
   const t = f / d;
-  const cam = lookAt([P0.x + lerp(120, 40, t) + wx * 0.2, P0.y + lerp(430, 360, t), lerp(900, 820, t)], [P0.x + wx * 0.3, P0.y + wy * 0.2, 0], {fov: 40, roll: lerp(2, -1, t)});
+  // the camera drifts down the card with the scratch's row-by-row progress, eased; it never chases the zigzag tip
+  // (the tip jumps a row at a time and the frame would lurch every half-second)
+  const [cx, cy] = rotV(0, lerp(30, 342, E.sine(p)) - 186, P0.rot);
+  const cam = lookAt([P0.x + lerp(120, 40, t) + cx * 0.2, P0.y + lerp(430, 360, t), lerp(900, 820, t)], [P0.x + cx * 0.3, P0.y + cy * 0.2, 0], {fov: 40, roll: lerp(2, -1, t)});
   const scratch = scratchState(p).dd;
   return (
     <>
@@ -192,15 +195,28 @@ const SheetStamp: React.FC<{v: number; w?: number; h?: number}> = ({v, w = 200, 
 const I4: Shot['el'] = (f, d) => {
   const kTen = A('ten', 10) - (A('tonight') - 3), kDark = A('darkest', 10) - (A('tonight') - 3);
   const SW_ = 200, SH_ = 240, M = 40, GW = 5 * SW_ + 2 * M, GH = 2 * SH_ + 2 * M + 40;
-  const rise = seg(f, kTen - 16, kTen + 26, E.io);
-  const track = seg(f, 0, kTen - 10, E.sine);
-  const from: [number, number, number] = [lerp(-GW / 2 + 60, GW / 2 - 260, track), lerp(-SH_ / 2 + 420, 840, rise), lerp(110, 980, rise)];
-  const to: [number, number, number] = [lerp(-GW / 2 + 360, GW / 2 - 20, track) * (1 - rise), lerp(-SH_ / 2, 10, rise), 0];
-  const cam = lookAt(from, to, {fov: 40, roll: lerp(-6, 0, rise)});
+  // a calm low glide along the sheet, then an eased rise to the whole sheet on "ten" (<= ~60 px/frame anywhere on screen)
+  const rig = (g: number) => {
+    const rise = seg(g, kTen - 18, kTen + 46, E.io2), track = seg(g, -10, kTen, E.sine);
+    const from: [number, number, number] = [lerp(lerp(-440, -180, track), 220, rise), lerp(420, 900, rise), lerp(190, 1000, rise)];
+    const to: [number, number, number] = [lerp(-160, 160, track) * (1 - rise), lerp(-160, 10, rise), 0];
+    return lookAt(from, to, {fov: 40, roll: lerp(-5, 0, rise)});
+  };
   const lamp = 1 - seg(f, kDark, kDark + 40, E.io) * 0.45;
-  return (
-    <>
-      <Stage cam={cam} bg="#0d0b09">
+  // time-sampled motion blur over a 360-degree shutter while the rig travels, samples <= 4 px apart on screen:
+  // without it the near perforations strobe (they pass at about half a hole-pitch per frame)
+  const c0 = rig(f - 0.5), c1 = rig(f + 0.5);
+  let px = 0;
+  for (let i = 0; i <= 12; i++) for (let j = 0; j <= 8; j++) {
+    const q: [number, number, number] = [lerp(-GW / 2, GW / 2, i / 12), lerp(-GH / 2, GH / 2, j / 8), 1];
+    const a = screenOf(c0, q), b = screenOf(c1, q);
+    if (!a || !b) continue;
+    const on = (s: [number, number]) => s[0] > -80 && s[0] < 2000 && s[1] > -80 && s[1] < 1160;
+    if (on(a) || on(b)) px = Math.max(px, Math.hypot(b[0] - a[0], b[1] - a[1]));
+  }
+  const K = Math.min(16, Math.max(1, Math.ceil(px / 4)));
+  const scene = (
+      <>
         <Obj p={[0, 0, -1]} w={4200} h={3200} flat>
           <div style={{position: 'absolute', inset: 0, background: '#1E3328'}} />
           <div style={{position: 'absolute', inset: 0, backgroundImage: `url(${tex('paper.png')})`, backgroundSize: '300px 300px', mixBlendMode: 'multiply', opacity: 0.9}} />
@@ -216,7 +232,15 @@ const I4: Shot['el'] = (f, d) => {
             <div style={{position: 'absolute', inset: 0, backgroundImage: `url(${tex('paper.png')})`, backgroundSize: '384px 384px', mixBlendMode: 'multiply', opacity: 0.5}} />
           </div>
         </Obj>
-      </Stage>
+      </>
+  );
+  return (
+    <>
+      {Array.from({length: K}, (_, i) => (
+        <div key={i} style={{position: 'absolute', inset: 0, opacity: 1 / (i + 1)}}>
+          <Stage cam={rig(K === 1 ? f : f - 0.5 + (i + 0.5) / K)} bg="#0d0b09">{scene}</Stage>
+        </div>
+      ))}
       <div style={{position: 'absolute', inset: 0, background: 'linear-gradient(100deg, rgba(255,200,120,.10) 0%, rgba(0,0,0,0) 40%, rgba(0,0,0,.35) 100%)'}} />
     </>
   );
