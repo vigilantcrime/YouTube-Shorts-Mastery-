@@ -389,7 +389,7 @@ const Stairs: React.FC<{f: number; c: Cam}> = ({f, c}) => {
     <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow><planeGeometry args={[300, 300]} /><M c="#45484D" r={0.35} m={0.15} /></mesh>
     <Inst id="steps" geo={() => new THREE.BoxGeometry(1, 1, 1)} c="#9A9690" r={0.8} items={steps} max={NST} />
     <Inst id="stbody" geo={() => new THREE.BoxGeometry(1, 1, 1)} c="#6C6964" r={0.9} items={body} max={NST} />
-    {[-1.72, 1.72].map((x) => <group key={x}>
+    {f < 1200 && [-1.72, 1.72].map((x) => <group key={x}>
       <mesh position={[x, TOP_Y / 2 + 0.95, TOP_Z / 2]} rotation={[Math.atan2(RISE, RUN), 0, 0]}><boxGeometry args={[0.06, 0.06, Math.hypot(TOP_Y, TOP_Z)]} /><M c="#D8B43A" m={0.6} r={0.35} /></mesh>
       {Array.from({length: 16}).map((_, i) => { const s = i * 4; const p = stairP(s, x); return <mesh key={i} position={[x, p[1] + 0.48, p[2]]}><boxGeometry args={[0.04, 0.95, 0.04]} /><M c="#BFA03A" m={0.5} r={0.4} /></mesh>; })}
     </group>)}
