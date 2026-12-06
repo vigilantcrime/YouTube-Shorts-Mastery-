@@ -578,4 +578,4 @@ export const StepOff: React.FC<{debug?: boolean}> = ({debug}) => {
   </AbsoluteFill>);
 };
 void toWorld; void M;
-export const __dbg = {shards, nosing, LABS, SAFE, project, pill, heroAt: (w: 'you' | 'bro', f: number) => heroAt(w, f), shotAt: (f: number) => shotAt(f), SHOTS, tread, suitPoints, tagAlpha, tagsAt, tagsSmooth, contactRaw, stairState, nosing, groundO, stairRaw};
+export const __dbg = {shards, LABS, SAFE, project, pill, heroAt: (w: 'you' | 'bro', f: number) => heroAt(w, f), shotAt: (f: number) => shotAt(f), SHOTS, tread, suitPoints, tagAlpha, tagsAt, tagsSmooth, contactRaw, stairState, nosing, groundO, stairRaw};
