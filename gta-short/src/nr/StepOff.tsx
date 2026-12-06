@@ -44,6 +44,9 @@ const wheelAng = (f: number, i: number, row: number) => { const me = row === 0 &
   if (!me) return f * 0.055 + i * 0.7 + row;
   if (i === YOU_W) return f < 180 ? f * 0.055 : 180 * 0.055 + 0.055 * 24 / 2 * sm(k01(f, 180, 204)) * 0.9; // spins down when YOU stops
   return f < 336 ? f * 0.055 + 0.3 : 336 * 0.055 + 0.3 + 0.6 * sm(k01(f, 336, 366)); };
+const AIR = (m: boolean) => P(m ? {hipL: 10, hipR: 30, kneeL: 30, kneeR: 50, shL: -30, shR: -30} : {hipL: 30, hipR: 10, kneeL: 50, kneeR: 30, shL: -30, shR: -30});
+/* take-off and landing blend through the crouch */
+const airPose = (t: number, m: boolean) => (t < 0.35 ? mixP(CROUCH, AIR(m), sm(t / 0.35)) : t > 0.7 ? mixP(AIR(m), CROUCH, sm((t - 0.7) / 0.3)) : AIR(m));
 const youHall = (f: number): Hero => {
   const base: V3 = [COLS[YOU_W], RUNG_Y, 0];
   if (f < 288) {
@@ -53,14 +56,14 @@ const youHall = (f: number): Hero => {
   }
   if (f < 336) { // hop out of the wheel, turn to BRO
     if (f < 300) return heroOf(YOU_L, base, mixP(STAND, CROUCH, sm(k01(f, 292, 300))), 0, {brow: 0.3});
-    if (f < 312) { const t = k01(f, 300, 312); const p = lv(base, [COLS[YOU_W], 0, 1.5], t); p[1] += Math.sin(Math.PI * t) * 0.45; return heroOf(YOU_L, p, P({hipL: 30, hipR: 10, kneeL: 50, kneeR: 30, shL: -30, shR: -30}), 0, {wide: 0.4}, {ground: true}); }
+    if (f < 312) { const t = k01(f, 300, 312); const p = lv(base, [COLS[YOU_W], 0, 1.5], t); p[1] += Math.sin(Math.PI * t) * 0.45; return heroOf(YOU_L, p, airPose(t, false), 0, {wide: 0.4}); }
     const pose = mixP(CROUCH, STAND, sm(k01(f, 312, 320))); const ry = kn(f, [[318, 0], [334, -2.33]]);
     return heroOf(YOU_L, [COLS[YOU_W], 0, 1.5], pose, ry, {brow: 0.1}, {sq: f < 316 ? 0.12 * (1 - k01(f, 312, 316)) : 0});
   }
-  if (f < 384) { const wave = f >= 338 && f < 364; const pose = wave ? P({shR: 150, elR: 20, aoR: 20 + 18 * Math.sin(f * 0.7)}) : STAND;
+  if (f < 384) { const wave = f >= 338 && f < 368; const w = sm(k01(f, 336, 343)) * (1 - sm(k01(f, 360, 368))); const pose = mixP(STAND, P({shR: 150, elR: 20, aoR: 20 + 18 * Math.sin(f * 0.7)}), w);
     return heroOf(YOU_L, [COLS[YOU_W], 0, 1.5], pose, -2.33, {mouth: wave ? 'o' : 'smile'}); }
   if (f < 432) { const t = k01(f, 410, 430); const p = lv([COLS[YOU_W], 0, 1.5], [0.45, 0, 1.7], sm(t)); const ry = kn(f, [[410, -2.33], [430, -Math.PI / 2]]);
-    return heroOf(YOU_L, p, t > 0 && t < 1 ? walkP((f - 410) / 14, {}, 0.6) : STAND, ry, {mouth: 'smile'}); }
+    return heroOf(YOU_L, p, walkP((f - 410) / 14, {}, 0.6 * sm(k01(f, 410, 414)) * (1 - sm(k01(f, 424, 431)))), ry, {mouth: 'smile'}); }
   if (f < 528) return heroOf(YOU_L, [0.45, 0, 1.7], tieArms(f, 'R'), -Math.PI / 2, tieFace(f), {tieOff: f >= 481});
   const x = -4.4 - 0.065 * (f - 528);
   return heroOf(YOU_L, [x, 0, 1.75], walkP((f - 528) / 16), -Math.PI / 2, {brow: 0.3}, {tieOff: true});
@@ -74,9 +77,9 @@ const broHall = (f: number): Hero => {
     return heroOf(BRO_L, base, {...pose, headY: hy, headP: hp}, 0, {brow: 0.3, eyeX: dart, wide: f >= 196 && f < 244 ? 0.4 : 0});
   }
   if (f < 396) return heroOf(BRO_L, base, mixP(P({headY: 47}), CROUCH, sm(k01(f, 390, 396))), 0, {brow: 0.2});
-  if (f < 408) { const t = k01(f, 396, 408); const p = lv(base, [COLS[BRO_W], 0, 1.5], t); p[1] += Math.sin(Math.PI * t) * 0.45; return heroOf(BRO_L, p, P({hipL: 10, hipR: 30, kneeL: 30, kneeR: 50, shL: -30, shR: -30}), 0, {wide: 0.4}, {ground: true}); }
+  if (f < 408) { const t = k01(f, 396, 408); const p = lv(base, [COLS[BRO_W], 0, 1.5], t); p[1] += Math.sin(Math.PI * t) * 0.45; return heroOf(BRO_L, p, airPose(t, true), 0, {wide: 0.4}); }
   if (f < 432) { const t = k01(f, 412, 430); const p = lv([COLS[BRO_W], 0, 1.5], [-0.45, 0, 1.7], sm(t)); const ry = kn(f, [[412, 0], [430, Math.PI / 2]]);
-    return heroOf(BRO_L, p, f < 412 ? mixP(CROUCH, STAND, k01(f, 408, 412)) : t < 1 ? walkP((f - 412) / 14, {}, 0.6) : STAND, ry, {mouth: 'smile'}); }
+    return heroOf(BRO_L, p, f < 412 ? mixP(CROUCH, STAND, sm(k01(f, 408, 412))) : walkP((f - 412) / 14, {}, 0.6 * sm(k01(f, 412, 416)) * (1 - sm(k01(f, 424, 431)))), ry, {mouth: 'smile'}); }
   if (f < 528) return heroOf(BRO_L, [-0.45, 0, 1.7], tieArms(f, 'L'), Math.PI / 2, tieFace(f), {tieOff: f >= 481});
   const x = -4.4 - 0.065 * (f - 528);
   return heroOf(BRO_L, [x, 0, 2.65], walkP((f - 528) / 16 + 0.5), -Math.PI / 2, {brow: 0.3}, {tieOff: true});
@@ -153,7 +156,7 @@ const Hall: React.FC<{f: number; c: Cam}> = ({f, c}) => {
 const outZ = (f: number) => (f < 584 ? -0.4 : -0.4 + 0.042 * (f - 584));
 const outHero = (who: Who, f: number): Hero => {
   const x = who === 'you' ? 0.45 : -0.45; const z = outZ(f); const walking = f >= 584;
-  const pose = walking ? walkP((f - 584) / 16 + (who === 'bro' ? 0.5 : 0), {headY: f >= 700 && f < 712 ? (who === 'you' ? -25 : 25) : 0}) : STAND;
+  const pose = walkP((f - 584) / 16 + (who === 'bro' ? 0.5 : 0), {headY: kn(f, [[698, 0], [704, who === 'you' ? -25 : 25], [710, who === 'you' ? -25 : 25], [716, 0]])}, walking ? sm(k01(f, 584, 594)) : 0);
   return heroOf(who === 'you' ? YOU_L : BRO_L, [x, 0, z], pose, 0, {brow: 0.3, mouth: f >= 700 ? 'smile' : 'flat'}, {tieOff: true});
 };
 const Dome: React.FC<{k: string; stops: [number, string][]}> = ({k, stops}) => <mesh><sphereGeometry args={[380, 32, 24]} /><meshBasicMaterial map={textTex(k, 16, 512, (g) => { const gr = g.createLinearGradient(0, 0, 0, 512); stops.forEach(([o, c]) => gr.addColorStop(o, c)); g.fillStyle = gr; g.fillRect(0, 0, 16, 512); })} side={THREE.BackSide} fog={false} depthWrite={false} /></mesh>;
@@ -223,6 +226,13 @@ const stairState = (who: Who, f: number): SH => {
 };
 const battered = (f: number) => (f >= 1092 ? 1 : f >= 912 ? 0.55 : f >= 816 ? 0.3 : 0);
 const stairHero = (who: Who, f: number): Hero => {
+  const raw = stairRaw(who, f); const m = stairState(who, f).m; const sh = shotAt(f);
+  for (let k = 1; k <= 8; k++) { const g = f - k; if (shotAt(g) !== sh) break; if (stairState(who, g).m !== m) {
+    const prev = stairRaw(who, g).fig; const u = sm(k / 9); const {look, face, pose: _a, p: _b, ry: _c, ...rest} = raw.fig; void _a; void _b; void _c;
+    return heroOf(look, lv(prev.p, raw.fig.p, u), mixP(prev.pose, raw.fig.pose, u), lerp(prev.ry ?? 0, raw.fig.ry ?? 0, u), face, rest); } }
+  return raw;
+};
+const stairRaw = (who: Who, f: number): Hero => {
   const st = stairState(who, f); const x = who === 'you' ? 0.45 : -0.45; const ph = f / 14 + (who === 'bro' ? 0.5 : 0);
   const p = stairP(st.s, x); const t = st.t ?? 0; const helpArm = who === 'bro' ? 'R' : 'L';
   let pose: Pose = STAND; let face: FigS['face'] = {brow: 0.35, mouth: 'flat'}; let rx = 0;
@@ -236,11 +246,11 @@ const stairHero = (who: Who, f: number): Hero => {
     case 'help': { const reach = helpArm === 'R' ? P({lean: 34, shR: 75, elR: 8, aoR: -8, headP: 24}) : P({lean: 34, shL: 75, elL: 8, aoL: -8, headP: 24}); pose = mixP(STAND, reach, sm(t / 8)); face = {brow: -0.2, mouth: 'flat'}; break; }
     case 'pull': pose = mixP(SITP, P({shR: 70, shL: 30, elR: 10}), sm(t / 12)); face = {mouth: 'smile'}; break;
     case 'shield': pose = climbP(ph, {shL: 155, shR: 155, elL: 110, elR: 110, aoL: 18, aoR: 18, headP: 18}, 0.6); face = {blink: 0.5, mouth: 'frown'};
-      if (who === 'you' && f >= 1000 && f < 1008) pose = {...pose, side: 14 * (1 - k01(f, 1000, 1008))}; break;
+      if (who === 'you' && f >= 998 && f < 1012) pose = {...pose, side: 14 * sm(k01(f, 998, 1002)) * (1 - sm(k01(f, 1002, 1012)))}; break;
     case 'brace': pose = mixP(climbP(ph), P({lean: 26, hipL: 34, hipR: 8, kneeL: 50, kneeR: 20, shL: who === 'you' ? 60 : 10, shR: who === 'you' ? 10 : 60, aoL: who === 'you' ? -40 : 6, aoR: who === 'you' ? 6 : -40, elL: 30, elR: 30}), sm(t / 8)); face = {wide: 0.8, mouth: 'o'}; break;
     case 'crawl': { const c = Math.sin(t * 0.5); pose = P({...CROUCH, lean: 60, shL: 80 + c * 20, shR: 80 - c * 20, elL: 10, elR: 10, hipL: 80 - c * 15, hipR: 80 + c * 15, kneeL: 110, kneeR: 110, headP: -30}); face = {blink: 0.4, mouth: 'flat'}; break; }
   }
-  if (f >= 1092 && f < 1104) { pose = mixP(STAND, FALLEN, outE((f - 1092) / 6)); }
+  if (f >= 1092 && f < 1104) { pose = FALLEN; }
   const look = {...(who === 'you' ? YOU_L : BRO_L), dust: battered(f) * 0.8, plaster: f >= 1092 ? 1 : 0};
   const fy = st.m === 'down' || st.m === 'crawl' || (f >= 1092 && f < 1104) ? -0.06 : 0;
   return heroOf(look, add(p, [0, fy, 0]), pose, st.ry, f >= 1182 ? {mouth: 'smile', blink: 0.2} : face, {tieOff: true, rx});
@@ -253,7 +263,7 @@ const BOULDERS: Boulder[] = [
   {label: 'GIVE UP', x: 0, R: 1.3, hitS: 34.7 + 3.9, hitF: 1092, v: 0.3, from: 1060, to: 1092, deflect: 0},
 ];
 const bPos = (b: Boulder, f: number): V3 => { const s = b.hitS + b.v * (b.hitF - f); const after = f > b.hitF ? k01(f, b.hitF, b.hitF + 20) : 0;
-  const p = stairP(Math.max(-2, s), b.x + b.deflect * sm(after)); return [p[0], p[1] + b.R + Math.abs(Math.sin(f * 0.45)) * 0.2 - (after > 0.5 ? (after - 0.5) * 6 : 0), p[2]]; };
+  const p = stairP(Math.max(-2, s), b.x + b.deflect * sm(after)); return [p[0], p[1] + b.R + Math.abs(Math.sin(f * 0.45)) * 0.2 + Math.sin(Math.PI * Math.min(1, after * 1.2)) * 1.8 - (b.deflect !== 0 ? Math.max(0, f - b.hitF - 16) ** 2 * 0.035 : 0), p[2]]; };
 const HATERS = Array.from({length: 9}).map((_, i) => ({x: (rnd(i * 3) - 0.5) * 2.6, R: 0.16 + rnd(i * 5) * 0.12, start: 966 + i * 7, v: 0.32 + rnd(i * 7) * 0.08}));
 const haterPos = (h: typeof HATERS[0], f: number): V3 => { const s = 24 + 0.045 * (f - 960) + 9 - h.v * (f - h.start); const p = stairP(s, h.x); return [p[0], p[1] + h.R + Math.abs(Math.sin(f * 0.6 + h.x * 3)) * 0.35, p[2]]; };
 const shards = (f: number) => { if (f < 1092 || f > 1135) return []; const t = (f - 1092) / 30; const c = bPos(BOULDERS[2], 1092);
@@ -441,3 +451,4 @@ export const StepOff: React.FC<{debug?: boolean}> = ({debug}) => {
   </AbsoluteFill>);
 };
 void toWorld; void M;
+export const __dbg = {heroAt: (w: 'you' | 'bro', f: number) => heroAt(w, f), shotAt: (f: number) => shotAt(f), SHOTS};

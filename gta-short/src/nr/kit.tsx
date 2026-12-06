@@ -37,7 +37,7 @@ export type FigS = {look: Look; pose: Pose; p: V3; ry?: number; rx?: number; rz?
 
 const TH = 0.45, SH = 0.45, UA = 0.3, FA = 0.29;
 /* pelvis height needed for the lower foot to touch y=0 */
-export const pelvisY = (p: Pose) => { const l = (h: number, k: number) => TH * Math.cos(h * D2R) + SH * Math.cos((h - k) * D2R) + 0.07; return Math.max(l(p.hipL, p.kneeL), l(p.hipR, p.kneeR)); };
+export const pelvisY = (p: Pose) => { const l = (h: number, k: number) => TH * Math.cos(h * D2R) + SH * Math.cos((h - k) * D2R) + 0.07; const a = l(p.hipL, p.kneeL), b = l(p.hipR, p.kneeR), K = 30; const m = Math.max(a, b); return m + Math.log(Math.exp(K * (a - m)) + Math.exp(K * (b - m))) / K - Math.log(2) / K; };
 
 const Limb: React.FC<{len: number; r: number; c: string; rr?: number}> = ({len, r, c, rr = 0.6}) => (
   <mesh position={[0, -len / 2, 0]} castShadow><capsuleGeometry args={[r, len, 6, 12]} /><M c={c} r={rr} /></mesh>);

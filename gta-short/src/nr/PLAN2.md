@@ -93,3 +93,17 @@ The brief, round 2: "too big, too much universe; replicate the reference's main 
 
 - Checked 90 frames, one every 0.5 s, and none were flagged.
 - Contact sheets were reviewed for every half second.
+
+## Glitch pass (frame-by-frame motion scan)
+The pose and head position of both men are exported for every frame and scanned for one-frame jumps inside a shot. What was fixed:
+- **Hops out of the wheels (10.0 s, 13.2 s):** the crouch, air and landing poses now blend instead of snapping.
+- **Wave (11.3 s):** the arm eases up and down.
+- **Walk endings (14.3 s):** the stride fades into the stand.
+- **Outside (19.5 s):** the walk starts gently.
+- **Side glance (23.3 s):** the head turn is eased.
+- **Every stair hand-off** (hit, sit, reach, pull, climb, brace, smash, crawl, stand, walk at 27.2–39.4 s) cross-fades over 8 frames, never across a cut.
+- **HATERS knock (33.3 s):** eased in and out.
+- **DEBT and SETBACKS boulders:** they used to slide through the gold railing. Now they bounce up and over it (lowest point at least 1.4 m above the 0.95 m rail) and fall away under gravity.
+- **Run and climb cycles:** the pelvis height uses a soft maximum of the two legs, which removes the small hitch once per stride.
+
+Re-scan result: 0 snaps, apart from the normal peak of the climb cycle. QA stills at 36 fixed frames show none flagged.
