@@ -31,9 +31,9 @@ export const SITP = P({lean: 18, hipL: 88, hipR: 84, kneeL: 92, kneeR: 98, shL: 
 export const CROUCH = P({lean: 30, hipL: 70, hipR: 60, kneeL: 110, kneeR: 100, shL: 40, shR: 50, elL: 40, elR: 40});
 export const FALLEN = P({lean: 4, hipL: 10, hipR: 30, kneeL: 20, kneeR: 50, shL: 150, shR: 120, elL: 20, elR: 40, aoL: 20, aoR: 30, headP: -10});
 
-export type Look = {suit: string; skin?: string; badge?: string; shirt?: string; dust?: number; plaster?: number};
+export type Look = {suit: string; skin?: string; badge?: string; shirt?: string; dust?: number; plaster?: number; tie?: string};
 export type Face = {eyeX?: number; eyeY?: number; blink?: number; brow?: number; wide?: number; mouth?: 'none' | 'flat' | 'smile' | 'o' | 'frown'};
-export type FigS = {look: Look; pose: Pose; p: V3; ry?: number; rx?: number; rz?: number; face?: Face; badgeOff?: boolean; ground?: boolean; s?: number; sq?: number; stamp?: number};
+export type FigS = {look: Look; pose: Pose; p: V3; ry?: number; rx?: number; rz?: number; face?: Face; badgeOff?: boolean; ground?: boolean; s?: number; sq?: number; stamp?: number; tieOff?: boolean};
 
 const TH = 0.45, SH = 0.45, UA = 0.3, FA = 0.29;
 /* pelvis height needed for the lower foot to touch y=0 */
@@ -80,6 +80,12 @@ export const Suit: React.FC<{s: FigS}> = ({s}) => {
           {dust > 0 && <mesh position={[0, 0.3, 0.137]}><planeGeometry args={[0.44, 0.58]} /><meshStandardMaterial map={dustTex()} transparent opacity={dust} depthWrite={false} /></mesh>}
           {/* shirt V + collar */}
           <mesh position={[0, 0.5, 0.137]} rotation={[0, 0, -Math.PI / 2]} scale={[1, 0.8, 1]}><circleGeometry args={[0.1, 3]} /><M c={L.shirt ?? '#F4F2EC'} r={0.7} /></mesh>
+          {/* tie */}
+          {L.tie && !s.tieOff && <group>
+            <mesh position={[0, 0.53, 0.142]}><boxGeometry args={[0.05, 0.045, 0.02]} /><M c={L.tie} r={0.5} /></mesh>
+            <mesh position={[0, 0.36, 0.142]}><boxGeometry args={[0.06, 0.3, 0.012]} /><M c={L.tie} r={0.5} /></mesh>
+            <mesh position={[0, 0.205, 0.142]} rotation={[0, 0, Math.PI / 4]}><boxGeometry args={[0.042, 0.042, 0.012]} /><M c={L.tie} r={0.5} /></mesh>
+          </group>}
           {/* buttons */}
           {[0.24, 0.13].map((y) => <mesh key={y} position={[0.0, y, 0.138]}><circleGeometry args={[0.014, 12]} /><M c="#111" /></mesh>)}
           {/* ID badge on a lanyard */}
@@ -111,8 +117,8 @@ export const Suit: React.FC<{s: FigS}> = ({s}) => {
 };
 
 /* ---------- instanced extras: hundreds of identical suits (standing) ---------- */
-export type Extra = {p: V3; ry?: number; bob?: number; lean?: number; s?: number; arm?: number};
-export const Extras: React.FC<{items: Extra[]; suit?: string; skin?: string; badge?: string; max?: number}> = ({items, suit = '#4A4E55', skin = '#E9E6DE', badge = '#8C9196', max = 700}) => {
+export type Extra = {p: V3; ry?: number; bob?: number; lean?: number; s?: number; arm?: number; leg?: number};
+export const Extras: React.FC<{items: Extra[]; suit?: string; skin?: string; badge?: string; max?: number; tie?: string; id?: string}> = ({items, suit = '#4A4E55', skin = '#E9E6DE', badge = '#8C9196', max = 700, tie}) => {
   const parts = useMemo(() => {
     const mat = (c: string, r = 0.6, e = 0) => new THREE.MeshStandardMaterial({color: c, roughness: r, emissive: e ? c : '#000', emissiveIntensity: e});
     const mk = (g: THREE.BufferGeometry, m: THREE.Material) => { const x = new THREE.InstancedMesh(g, m, max); x.castShadow = true; x.receiveShadow = true; return x; };
@@ -124,9 +130,9 @@ export const Extras: React.FC<{items: Extra[]; suit?: string; skin?: string; bad
       armL: mk(new THREE.CapsuleGeometry(0.046, 0.56, 4, 8), mat(suit)),
       armR: mk(new THREE.CapsuleGeometry(0.046, 0.56, 4, 8), mat(suit)),
       eyes: mk(new THREE.BoxGeometry(0.17, 0.035, 0.02), mat('#141414', 0.3)),
-      badge: mk(new THREE.PlaneGeometry(0.09, 0.12), mat(badge, 0.4, 0.2)),
+      badge: mk(new THREE.PlaneGeometry(tie ? 0.06 : 0.09, tie ? 0.34 : 0.12), mat(tie ?? badge, 0.4, tie ? 0 : 0.2)),
     };
-  }, [suit, skin, badge, max]);
+  }, [suit, skin, badge, max, tie]);
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), one = new THREE.Vector3(1, 1, 1), v = new THREE.Vector3();
   const put = (mesh: THREE.InstancedMesh, i: number, base: THREE.Matrix4, local: V3, rx = 0) => { e.set(rx, 0, 0); q.setFromEuler(e); v.set(...local); m4.compose(v, q, one); m4.premultiply(base); mesh.setMatrixAt(i, m4); };
   const base = new THREE.Matrix4(), bq = new THREE.Quaternion(), be = new THREE.Euler(), bp = new THREE.Vector3(), bs = new THREE.Vector3();
@@ -135,8 +141,8 @@ export const Extras: React.FC<{items: Extra[]; suit?: string; skin?: string; bad
     be.set(0, it.ry ?? 0, 0); bq.setFromEuler(be); bp.set(it.p[0], it.p[1] + (it.bob ?? 0), it.p[2]); const s = it.s ?? 1; bs.set(s, s, s); base.compose(bp, bq, bs);
     const a = it.arm ?? 0;
     put(parts.torso, i, base, [0, 1.25, 0]); put(parts.head, i, base, [0, 1.81, 0]); put(parts.eyes, i, base, [0, 1.84, 0.18]);
-    put(parts.legL, i, base, [-0.105, 0.5, 0]); put(parts.legR, i, base, [0.105, 0.5, 0]);
-    put(parts.armL, i, base, [-0.27, 1.22, 0], a); put(parts.armR, i, base, [0.27, 1.22, 0], -a); put(parts.badge, i, base, [0.11, 1.25, 0.137]);
+    put(parts.legL, i, base, [-0.105, 0.5, 0], it.leg ?? 0); put(parts.legR, i, base, [0.105, 0.5, 0], -(it.leg ?? 0));
+    put(parts.armL, i, base, [-0.27, 1.22, 0], a); put(parts.armR, i, base, [0.27, 1.22, 0], -a); put(parts.badge, i, base, tie ? [0, 1.36, 0.137] : [0.11, 1.25, 0.137]);
   });
   Object.values(parts).forEach((x) => { x.count = n; x.instanceMatrix.needsUpdate = true; });
   return <>{Object.values(parts).map((x, i) => <primitive key={i} object={x} />)}</>;

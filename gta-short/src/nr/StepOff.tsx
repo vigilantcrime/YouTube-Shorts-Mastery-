@@ -1,0 +1,443 @@
+/* STEP OFF: the NewRich "rat race → the top" reel, rebuilt on the reference's own beats (see PLAN2.md, second by second).
+   Small, readable sets: one wheel hall → one door → one rainy plain → one staircase → one rooftop welcome.
+   1344 frames = 44.8 s at 30 fps, 150 BPM grid (1 beat = 12 frames). Every text object is clip-checked (debug prop). */
+import React, {useMemo} from 'react';
+import {AbsoluteFill, continueRender, delayRender, staticFile, useCurrentFrame} from 'remotion';
+import * as THREE from 'three';
+import {Scene3, Cam, V3, M, Sign, Inst, project, lerp, lv, clamp01, outE, rnd, textTex, toWorld, W, H} from '../goat/bb/kit';
+import {Suit, FigS, Pose, P, STAND, pelvisY, walkP, runP, climbP, SITP, CROUCH, FALLEN, mixP, keyP, Extras, Extra, Look} from './kit';
+
+export const SO_DUR = 1344;
+const k01 = (f: number, a: number, b: number) => clamp01((f - a) / Math.max(1e-6, b - a));
+const sm = (x: number) => { const t = clamp01(x); return t * t * (3 - 2 * t); };
+const kv = (f: number, ks: [number, V3][], e = sm): V3 => { if (f <= ks[0][0]) return ks[0][1]; for (let i = 0; i < ks.length - 1; i++) { const [a, A] = ks[i], [b, B] = ks[i + 1]; if (f <= b) return lv(A, B, e((f - a) / Math.max(1, b - a))); } return ks[ks.length - 1][1]; };
+const kn = (f: number, ks: [number, number][], e = sm) => kv(f, ks.map(([t, n]) => [t, [n, 0, 0] as V3]), e)[0];
+const add = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+const DISP = 'NRDisplay', MONO = 'NRMono';
+const GOLD = '#FFC83D';
+
+/* ---------------- looks (the reference: identical grey suits, red ties) ---------------- */
+const TIE = '#D3222B';
+const YOU_L: Look = {suit: '#5F636B', tie: TIE, shirt: '#F4F2EC'};
+const BRO_L: Look = {suit: '#5F636B', tie: TIE, shirt: '#F4F2EC'};
+type Who = 'you' | 'bro';
+type Hero = {fig: FigS; head: V3};
+const heroOf = (look: Look, p: V3, pose: Pose, ry: number, face: FigS['face'], extra: Partial<FigS> = {}): Hero => {
+  const fig: FigS = {look, pose, p, ry, face, ...extra}; const py = extra.ground === false ? 0.95 : pelvisY(pose);
+  const lean = pose.lean * Math.PI / 180; const fwd = Math.sin(lean) * 0.86;
+  return {fig, head: [p[0] + Math.sin(ry) * fwd, p[1] + py + Math.cos(lean) * 0.86, p[2] + Math.cos(ry) * fwd]};
+};
+
+/* ======================= SET 1 · THE WHEEL HALL (f 0–575) ======================= */
+const AX = 1.6, RR = 1.35, RUNG_Y = AX - RR + 0.035;
+const COLS = [-5.6, -4, -2.4, -0.8, 0.8, 2.4, 4, 5.6], ROWS = [0, -3.4, -6.8];
+const YOU_W = 4, BRO_W = 3; // column index of YOU's / BRO's wheel (front row)
+const WALL_X = -7.2, DOOR_Z = 2.2;
+const tickVal = (i: number, f: number, row = 0) => { if (i === YOU_W && row === 0) return 319514 + Math.floor((f - 132) / 18); const b = [223069, 184033, 319512, 0, 0, 264051, 223084, 199877][i % 8] || 241090 + i * 731; return b + row * 31157 + Math.floor((f + i * 7) / 30); };
+const fmt = (c: number) => '$' + Math.floor(c / 100).toLocaleString('en-US') + '.' + String(c % 100).padStart(2, '0');
+const tickTex = (txt: string) => textTex(`tk|${txt}`, 256, 96, (g) => { g.fillStyle = '#070A08'; g.fillRect(0, 0, 256, 96); g.fillStyle = '#39F27A'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = `52px ${MONO}`; g.fillText(txt, 128, 40); g.font = `17px ${MONO}`; g.globalAlpha = 0.75; g.fillText('SALARY', 128, 80); });
+const blankTex = () => textTex('tk|blank', 256, 96, (g) => { g.fillStyle = '#070A08'; g.fillRect(0, 0, 256, 96); g.fillStyle = 'rgba(57,242,122,0.18)'; g.fillRect(20, 36, 216, 6); });
+/* true when a text's 4 corners are partly on screen */
+const cropped = (c: Cam, pts: V3[]) => { const pr = pts.map((q) => project(c, q)); if (pr.some((q) => !q[2])) return false; const inn = pr.filter(([x, y]) => x >= 0 && x <= W && y >= 0 && y <= H).length; return inn > 0 && inn < 4; };
+const wheelAng = (f: number, i: number, row: number) => { const me = row === 0 && (i === YOU_W || i === BRO_W);
+  if (!me) return f * 0.055 + i * 0.7 + row;
+  if (i === YOU_W) return f < 180 ? f * 0.055 : 180 * 0.055 + 0.055 * 24 / 2 * sm(k01(f, 180, 204)) * 0.9; // spins down when YOU stops
+  return f < 336 ? f * 0.055 + 0.3 : 336 * 0.055 + 0.3 + 0.6 * sm(k01(f, 336, 366)); };
+const youHall = (f: number): Hero => {
+  const base: V3 = [COLS[YOU_W], RUNG_Y, 0];
+  if (f < 288) {
+    const pose = f < 180 ? runP(f / 13) : mixP(runP(180 / 13), P({headY: 0}), sm(k01(f, 180, 204)));
+    const hy = kn(f, [[190, 0], [204, -38], [216, -38], [228, -72], [276, -72], [287, -40]]);
+    return heroOf(YOU_L, base, {...pose, headY: hy}, 0, {brow: 0.3, mouth: f > 204 ? 'flat' : 'none', eyeX: f > 196 ? -1 : 0});
+  }
+  if (f < 336) { // hop out of the wheel, turn to BRO
+    if (f < 300) return heroOf(YOU_L, base, mixP(STAND, CROUCH, sm(k01(f, 292, 300))), 0, {brow: 0.3});
+    if (f < 312) { const t = k01(f, 300, 312); const p = lv(base, [COLS[YOU_W], 0, 1.5], t); p[1] += Math.sin(Math.PI * t) * 0.45; return heroOf(YOU_L, p, P({hipL: 30, hipR: 10, kneeL: 50, kneeR: 30, shL: -30, shR: -30}), 0, {wide: 0.4}, {ground: true}); }
+    const pose = mixP(CROUCH, STAND, sm(k01(f, 312, 320))); const ry = kn(f, [[318, 0], [334, -2.33]]);
+    return heroOf(YOU_L, [COLS[YOU_W], 0, 1.5], pose, ry, {brow: 0.1}, {sq: f < 316 ? 0.12 * (1 - k01(f, 312, 316)) : 0});
+  }
+  if (f < 384) { const wave = f >= 338 && f < 364; const pose = wave ? P({shR: 150, elR: 20, aoR: 20 + 18 * Math.sin(f * 0.7)}) : STAND;
+    return heroOf(YOU_L, [COLS[YOU_W], 0, 1.5], pose, -2.33, {mouth: wave ? 'o' : 'smile'}); }
+  if (f < 432) { const t = k01(f, 410, 430); const p = lv([COLS[YOU_W], 0, 1.5], [0.45, 0, 1.7], sm(t)); const ry = kn(f, [[410, -2.33], [430, -Math.PI / 2]]);
+    return heroOf(YOU_L, p, t > 0 && t < 1 ? walkP((f - 410) / 14, {}, 0.6) : STAND, ry, {mouth: 'smile'}); }
+  if (f < 528) return heroOf(YOU_L, [0.45, 0, 1.7], tieArms(f, 'R'), -Math.PI / 2, tieFace(f), {tieOff: f >= 481});
+  const x = -4.4 - 0.065 * (f - 528);
+  return heroOf(YOU_L, [x, 0, 1.75], walkP((f - 528) / 16), -Math.PI / 2, {brow: 0.3}, {tieOff: true});
+};
+const broHall = (f: number): Hero => {
+  const base: V3 = [COLS[BRO_W], RUNG_Y, 0];
+  if (f < 384) {
+    const run = runP(f / 13 + 0.37); const pose = f < 336 ? run : mixP(run, STAND, sm(k01(f, 336, 366)));
+    const hy = kn(f, [[360, 0], [368, 47], [372, 0]]); const hp = kn(f, [[370, 0], [378, -28]]);
+    const dart = f >= 196 && f < 244 ? (Math.sin(f * 0.55) > 0 ? 1 : -1) : f >= 368 && f < 372 ? 1 : 0;
+    return heroOf(BRO_L, base, {...pose, headY: hy, headP: hp}, 0, {brow: 0.3, eyeX: dart, wide: f >= 196 && f < 244 ? 0.4 : 0});
+  }
+  if (f < 396) return heroOf(BRO_L, base, mixP(P({headY: 47}), CROUCH, sm(k01(f, 390, 396))), 0, {brow: 0.2});
+  if (f < 408) { const t = k01(f, 396, 408); const p = lv(base, [COLS[BRO_W], 0, 1.5], t); p[1] += Math.sin(Math.PI * t) * 0.45; return heroOf(BRO_L, p, P({hipL: 10, hipR: 30, kneeL: 30, kneeR: 50, shL: -30, shR: -30}), 0, {wide: 0.4}, {ground: true}); }
+  if (f < 432) { const t = k01(f, 412, 430); const p = lv([COLS[BRO_W], 0, 1.5], [-0.45, 0, 1.7], sm(t)); const ry = kn(f, [[412, 0], [430, Math.PI / 2]]);
+    return heroOf(BRO_L, p, f < 412 ? mixP(CROUCH, STAND, k01(f, 408, 412)) : t < 1 ? walkP((f - 412) / 14, {}, 0.6) : STAND, ry, {mouth: 'smile'}); }
+  if (f < 528) return heroOf(BRO_L, [-0.45, 0, 1.7], tieArms(f, 'L'), Math.PI / 2, tieFace(f), {tieOff: f >= 481});
+  const x = -4.4 - 0.065 * (f - 528);
+  return heroOf(BRO_L, [x, 0, 2.65], walkP((f - 528) / 16 + 0.5), -Math.PI / 2, {brow: 0.3}, {tieOff: true});
+};
+/* handshake (432–456) → hand to the knot (466–480) → rip (480–488) → look down at the ties → at each other */
+const tieArms = (f: number, s: 'R' | 'L'): Pose => {
+  const A = (sh: number, el: number, ao: number) => (s === 'R' ? P({shR: sh, elR: el, aoR: ao}) : P({shL: sh, elL: el, aoL: ao}));
+  const pump = f >= 436 && f < 454 ? Math.sin((f - 436) / 18 * Math.PI * 6) * 7 : 0;
+  const shake = {...A(52 + pump, 18, -10)};
+  const pose = keyP(f, [[432, STAND], [436, shake], [454, shake], [462, STAND], [468, A(38, 118, -30)], [480, A(38, 118, -30)], [485, A(85, 10, 75)], [500, STAND]]);
+  const hp = kn(f, [[496, 0], [502, 32], [512, 32], [518, 0]]);
+  return {...pose, headP: hp, headY: f >= 518 ? 0 : 0};
+};
+const tieFace = (f: number): FigS['face'] => (f < 462 ? {mouth: 'smile'} : f < 480 ? {brow: 0.5, mouth: 'flat'} : f < 496 ? {wide: 0.6, mouth: 'o'} : f < 518 ? {eyeY: -1, mouth: 'flat'} : {mouth: 'smile'});
+/* the two ripped ties: fly out to +z, land flat on the floor */
+const tieFly = (f: number, who: Who): {p: V3; r: V3} | null => {
+  if (f < 481) return null; const x0 = who === 'you' ? 0.45 : -0.45; const t = (f - 481) / 30;
+  const vx = who === 'you' ? 0.35 : -0.35, vz = 2.4, vy = 2.1; let y = 1.3 + vy * t - 4.9 * t * t;
+  const land = y <= 0.012; const tl = land ? (vy + Math.sqrt(vy * vy + 4 * 4.9 * 1.288)) / 9.8 : t;
+  y = Math.max(0.012, y); const p: V3 = [x0 + vx * tl, y, 1.86 + vz * tl];
+  return {p, r: land ? [-Math.PI / 2, 0, who === 'you' ? 0.7 : -0.5] : [t * 9, t * 4, t * 6]};
+};
+const Hall: React.FC<{f: number; c: Cam}> = ({f, c}) => {
+  const you = youHall(f), bro = broHall(f);
+  const rungs = useMemo(() => Array.from({length: 26}).map((_, k) => (k / 26) * Math.PI * 2), []);
+  const rungItems: {p: V3; s: V3; r: V3}[] = []; const spokeItems: {p: V3; s: V3; r: V3}[] = []; const extras: Extra[] = [];
+  ROWS.forEach((z, row) => COLS.forEach((x, i) => {
+    const a = wheelAng(f, i, row);
+    rungs.forEach((r0) => { const q = r0 + a; rungItems.push({p: [x, AX + Math.sin(q) * RR, z + Math.cos(q) * RR], s: [1.1, 0.04, 0.04], r: [0, 0, 0]}); });
+    for (let k = 0; k < 6; k++) { const q = a + k * Math.PI / 3; [-0.55, 0.55].forEach((dx) => spokeItems.push({p: [x + dx, AX + Math.sin(q) * RR / 2, z + Math.cos(q) * RR / 2], s: [0.03, 0.03, RR], r: [-q, 0, 0]})); }
+    if (!(row === 0 && (i === YOU_W || i === BRO_W))) { const ph = f / 13 * Math.PI * 2 + i * 1.3 + row; extras.push({p: [x, RUNG_Y, z], leg: Math.sin(ph) * 0.55, arm: -Math.sin(ph) * 0.5, bob: Math.abs(Math.sin(ph)) * 0.04, lean: 0}); }
+  }));
+  const open = sm(k01(f, 538, 552));
+  const ties = (['you', 'bro'] as Who[]).map((w) => tieFly(f, w)).filter((x): x is {p: V3; r: V3} => !!x);
+  return (<>
+    <hemisphereLight args={['#C9D4E6', '#3A3F47', 1.1]} />
+    <directionalLight position={[3, 9, 6]} intensity={1.6} color="#E8EEF8" castShadow shadow-mapSize-width={2048} shadow-mapSize-height={2048} shadow-camera-left={-10} shadow-camera-right={10} shadow-camera-top={10} shadow-camera-bottom={-10} shadow-bias={-0.0004} />
+    {/* floor, walls, ceiling */}
+    <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow><planeGeometry args={[40, 40]} /><M c="#4E535A" r={0.85} /></mesh>
+    {[1.25, -1.9, -5.2].map((z) => <mesh key={z} position={[0, 0.004, z]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[14.4, 0.06]} /><M c="#D8B43A" r={0.6} /></mesh>)}
+    <mesh position={[0, 3.5, -9.6]}><boxGeometry args={[16, 7, 0.2]} /><M c="#3D4148" r={0.9} /></mesh>
+    <mesh position={[WALL_X - 0.1, 3.5, -2]} ><boxGeometry args={[0.2, 7, 24]} /><M c="#43474E" r={0.9} /></mesh>
+    <mesh position={[7.4, 3.5, -2]}><boxGeometry args={[0.2, 7, 24]} /><M c="#43474E" r={0.9} /></mesh>
+    <mesh position={[0, 7, -2]}><boxGeometry args={[16, 0.2, 24]} /><M c="#2A2D32" r={0.9} /></mesh>
+    {[-6, -2.6, 0.8, 4.2].map((z) => [-4, 0, 4].map((x) => <mesh key={`${x}${z}`} position={[x, 6.86, z]}><boxGeometry args={[2.6, 0.06, 0.22]} /><meshBasicMaterial color="#F4F8FF" toneMapped={false} /></mesh>))}
+    {/* wheels: rims + stands static, rungs/spokes rotate */}
+    {ROWS.map((z) => COLS.map((x) => <group key={`${x}${z}`}>
+      {[-0.55, 0.55].map((dx) => <mesh key={dx} position={[x + dx, AX, z]} rotation={[0, Math.PI / 2, 0]}><torusGeometry args={[RR, 0.035, 8, 48]} /><M c="#B9BEC6" m={0.7} r={0.35} /></mesh>)}
+      <mesh position={[x, AX, z]} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.05, 0.05, 1.3, 10]} /><M c="#8D939B" m={0.6} r={0.4} /></mesh>
+      {[-0.66, 0.66].map((dx) => [-1, 1].map((sd) => <mesh key={`${dx}${sd}`} position={[x + dx, AX / 2, z + sd * 0.45]} rotation={[sd * 0.5, 0, 0]}><boxGeometry args={[0.05, AX * 1.1, 0.05]} /><M c="#6E747C" m={0.5} r={0.5} /></mesh>))}
+      {/* salary ticker */}
+      <mesh position={[x, AX + RR + 0.5, z]}><boxGeometry args={[1.22, 0.44, 0.08]} /><M c="#0A0C0B" r={0.5} /></mesh>
+      <mesh position={[x, AX + RR + 0.5, z + 0.041]}><planeGeometry args={[1.18, 0.4]} /><meshBasicMaterial map={cropped(c, signCorners([x, AX + RR + 0.5, z + 0.05], 1.18, 0.4, 'z')) ? blankTex() : tickTex(fmt(tickVal(COLS.indexOf(x), f, ROWS.indexOf(z))))} toneMapped={false} /></mesh>
+    </group>))}
+    <Inst id="rungs" geo={() => new THREE.BoxGeometry(1, 1, 1)} c="#C9CDD3" m={0.6} r={0.35} items={rungItems} max={700} />
+    <Inst id="spokes" geo={() => new THREE.BoxGeometry(1, 1, 1)} c="#AEB3BA" m={0.6} r={0.35} items={spokeItems} max={320} shadow={false} />
+    <Extras items={extras} suit="#5F636B" tie={TIE} max={30} />
+    {/* the door on the left wall, red sign above */}
+    <group position={[WALL_X, 0, DOOR_Z]}>
+      <mesh position={[0.02, 1.2, 0]}><boxGeometry args={[0.06, 2.5, 1.5]} /><M c="#2B2E33" /></mesh>
+      <mesh position={[-0.02, 1.15, 0]} rotation={[0, Math.PI / 2, 0]}><planeGeometry args={[1.25, 2.3]} /><meshBasicMaterial color="#FFF6E2" toneMapped={false} /></mesh>
+      <group position={[0.08, 0, 0.62]} rotation={[0, -open * 1.9, 0]}><mesh position={[0, 1.15, -0.62]}><boxGeometry args={[0.05, 2.3, 1.24]} /><M c="#C7B79A" r={0.6} /></mesh>
+        <mesh position={[0.04, 1.1, -1.1]}><sphereGeometry args={[0.04, 10, 8]} /><M c="#D9C27A" m={0.8} r={0.3} /></mesh></group>
+      <Sign text="EXIT AT OWN RISK" p={[0.12, 2.8, 0]} ry={Math.PI / 2} w={1.9} h={0.42} bg="#C21F26" fg="#FFFFFF" font={DISP} glow={0.9} />
+      <pointLight position={[1.0, 2.8, 0]} intensity={4} distance={5} color="#FF3B30" />
+      <pointLight position={[1.5, 1.4, 0]} intensity={open * 30} distance={12} color="#FFF3D8" />
+    </group>
+    {ties.map((t, i) => <group key={i} position={t.p} rotation={t.r}><mesh><boxGeometry args={[0.07, 0.42, 0.014]} /><M c={TIE} r={0.5} /></mesh><mesh position={[0, 0.23, 0]}><boxGeometry args={[0.05, 0.05, 0.02]} /><M c={TIE} r={0.5} /></mesh></group>)}
+    <Suit s={you.fig} /><Suit s={bro.fig} />
+  </>);
+};
+
+/* ======================= SET 2 · OUTSIDE IN THE RAIN (f 576–719) ======================= */
+const outZ = (f: number) => (f < 584 ? -0.4 : -0.4 + 0.042 * (f - 584));
+const outHero = (who: Who, f: number): Hero => {
+  const x = who === 'you' ? 0.45 : -0.45; const z = outZ(f); const walking = f >= 584;
+  const pose = walking ? walkP((f - 584) / 16 + (who === 'bro' ? 0.5 : 0), {headY: f >= 700 && f < 712 ? (who === 'you' ? -25 : 25) : 0}) : STAND;
+  return heroOf(who === 'you' ? YOU_L : BRO_L, [x, 0, z], pose, 0, {brow: 0.3, mouth: f >= 700 ? 'smile' : 'flat'}, {tieOff: true});
+};
+const Dome: React.FC<{k: string; stops: [number, string][]}> = ({k, stops}) => <mesh><sphereGeometry args={[380, 32, 24]} /><meshBasicMaterial map={textTex(k, 16, 512, (g) => { const gr = g.createLinearGradient(0, 0, 0, 512); stops.forEach(([o, c]) => gr.addColorStop(o, c)); g.fillStyle = gr; g.fillRect(0, 0, 16, 512); })} side={THREE.BackSide} fog={false} depthWrite={false} /></mesh>;
+const Rain: React.FC<{f: number; c: V3; n?: number}> = ({f, c, n = 650}) => {
+  const items = Array.from({length: n}).map((_, i) => ({p: [c[0] + (rnd(i) - 0.5) * 16, c[1] + 7 - ((f * 0.62 + rnd(i + 3) * 14) % 14), c[2] + (rnd(i + 1) - 0.5) * 16] as V3, s: [0.012, 0.5, 0.012] as V3, r: [0, 0, 0.12] as V3}));
+  return <Inst id="rain" geo={() => new THREE.BoxGeometry(1, 1, 1)} c="#C8D0DA" r={0.3} e={0.25} items={items} max={n} shadow={false} />;
+};
+const Outside: React.FC<{f: number; c: Cam}> = ({f, c}) => {
+  const you = outHero('you', f), bro = outHero('bro', f);
+  return (<>
+    <Dome k="so-rain" stops={[[0, '#2C3038'], [0.45, '#575C66'], [0.5, '#6A6F78'], [1, '#3A3D42']]} />
+    <hemisphereLight args={['#AEB6C2', '#2E3136', 1.0]} />
+    <directionalLight position={[-4, 8, 6]} intensity={1.2} color="#DCE3EE" castShadow shadow-mapSize-width={1024} shadow-mapSize-height={1024} shadow-camera-left={-8} shadow-camera-right={8} shadow-camera-top={8} shadow-camera-bottom={-8} />
+    <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow><planeGeometry args={[300, 300]} /><M c="#45484D" r={0.35} m={0.15} /></mesh>
+    {/* the lone door frame they came out of */}
+    <group position={[0, 0, -0.9]}>
+      {[-0.7, 0.7].map((x) => <mesh key={x} position={[x, 1.25, 0]} castShadow><boxGeometry args={[0.14, 2.5, 0.18]} /><M c="#2E3135" /></mesh>)}
+      <mesh position={[0, 2.55, 0]} castShadow><boxGeometry args={[1.54, 0.14, 0.18]} /><M c="#2E3135" /></mesh>
+      <mesh position={[0, 1.2, -0.02]}><planeGeometry args={[1.26, 2.4]} /><meshBasicMaterial color="#FFF4DE" toneMapped={false} /></mesh>
+      <pointLight position={[0, 1.4, 0.8]} intensity={10} distance={7} color="#FFE9C4" />
+    </group>
+    <Rain f={f} c={c.look} />
+    <Suit s={you.fig} /><Suit s={bro.fig} />
+  </>);
+};
+
+/* ======================= SET 3 · THE STAIRCASE (f 720–1199) ======================= */
+const RISE = 0.2, RUN = 0.3, NST = 62, TOP_Y = NST * RISE, TOP_Z = -NST * RUN;
+const stairP = (s: number, x: number): V3 => {
+  if (s <= -0.5) return [x, 0, -s * RUN];
+  if (s >= NST) return [x, TOP_Y, -s * RUN];
+  const y = s < 0.5 ? RISE * (s + 0.5) : RISE * s + 0.1; return [x, Math.min(TOP_Y, y), -s * RUN];
+};
+type StairMode = 'climb' | 'walk' | 'stand' | 'down' | 'help' | 'pull' | 'shield' | 'brace' | 'crawl' | 'turn' | 'look';
+type SH = {s: number; m: StairMode; ry: number; t?: number};
+const climbV = 0.06;
+const stairState = (who: Who, f: number): SH => {
+  const me = who === 'you';
+  if (f < 768) { const s = kn(f, [[720, -4.5], [744, -2]]); return {s, m: f < 744 ? 'walk' : 'look', ry: Math.PI}; }
+  if (f < 864) { // D1 · DEBT hits YOU at 816, BRO pulls him up
+    if (me) { if (f < 816) return {s: 4.6 + climbV * (f - 768), m: 'climb', ry: Math.PI};
+      const sh = 4.6 + climbV * 48; if (f < 848) return {s: sh - 2.4 * outE(k01(f, 816, 826)), m: 'down', ry: Math.PI, t: f - 816};
+      if (f < 862) return {s: sh - 2.4, m: 'pull', ry: Math.PI, t: f - 848}; return {s: sh - 2.4 + climbV * (f - 862), m: 'climb', ry: Math.PI}; }
+    if (f < 816) return {s: 4 + climbV * (f - 768), m: 'climb', ry: Math.PI};
+    const sb = 4 + climbV * 48; if (f < 836) return {s: lerp(sb, 6.4, sm(k01(f, 822, 836))), m: f < 822 ? 'stand' : 'turn', ry: kn(f, [[818, Math.PI], [830, 0.15]])};
+    if (f < 862) return {s: 6.4, m: 'help', ry: 0.15, t: f - 836}; return {s: 6.4 + climbV * (f - 862), m: 'climb', ry: kn(f, [[862, 0.15], [870, Math.PI]])};
+  }
+  if (f < 960) { // D2 · SETBACKS hits BRO at 912, YOU pulls him up
+    if (!me) { if (f < 912) return {s: 14 + climbV * (f - 864), m: 'climb', ry: Math.PI};
+      const sh = 14 + climbV * 48; if (f < 944) return {s: sh - 2.4 * outE(k01(f, 912, 922)), m: 'down', ry: Math.PI, t: f - 912};
+      if (f < 956) return {s: sh - 2.4, m: 'pull', ry: Math.PI, t: f - 944}; return {s: sh - 2.4 + climbV * (f - 956), m: 'climb', ry: Math.PI}; }
+    if (f < 912) return {s: 14.6 + climbV * (f - 864), m: 'climb', ry: Math.PI};
+    const sb = 14.6 + climbV * 48; if (f < 932) return {s: lerp(sb, 16.4, sm(k01(f, 918, 932))), m: f < 918 ? 'stand' : 'turn', ry: kn(f, [[914, Math.PI], [926, -0.15]])};
+    if (f < 956) return {s: 16.4, m: 'help', ry: -0.15, t: f - 932}; return {s: 16.4 + climbV * (f - 956), m: 'climb', ry: kn(f, [[956, -0.15], [964, -Math.PI]])};
+  }
+  if (f < 1056) return {s: (me ? 24.4 : 24) + 0.045 * (f - 960), m: 'shield', ry: Math.PI}; // D3 · HATERS
+  if (f < 1152) { // D4 · GIVE UP: stop, brace together, smashed back, crawl, stand
+    const b = me ? 34.4 : 34; if (f < 1070) return {s: b + 0.05 * (f - 1056), m: 'climb', ry: Math.PI};
+    const s0 = b + 0.7; if (f < 1092) return {s: s0, m: 'brace', ry: Math.PI, t: f - 1070};
+    const s1 = s0 - 1.6 * outE(k01(f, 1092, 1100)); if (f < 1104) return {s: s1, m: 'down', ry: Math.PI, t: f - 1092};
+    if (f < 1128) return {s: s0 - 1.6 + 0.6 * k01(f, 1104, 1128), m: 'crawl', ry: Math.PI, t: f - 1104};
+    if (f < 1140) return {s: s0 - 1.0, m: 'pull', ry: Math.PI, t: f - 1128}; return {s: s0 - 1.0 + climbV * (f - 1140), m: 'climb', ry: Math.PI};
+  }
+  // E1 · over the top
+  const s = f < 1182 ? lerp(me ? 58.8 : 58.4, NST, k01(f, 1152, 1182)) : NST + 2.5 * k01(f, 1182, 1199);
+  return {s, m: f < 1182 ? 'climb' : 'walk', ry: Math.PI};
+};
+const battered = (f: number) => (f >= 1092 ? 1 : f >= 912 ? 0.55 : f >= 816 ? 0.3 : 0);
+const stairHero = (who: Who, f: number): Hero => {
+  const st = stairState(who, f); const x = who === 'you' ? 0.45 : -0.45; const ph = f / 14 + (who === 'bro' ? 0.5 : 0);
+  const p = stairP(st.s, x); const t = st.t ?? 0; const helpArm = who === 'bro' ? 'R' : 'L';
+  let pose: Pose = STAND; let face: FigS['face'] = {brow: 0.35, mouth: 'flat'}; let rx = 0;
+  switch (st.m) {
+    case 'walk': pose = walkP(ph); break;
+    case 'look': pose = P({headP: kn(f, [[746, 0], [756, -34]])}); face = {wide: 0.5, mouth: 'o'}; break;
+    case 'climb': pose = climbP(ph); break;
+    case 'stand': pose = P({headY: who === 'you' ? -30 : 30}); face = {wide: 0.6, mouth: 'o'}; break;
+    case 'turn': pose = walkP(ph, {}, 0.5); face = {brow: 0.5, mouth: 'flat'}; break;
+    case 'down': pose = mixP(STAND, P({...SITP, lean: -8, headP: 10}), outE(t / 8)); face = {blink: 0.6, mouth: 'frown'}; rx = 0; break;
+    case 'help': { const reach = helpArm === 'R' ? P({lean: 34, shR: 75, elR: 8, aoR: -8, headP: 24}) : P({lean: 34, shL: 75, elL: 8, aoL: -8, headP: 24}); pose = mixP(STAND, reach, sm(t / 8)); face = {brow: -0.2, mouth: 'flat'}; break; }
+    case 'pull': pose = mixP(SITP, P({shR: 70, shL: 30, elR: 10}), sm(t / 12)); face = {mouth: 'smile'}; break;
+    case 'shield': pose = climbP(ph, {shL: 155, shR: 155, elL: 110, elR: 110, aoL: 18, aoR: 18, headP: 18}, 0.6); face = {blink: 0.5, mouth: 'frown'};
+      if (who === 'you' && f >= 1000 && f < 1008) pose = {...pose, side: 14 * (1 - k01(f, 1000, 1008))}; break;
+    case 'brace': pose = mixP(climbP(ph), P({lean: 26, hipL: 34, hipR: 8, kneeL: 50, kneeR: 20, shL: who === 'you' ? 60 : 10, shR: who === 'you' ? 10 : 60, aoL: who === 'you' ? -40 : 6, aoR: who === 'you' ? 6 : -40, elL: 30, elR: 30}), sm(t / 8)); face = {wide: 0.8, mouth: 'o'}; break;
+    case 'crawl': { const c = Math.sin(t * 0.5); pose = P({...CROUCH, lean: 60, shL: 80 + c * 20, shR: 80 - c * 20, elL: 10, elR: 10, hipL: 80 - c * 15, hipR: 80 + c * 15, kneeL: 110, kneeR: 110, headP: -30}); face = {blink: 0.4, mouth: 'flat'}; break; }
+  }
+  if (f >= 1092 && f < 1104) { pose = mixP(STAND, FALLEN, outE((f - 1092) / 6)); }
+  const look = {...(who === 'you' ? YOU_L : BRO_L), dust: battered(f) * 0.8, plaster: f >= 1092 ? 1 : 0};
+  const fy = st.m === 'down' || st.m === 'crawl' || (f >= 1092 && f < 1104) ? -0.06 : 0;
+  return heroOf(look, add(p, [0, fy, 0]), pose, st.ry, f >= 1182 ? {mouth: 'smile', blink: 0.2} : face, {tieOff: true, rx});
+};
+/* boulders: lane x, radius, s at impact, impact frame, speed (steps/frame), label */
+type Boulder = {label: string; x: number; R: number; hitS: number; hitF: number; v: number; from: number; to: number; deflect: number};
+const BOULDERS: Boulder[] = [
+  {label: 'DEBT', x: 0.45, R: 0.7, hitS: 4.6 + climbV * 48 + 2.2, hitF: 816, v: 0.36, from: 784, to: 864, deflect: 2.6},
+  {label: 'SETBACKS', x: -0.45, R: 0.8, hitS: 14 + climbV * 48 + 2.4, hitF: 912, v: 0.36, from: 880, to: 960, deflect: -2.6},
+  {label: 'GIVE UP', x: 0, R: 1.3, hitS: 34.7 + 3.9, hitF: 1092, v: 0.3, from: 1060, to: 1092, deflect: 0},
+];
+const bPos = (b: Boulder, f: number): V3 => { const s = b.hitS + b.v * (b.hitF - f); const after = f > b.hitF ? k01(f, b.hitF, b.hitF + 20) : 0;
+  const p = stairP(Math.max(-2, s), b.x + b.deflect * sm(after)); return [p[0], p[1] + b.R + Math.abs(Math.sin(f * 0.45)) * 0.2 - (after > 0.5 ? (after - 0.5) * 6 : 0), p[2]]; };
+const HATERS = Array.from({length: 9}).map((_, i) => ({x: (rnd(i * 3) - 0.5) * 2.6, R: 0.16 + rnd(i * 5) * 0.12, start: 966 + i * 7, v: 0.32 + rnd(i * 7) * 0.08}));
+const haterPos = (h: typeof HATERS[0], f: number): V3 => { const s = 24 + 0.045 * (f - 960) + 9 - h.v * (f - h.start); const p = stairP(s, h.x); return [p[0], p[1] + h.R + Math.abs(Math.sin(f * 0.6 + h.x * 3)) * 0.35, p[2]]; };
+const shards = (f: number) => { if (f < 1092 || f > 1135) return []; const t = (f - 1092) / 30; const c = bPos(BOULDERS[2], 1092);
+  return Array.from({length: 22}).map((_, i) => { const a = rnd(i * 11) * Math.PI * 2, sp = 2 + rnd(i * 13) * 3; return {p: [c[0] + Math.cos(a) * sp * t, Math.max(0.2, c[1] + (1.5 + rnd(i) * 3) * t - 4.9 * t * t), c[2] + Math.abs(Math.sin(a)) * sp * t * 0.8 + 0.6 * t] as V3, s: 0.18 + rnd(i * 17) * 0.25, r: [t * 5 + i, t * 3, i] as V3}; }); };
+const Stairs: React.FC<{f: number; c: Cam}> = ({f, c}) => {
+  const you = stairHero('you', f), bro = stairHero('bro', f);
+  const warm = sm(k01(f, 1092, 1150)); const top = f >= 1152;
+  const steps = useMemo(() => Array.from({length: NST}).map((_, i) => ({p: [0, (i + 0.5) * RISE, -(i + 0.5) * RUN] as V3, s: [3.4, RISE, RUN] as V3})), []);
+  const body = useMemo(() => Array.from({length: NST}).map((_, i) => ({p: [0, i * RISE * 0.5, -(i + 0.5) * RUN] as V3, s: [3.36, i * RISE, RUN] as V3})), []);
+  const dark = useMemo(() => Array.from({length: 46}).map((_, i) => { const a = rnd(i) * Math.PI * 2, r = 2 + rnd(i + 1) * 26; return {p: [Math.sin(a) * r, 9.9 + rnd(i + 2) * 0.5, -10.5 + Math.cos(a) * r * 0.6] as V3, s: [3 + rnd(i + 3) * 3, 0.7, 2.4 + rnd(i + 4) * 2] as V3}; }), []);
+  const white = useMemo(() => Array.from({length: 60}).map((_, i) => { const a = rnd(i + 40) * Math.PI * 2, r = 3 + rnd(i + 41) * 40; const p: V3 = [Math.sin(a) * r, 10.9 + rnd(i + 42) * 0.4, -12 + Math.cos(a) * r * 0.8]; return {p, s: [3.5 + rnd(i + 43) * 3, 0.9, 3 + rnd(i + 44) * 2] as V3}; }).filter((it) => Math.abs(it.p[0]) > 2.6 || it.p[2] > -15 || it.p[2] < -20), []);
+  return (<>
+    <Dome k={top ? 'so-dusk' : 'so-storm'} stops={top ? [[0, '#6F7BB0'], [0.32, '#E3A27E'], [0.48, '#FFD6A4'], [0.52, '#F6CFAA'], [1, '#E4C3A4']] : [[0, '#2A2E36'], [0.45, '#585D67'], [0.5, '#6B7079'], [1, '#3A3D42']]} />
+    <hemisphereLight args={[top ? '#FFE0C2' : '#B2BAC6', top ? '#B88A6A' : '#2E3136', top ? 1.0 : 0.95]} />
+    <directionalLight position={top ? [-6, 22, -40] : [8, 16, 8]} intensity={top ? 2.6 : 1.3} color={top ? '#FFD2A0' : new THREE.Color('#DCE3EE').lerp(new THREE.Color('#FFD6A8'), warm)} castShadow shadow-mapSize-width={2048} shadow-mapSize-height={2048} shadow-camera-left={-12} shadow-camera-right={12} shadow-camera-top={12} shadow-camera-bottom={-12} shadow-camera-far={120} shadow-bias={-0.0004} />
+    {top && <directionalLight position={[3, 15, -10]} intensity={1.1} color="#FFE6CC" />}
+    {!top && warm > 0 && <spotLight position={[0, 16, -10]} angle={0.45} penumbra={0.8} intensity={warm * 120} distance={0} decay={1.4} color="#FFC98A" />}
+    <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow><planeGeometry args={[300, 300]} /><M c="#45484D" r={0.35} m={0.15} /></mesh>
+    <Inst id="steps" geo={() => new THREE.BoxGeometry(1, 1, 1)} c="#9A9690" r={0.8} items={steps} max={NST} />
+    <Inst id="stbody" geo={() => new THREE.BoxGeometry(1, 1, 1)} c="#6C6964" r={0.9} items={body} max={NST} />
+    {[-1.72, 1.72].map((x) => <group key={x}>
+      <mesh position={[x, TOP_Y / 2 + 0.95, TOP_Z / 2]} rotation={[Math.atan2(RISE, RUN), 0, 0]}><boxGeometry args={[0.06, 0.06, Math.hypot(TOP_Y, TOP_Z)]} /><M c="#D8B43A" m={0.6} r={0.35} /></mesh>
+      {Array.from({length: 16}).map((_, i) => { const s = i * 4; const p = stairP(s, x); return <mesh key={i} position={[x, p[1] + 0.48, p[2]]}><boxGeometry args={[0.04, 0.95, 0.04]} /><M c="#BFA03A" m={0.5} r={0.4} /></mesh>; })}
+    </group>)}
+    {/* sign arch at the foot */}
+    <group position={[0, 0, 0.35]}>
+      {[-1.85, 1.85].map((x) => <mesh key={x} position={[x, 1.6, 0]} castShadow><boxGeometry args={[0.12, 3.2, 0.12]} /><M c="#2E3135" /></mesh>)}
+      {f < 768 && <Sign text="THE TOP ↑" p={[0, 3.05, 0.07]} w={1.5} h={0.42} bg="#F2EEE4" fg="#1B1B1B" font={DISP} glow={0.25} />}
+    </group>
+    {/* top plateau */}
+    <mesh position={[0, TOP_Y - 0.15, TOP_Z - 20]} receiveShadow><boxGeometry args={[24, 0.3, 40]} /><M c="#E2CBA6" r={0.8} /></mesh>
+    <Inst id="cloudD" geo={() => new THREE.SphereGeometry(1, 16, 10)} c="#4A4F58" r={1} items={dark} max={46} shadow={false} />
+    <Inst id="cloudW" geo={() => new THREE.SphereGeometry(1, 16, 10)} c={top ? '#FBEDE0' : '#5E636C'} r={1} e={top ? 0.15 : 0} items={white} max={60} shadow={false} />
+    {top && <TopWorld f={f} />}
+    {/* obstacles */}
+    {BOULDERS.map((b, i) => (f >= b.from && f < b.to + 40 && !(i === 2 && f >= b.hitF)) && <mesh key={i} position={bPos(b, f)} rotation={[-(b.hitS + b.v * (b.hitF - f)) * 0.5, 0, 0]} castShadow><icosahedronGeometry args={[b.R, 1]} /><meshStandardMaterial color="#6F655C" roughness={0.95} flatShading /></mesh>)}
+    {f >= 960 && f < 1056 && HATERS.map((h, i) => f >= h.start && <mesh key={i} position={haterPos(h, f)} rotation={[f * 0.3, i, 0]} castShadow><icosahedronGeometry args={[h.R, 0]} /><meshStandardMaterial color="#5E5751" roughness={0.95} flatShading /></mesh>)}
+    {shards(f).map((s, i) => <mesh key={i} position={s.p} rotation={s.r} castShadow><icosahedronGeometry args={[s.s, 0]} /><meshStandardMaterial color="#6F655C" roughness={0.95} flatShading /></mesh>)}
+    {f < 1092 && <Rain f={f} c={c.look} />}
+    <Suit s={you.fig} /><Suit s={bro.fig} />
+  </>);
+};
+
+/* ======================= SET 4 · THE TOP (f 1152–1343) ======================= */
+const topState = (who: Who, f: number): Hero => {
+  const x = who === 'you' ? 0.45 : -0.45; const me = who === 'you';
+  const look = {...(me ? YOU_L : BRO_L), dust: 0.8, plaster: 1};
+  const z = kn(f, [[1200, TOP_Z - 0.75], [1250, TOP_Z - 3.0]], (t) => t);
+  const walking = f < 1250; let pose: Pose = walking ? walkP((f - 1200) / 16 + (me ? 0 : 0.5)) : STAND;
+  if (!walking) { const hy = kn(f, [[1252, 0], [1258, me ? -40 : 40], [1290, me ? -40 : 40], [1298, 0]]);
+    const arm = keyP(f, [[1262, STAND], [1270, P({shR: 62, elR: 8, aoR: 34, shL: 62, elL: 8, aoL: 34})], [1282, P({shR: 62, elR: 8, aoR: 34, shL: 62, elL: 8, aoL: 34})], [1290, STAND], [1300, STAND], [1308, P({shR: 165, shL: 165, elR: 10, elL: 10, aoR: 20, aoL: 20})]]);
+    pose = me ? {...STAND, shR: arm.shR, elR: arm.elR, aoR: arm.aoR, headY: hy} : {...STAND, shL: arm.shL, elL: arm.elL, aoL: arm.aoL, headY: hy};
+    if (f >= 1300) pose = {...pose, ...P({shR: arm.shR, shL: arm.shL, elR: arm.elR, elL: arm.elL, aoR: arm.aoR, aoL: arm.aoL, headY: 0})}; }
+  return heroOf(look, [x, TOP_Y, z], pose, Math.PI, {mouth: 'smile', blink: f > 1272 && f < 1278 ? 1 : 0}, {tieOff: true});
+};
+const CROWD: Extra[] = (() => { const a: Extra[] = []; for (let i = 0; i < 16; i++) { const sd = i % 2 ? 1 : -1, k = Math.floor(i / 2); a.push({p: [sd * (2.2 + (k % 2) * 0.9), TOP_Y, TOP_Z - 5.5 - Math.floor(k / 2) * 1.7 - (k % 2) * 0.4], ry: -sd * 1.25}); }
+  for (let i = 0; i < 5; i++) a.push({p: [-1.6 + i * 0.8, TOP_Y, TOP_Z - 13.5], ry: 0}); return a; })();
+const winTex = () => textTex('so-win', 128, 256, (g) => { g.fillStyle = '#E9D3B2'; g.fillRect(0, 0, 128, 256); for (let y = 10; y < 250; y += 18) for (let x = 10; x < 120; x += 20) { g.fillStyle = (x * 7 + y * 3) % 5 === 0 ? '#F7C873' : '#5E6A82'; g.fillRect(x, y, 10, 11); } });
+const TopWorld: React.FC<{f: number}> = ({f}) => {
+  const towers = useMemo(() => Array.from({length: 11}).map((_, i) => ({x: (i - 5) * 7.5 + (rnd(i) - 0.5) * 2, z: TOP_Z - 50 - rnd(i + 1) * 30, h: 12 + rnd(i + 2) * 20, w: 4 + rnd(i + 3) * 2.5})), []);
+  const crowd = CROWD.map((c, i) => ({...c, arm: f >= 1200 ? 0.5 + 0.35 * Math.sin(f * 1.3 + i) : 0}));
+  const conf = f >= 1206 ? Array.from({length: 140}).map((_, i) => ({p: [(rnd(i) - 0.5) * 12, TOP_Y + 7 - ((f - 1206) * 0.06 + rnd(i + 1) * 7) % 7, TOP_Z - 2 - rnd(i + 2) * 12] as V3, s: [0.07, 0.11, 0.01] as V3, r: [f * 0.2 + i, f * 0.13, i] as V3})) : [];
+  return (<>
+    {towers.map((t, i) => <mesh key={i} position={[t.x, TOP_Y + t.h / 2 - 2, t.z]}><boxGeometry args={[t.w, t.h, t.w]} /><meshStandardMaterial map={winTex()} roughness={0.8} /></mesh>)}
+    {[-4.8, 4.8, -6.4, 6.4].map((x, i) => <group key={i} position={[x, TOP_Y, TOP_Z - 6 - (i > 1 ? 6 : 0)]}>
+      <mesh position={[0, 2, 0]} rotation={[0, 0, 0.08]}><cylinderGeometry args={[0.1, 0.16, 4, 8]} /><M c="#8A6A48" /></mesh>
+      {Array.from({length: 6}).map((_, k) => <mesh key={k} position={[Math.cos(k) * 0.7, 4.0, Math.sin(k) * 0.7]} rotation={[Math.sin(k) * 0.6, k, Math.cos(k) * 0.6]}><boxGeometry args={[1.6, 0.05, 0.35]} /><M c="#3F7A4A" /></mesh>)}
+    </group>)}
+    <Extras items={crowd} suit="#17181B" tie={GOLD} max={40} />
+    {conf.length > 0 && <Inst id="conf" geo={() => new THREE.BoxGeometry(1, 1, 1)} c={GOLD} r={0.4} e={0.2} items={conf} max={140} shadow={false} />}
+  </>);
+};
+
+/* ======================= camera: 20 shots, every move used once ======================= */
+type Set = 'hall' | 'out' | 'stairs';
+type Shot = {a: number; b: number; set: Set; move: string; cam: (f: number) => Cam};
+const mid = (f: number, h: number): V3 => { const a = stairP(stairState('you', f).s, 0.45), b = stairP(stairState('bro', f).s, -0.45); return [0, (a[1] + b[1]) / 2 + h, (a[2] + b[2]) / 2]; };
+const sLin = (s0: number, v: number, f: number, f0: number) => s0 + v * (f - f0);
+export const SHOTS: Shot[] = [
+  {a: 0, b: 72, set: 'hall', move: 'diagonal crane-truck', cam: (f) => { const t = sm(k01(f, 0, 71)); return {pos: lv([-3.4, 5.4, 9.8], [-1.3, 4.3, 8.8], t), look: lv([0.4, 1.9, -2], [0.8, 2.0, -1.4], t), fov: 50}; }},
+  {a: 72, b: 132, set: 'hall', move: 'boom down', cam: (f) => { const t = sm(k01(f, 72, 131)); return {pos: lv([0, 5.0, 6.6], [0, 2.5, 6.3], t), look: lv([0, 2.7, 0], [0, 2.0, 0], t), fov: 50}; }},
+  {a: 132, b: 180, set: 'hall', move: "worm's-eye slide", cam: (f) => { const t = sm(k01(f, 132, 179)); return {pos: lv([0.45, 2.2, 2.7], [1.15, 2.15, 2.6], t), look: [0.8, 3.42, 0], fov: 50}; }},
+  {a: 180, b: 288, set: 'hall', move: 'whip pan', cam: (f) => { const w = k01(f, 228, 240); const e = w * w * (3 - 2 * w); const settle = sm(k01(f, 240, 287));
+    return {pos: lv([0.3, 1.9, 4.6], [0.0, 1.95, 4.7], settle), look: lv([0, 1.75, 0], [WALL_X, 2.3, DOOR_Z], e), fov: 44}; }},
+  {a: 288, b: 336, set: 'hall', move: 'lateral truck', cam: (f) => { const t = sm(k01(f, 288, 335)); return {pos: lv([3.4, 1.7, 4.4], [2.4, 1.6, 4.6], t), look: lv([0.7, 1.3, 0.6], [0.4, 1.3, 0.9], t), fov: 46}; }},
+  {a: 336, b: 384, set: 'hall', move: 'pan YOU → BRO', cam: (f) => { const t = sm(k01(f, 360, 376)); return {pos: [2.0, 1.8, 3.9], look: lv([0.8, 1.7, 1.5], [-0.8, 1.9, 0], t), fov: 46}; }},
+  {a: 384, b: 432, set: 'hall', move: 'pedestal up', cam: (f) => { const t = sm(k01(f, 384, 431)); return {pos: lv([0.1, 0.55, 4.6], [0.0, 1.7, 4.8], t), look: lv([-0.4, 1.1, 1.2], [0, 1.45, 1.5], t), fov: 48}; }},
+  {a: 432, b: 480, set: 'hall', move: 'half orbit', cam: (f) => { const a = lerp(0.55, -0.35, sm(k01(f, 432, 479))); return {pos: [Math.sin(a) * 3.7, 1.65, 1.7 + Math.cos(a) * 3.7], look: [0, 1.35, 1.7], fov: 46}; }},
+  {a: 480, b: 528, set: 'hall', move: 'overhead top-down', cam: (f) => { const r = lerp(0, 0.35, sm(k01(f, 480, 527))); return {pos: [0, 5.6, 2.7], look: [0, 0, 2.05], fov: 50, roll: r}; }},
+  {a: 528, b: 576, set: 'hall', move: 'steadicam follow', cam: (f) => { const x = Math.max(-6.2, -4.4 - 0.065 * (f - 528)); return {pos: [x + 3.2, 1.75 + Math.sin(f * 0.5) * 0.02, 2.2], look: [x - 4, 1.55, 2.2], fov: 50}; }},
+  {a: 576, b: 624, set: 'out', move: 'lens zoom-out', cam: (f) => { const t = sm(k01(f, 576, 623)); return {pos: [5.5, 4.6, 15.5], look: [0, 1.1, 0.4], fov: lerp(22, 34, t)}; }},
+  {a: 624, b: 720, set: 'out', move: 'reverse dolly', cam: (f) => { const z = outZ(f); const d = lerp(3.9, 3.5, k01(f, 624, 719)); return {pos: [0, 1.5, z + d], look: [0, 1.45, z], fov: 50}; }},
+  {a: 720, b: 768, set: 'stairs', move: 'tilt up', cam: (f) => { const t = sm(k01(f, 728, 766)); return {pos: [0.6, 1.2, 5.2], look: lv([0, 1.9, 1.0], [0, 10.5, -14], t), fov: 50}; }},
+  {a: 768, b: 864, set: 'stairs', move: 'parallel diagonal track', cam: (f) => { const p = stairP(kn(f, [[768, 5.2], [816, 6.8]]), 0); return {pos: [7.2, p[1] + 1.9, p[2] - 0.3], look: [0, p[1] + 1.2, p[2] - 0.5], fov: 46}; }},
+  {a: 864, b: 960, set: 'stairs', move: 'high rear + Dutch roll', cam: (f) => { const s = kn(f, [[864, 14.3], [912, 16.2]]); const p = stairP(s - 12.5, 1.3), l = stairP(s + 3.0, 0); return {pos: [p[0], p[1] + 5.4, p[2]], look: [l[0], l[1] + 1.2, l[2]], fov: 50, roll: lerp(0, -0.14, sm(k01(f, 864, 959)))}; }},
+  {a: 960, b: 1056, set: 'stairs', move: 'frontal crane up', cam: (f) => { const s = sLin(24.2, 0.04, f, 960); const p = stairP(s + 7, -0.5), l = stairP(s, 0); return {pos: [p[0], p[1] + lerp(2.4, 3.6, sm(k01(f, 960, 1055))), p[2]], look: [l[0], l[1] + 1.1, l[2]], fov: 50}; }},
+  {a: 1056, b: 1152, set: 'stairs', move: 'dolly zoom', cam: (f) => { const t = sm(k01(f, 1056, 1092)); const d = lerp(6.0, 9.5, t); const fov = 2 * Math.atan(Math.tan(25 * Math.PI / 180) * 6.0 / d) * 180 / Math.PI; const p = stairP(36.4, 0);
+    const sh = f >= 1092 && f < 1104 ? (1 - (f - 1092) / 12) * 0.18 : 0; return {pos: [-d, p[1] + 1.4 + Math.sin(f * 2.3) * sh, p[2] - 0.3 + Math.cos(f * 2.9) * sh], look: [0, p[1] + 1.1, p[2] - 0.3], fov}; }},
+  {a: 1152, b: 1200, set: 'stairs', move: 'jib rise over the lip', cam: (f) => { const t = sm(k01(f, 1152, 1199)); return {pos: [0.3, lerp(TOP_Y + 0.25, TOP_Y + 1.3, t), TOP_Z - 4.4], look: [0, lerp(TOP_Y + 0.6, TOP_Y + 1.05, t), TOP_Z + 0.6], fov: 48}; }},
+  {a: 1200, b: 1296, set: 'stairs', move: 'crane up and back', cam: (f) => { const t = sm(k01(f, 1200, 1295)); return {pos: lv([0.6, TOP_Y + 2.1, TOP_Z + 3.4], [0, TOP_Y + 4.6, TOP_Z + 6.6], t), look: lv([0, TOP_Y + 1.3, TOP_Z - 8], [0, TOP_Y + 2.0, TOP_Z - 12], t), fov: 50}; }},
+  {a: 1296, b: 1344, set: 'stairs', move: 'helix rise', cam: (f) => { const t = sm(k01(f, 1296, 1343)); const a = lerp(0.25, 1.2, t), r = lerp(8, 13, t); return {pos: [Math.sin(a) * r, TOP_Y + lerp(4.5, 10, t), TOP_Z - 5 + Math.cos(a) * r], look: [0, TOP_Y + 1.2, TOP_Z - 6], fov: 50}; }},
+];
+const shotAt = (f: number) => SHOTS.find((s) => f >= s.a && f < s.b) ?? SHOTS[SHOTS.length - 1];
+const heroAt = (who: Who, f: number): Hero => { const s = shotAt(f).set; if (s === 'hall') return who === 'you' ? youHall(f) : broHall(f); if (s === 'out') return outHero(who, f); return f >= 1200 ? topState(who, f) : stairHero(who, f); };
+
+/* ---- every 3D text object, for the clip check: name + 4 world corners ---- */
+const signCorners = (c: V3, w: number, h: number, ax: 'x' | 'z'): V3[] => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => (ax === 'x' ? [c[0], c[1] + v * h / 2, c[2] + u * w / 2] : [c[0] + u * w / 2, c[1] + v * h / 2, c[2]]) as V3);
+const texts3D = (f: number): {name: string; pts: V3[]}[] => {
+  const s = shotAt(f).set;
+  if (s === 'hall') return [{name: 'EXIT sign', pts: signCorners([WALL_X + 0.12, 2.8, DOOR_Z], 1.9, 0.42, 'x')}];
+  if (s === 'stairs' && f < 768) return [{name: 'THE TOP sign', pts: signCorners([0, 3.05, 0.43], 1.5, 0.42, 'z')}];
+  return [];
+};
+/* a text is "clipped" when it is readable (> 24 px tall) and some, not all, of its corners are on screen */
+export const clipList = (f: number, c: Cam) => texts3D(f).filter((t) => { const pr = t.pts.map((p) => project(c, p)); const front = pr.filter((q) => q[2]); if (front.length < 4) return false;
+  const inn = pr.filter(([x, y]) => x >= 0 && x <= W && y >= 0 && y <= H).length; const hpx = Math.abs(pr[2][1] - pr[1][1]); return inn > 0 && inn < 4 && hpx > 24; }).map((t) => t.name);
+
+/* ======================= 2D overlay ======================= */
+const SAFE = {l: 60, r: W - 60, t: 230, b: H - 330};
+const TAG_OFF = new Set([0, 2, 8, 19]); // establishing, ticker insert, overhead, helix
+type Bub = {who: Who; from: number; to: number; text: string};
+const BUBS: Bub[] = [{who: 'you', from: 340, to: 364, text: 'you coming?'}, {who: 'bro', from: 1204, to: 1232, text: 'we made it.'}];
+type Lab = {from: number; to: number; text: string; at: (f: number) => V3};
+const LABS: Lab[] = [
+  {from: 794, to: 828, text: 'DEBT', at: (f) => bPos(BOULDERS[0], f)},
+  {from: 890, to: 924, text: 'SETBACKS', at: (f) => bPos(BOULDERS[1], f)},
+  {from: 972, to: 1016, text: 'HATERS', at: (f) => { const s = 24 + 0.045 * (f - 960) + 5.5; const p = stairP(s, 0); return [0, p[1] + 1.2, p[2]]; }},
+  {from: 1068, to: 1094, text: 'GIVE UP', at: (f) => bPos(BOULDERS[2], f)},
+];
+const pill = (cx: number, w: number) => Math.max(SAFE.l + w / 2, Math.min(SAFE.r - w / 2, cx));
+const Overlay: React.FC<{f: number; c: Cam; debug?: boolean}> = ({f, c, debug}) => {
+  const si = SHOTS.indexOf(shotAt(f));
+  const tw = 136; void tw; const tags = TAG_OFF.has(si) || (f >= 556 && f < 590) ? [] : (['bro', 'you'] as Who[]).map((w) => { const h = heroAt(w, f).head; const [x, y, ok] = project(c, [h[0], h[1] + 0.34, h[2]]); return {w, x, y, ok}; })
+    .filter((t) => t.ok && t.x > SAFE.l && t.x < SAFE.r && t.y > SAFE.t && t.y < SAFE.b);
+  if (tags.length === 2 && Math.abs(tags[0].x - tags[1].x) < 148 && Math.abs(tags[0].y - tags[1].y) < 60) { const m = (tags[0].x + tags[1].x) / 2; const l = tags[0].x < tags[1].x ? 0 : 1; tags[l].x = m - 74; tags[1 - l].x = m + 74; }
+  const cut = SHOTS.find((s) => s.a === f) ? 0 : 1;
+  return (<AbsoluteFill style={{pointerEvents: 'none'}}>
+    {tags.map((t) => { const w = 136; const sc = cut; void sc;
+      return <div key={t.w} style={{position: 'absolute', left: pill(t.x, w) - w / 2, top: t.y - 52, width: w, textAlign: 'center'}}>
+        <span style={{display: 'inline-block', fontFamily: DISP, fontSize: 34, letterSpacing: '0.05em', padding: '5px 18px 3px', borderRadius: 999, background: '#FFFFFF', color: '#111', boxShadow: '0 4px 12px rgba(0,0,0,0.35)'}}>{t.w.toUpperCase()}</span>
+        <div style={{width: 0, height: 0, margin: '0 auto', borderLeft: '8px solid transparent', borderRight: '8px solid transparent', borderTop: '10px solid #FFFFFF'}} /></div>; })}
+    {BUBS.map((b, i) => { if (f < b.from || f >= b.to) return null; const h = heroAt(b.who, f).head; const [x0, y0, ok] = project(c, [h[0], h[1] + 0.34, h[2]]); if (!ok) return null;
+      const w = b.text.length * 30 + 64; const x = pill(x0, w); const y = Math.max(SAFE.t + 90, Math.min(SAFE.b, y0 - 64)); const lf = f - b.from; const o = Math.min(1, (b.to - f) / 4);
+      return <div key={i} style={{position: 'absolute', left: x - w / 2, width: w, top: y - 90, textAlign: 'center', opacity: o, transform: `scale(${0.8 + 0.2 * outE(lf / 4)})`, transformOrigin: '50% 100%'}}>
+        <span style={{display: 'inline-block', fontFamily: MONO, fontSize: 50, padding: '12px 26px', borderRadius: 20, background: '#FFFFFF', color: '#111', boxShadow: '0 8px 24px rgba(0,0,0,0.4)', whiteSpace: 'nowrap'}}>{b.text}</span>
+        <div style={{width: 0, height: 0, margin: '0 auto', borderLeft: '12px solid transparent', borderRight: '12px solid transparent', borderTop: '15px solid #FFFFFF'}} /></div>; })}
+    {LABS.map((l, i) => { if (f < l.from || f >= l.to) return null; const [x0, y0, ok] = project(c, l.at(f)); if (!ok) return null; const w = l.text.length * 44 + 40;
+      if (x0 < SAFE.l - 40 || x0 > SAFE.r + 40 || y0 < SAFE.t - 40 || y0 > SAFE.b + 200) return null;
+      const x = pill(x0, w), y = Math.max(SAFE.t + 40, Math.min(SAFE.b - 40, y0)); const lf = f - l.from; const o = Math.min(1, lf / 2, (l.to - f) / 3);
+      return <div key={i} style={{position: 'absolute', left: x - w / 2, width: w, top: y - 40, textAlign: 'center', opacity: o, transform: `scale(${0.7 + 0.3 * outE(lf / 4)})`}}>
+        <span style={{fontFamily: DISP, fontSize: 72, color: '#FFFFFF', WebkitTextStroke: '8px #111', paintOrder: 'stroke fill', letterSpacing: '0.02em', whiteSpace: 'nowrap'}}>{l.text}</span></div>; })}
+    {/* hook, readable on frame 0 */}
+    {f < 72 && <div style={{position: 'absolute', top: SAFE.t + 20, left: SAFE.l, right: W - SAFE.r, textAlign: 'center', opacity: Math.min(1, (72 - f) / 6)}}>
+      <div style={{fontFamily: DISP, fontSize: 84, lineHeight: 1.05, color: '#FFFFFF', WebkitTextStroke: '8px #111', paintOrder: 'stroke fill'}}>SAME WHEEL.</div>
+      {f >= 12 && <div style={{fontFamily: DISP, fontSize: 84, lineHeight: 1.05, color: GOLD, WebkitTextStroke: '8px #111', paintOrder: 'stroke fill', transform: `scale(${0.8 + 0.2 * outE((f - 12) / 4)})`}}>SAME SALARY.</div>}</div>}
+    {/* end line */}
+    {f >= 1240 && <div style={{position: 'absolute', top: SAFE.t + 40, left: SAFE.l, right: W - SAFE.r, textAlign: 'center'}}>
+      <div style={{fontFamily: DISP, fontSize: 80, lineHeight: 1.06, color: '#FFFFFF', WebkitTextStroke: '8px #111', paintOrder: 'stroke fill', transform: `scale(${0.8 + 0.2 * outE((f - 1240) / 4)})`}}>TAG THE BRO</div>
+      {f >= 1252 && <div style={{fontFamily: DISP, fontSize: 80, lineHeight: 1.06, color: GOLD, WebkitTextStroke: '8px #111', paintOrder: 'stroke fill', transform: `scale(${0.8 + 0.2 * outE((f - 1252) / 4)})`}}>YOU'D CLIMB WITH.</div>}</div>}
+    <AbsoluteFill style={{background: '#FFF8EA', opacity: f >= 556 && f < 592 ? (f < 576 ? sm(k01(f, 556, 575)) : 1 - k01(f, 576, 591)) : 0}} />
+    <AbsoluteFill style={{background: '#000', opacity: f >= 1316 ? k01(f, 1316, 1343) : 0}} />
+    <AbsoluteFill style={{background: 'radial-gradient(ellipse at 50% 50%, transparent 60%, rgba(0,0,0,0.35) 100%)'}} />
+    {debug && (() => { const cl = clipList(f, c); return cl.length ? <div style={{position: 'absolute', left: 0, top: 0, width: 200, height: 60, background: '#FF0000', color: '#fff', fontSize: 14}}>{cl.join(', ')}</div> : null; })()}
+  </AbsoluteFill>);
+};
+
+/* ======================= composition ======================= */
+const useFonts = () => {
+  const [h] = React.useState(() => delayRender('so-fonts')); const [ok, setOk] = React.useState(false);
+  React.useEffect(() => { Promise.all([new FontFace(DISP, `url(${staticFile('InterDisplay-Black.otf')})`).load(), new FontFace(MONO, `url(${staticFile('Inter-Bold.otf')})`).load()])
+    .then((fs) => { fs.forEach((x) => document.fonts.add(x)); setOk(true); continueRender(h); }); }, [h]);
+  return ok;
+};
+export const StepOff: React.FC<{debug?: boolean}> = ({debug}) => {
+  const f = useCurrentFrame(); const ok = useFonts(); const shot = shotAt(f); const c = shot.cam(f);
+  if (!ok) return null;
+  const top = f >= 1152;
+  const bg = shot.set === 'hall' ? '#2A2D32' : top ? '#F3C9A6' : '#4A4E56';
+  const fog: [string, number, number] | undefined = shot.set === 'hall' ? ['#33373D', 12, 34] : top ? ['#F2CDB0', 40, 140] : ['#5A5E66', 14, 70];
+  return (<AbsoluteFill style={{background: '#000'}}>
+    <Scene3 c={c} bg={bg} fog={fog} env={0.35} exp={shot.set === 'hall' ? 1.15 : top ? 1.0 : 1.1}>
+      {shot.set === 'hall' && <Hall f={f} c={c} />}{shot.set === 'out' && <Outside f={f} c={c} />}{shot.set === 'stairs' && <Stairs f={f} c={c} />}
+    </Scene3>
+    <Overlay f={f} c={c} debug={debug} />
+  </AbsoluteFill>);
+};
+void toWorld; void M;
