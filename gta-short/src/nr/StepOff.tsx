@@ -93,7 +93,15 @@ const tieArms = (f: number, s: 'R' | 'L'): Pose => {
   const A = (sh: number, el: number, ao: number) => (s === 'R' ? P({shR: sh, elR: el, aoR: ao}) : P({shL: sh, elL: el, aoL: ao}));
   const pump = f >= 436 && f < 454 ? Math.sin((f - 436) / 18 * Math.PI * 6) * 7 : 0;
   const shake = {...A(52 + pump, 18, -10)};
-  const pose = keyP(f, [[432, STAND], [436, shake], [454, shake], [462, STAND], [468, A(38, 118, -30)], [480, A(38, 118, -30)], [485, A(85, 10, 75)], [500, STAND]]);
+  /* reach for the knot: the upper arm swings back first so the hand rises up the shirt front, never out toward the other man */
+  type T3 = [number, number, number]; const path = (K: T3[], U: number[], u: number) => { let j = 0; while (j < K.length - 2 && u > U[j + 1]) j++; const v = (u - U[j]) / (U[j + 1] - U[j]); return A(...(K[j].map((x, i) => lerp(x, K[j + 1][i], v)) as T3)); };
+  const KN: T3[] = [[4, 10, 6], [-25, 70, -15], [-20, 110, -45], [5, 135, -55]];
+  /* the rip: up and out to the side (+z), so the two hands never cross in front */
+  const RIP: T3[] = [[5, 135, -55], [20, 140, 30], [50, 110, 70], [85, 10, 75]];
+  const pose = f >= 462 && f <= 480 ? path(KN, [0, 0.35, 0.7, 1], sm(k01(f, 462, 471)))
+    : f > 480 && f <= 485 ? path(RIP, [0, 0.3, 0.6, 1], 1 - (1 - k01(f, 480, 485)) ** 2)
+    : f > 485 && f < 500 ? path([RIP[3], [30, 10, 75], [10, 10, 60], [4, 10, 6]], [0, 0.35, 0.65, 1], sm(k01(f, 485, 500))) // arm drops at the side, not across the front
+    : keyP(f, [[432, STAND], [436, shake], [454, shake], [462, STAND]]);
   const hp = kn(f, [[496, 0], [502, 32], [512, 32], [518, 0]]);
   return {...pose, headP: hp, headY: f >= 518 ? 0 : 0};
 };
@@ -104,7 +112,9 @@ const tieFly = (f: number, who: Who): {p: V3; r: V3} | null => {
   const vx = who === 'you' ? 0.35 : -0.35, vz = 2.4, vy = 2.1; let y = 1.3 + vy * t - 4.9 * t * t;
   const land = y <= 0.012; const tl = land ? (vy + Math.sqrt(vy * vy + 4 * 4.9 * 1.288)) / 9.8 : t;
   y = Math.max(0.012, y); const p: V3 = [x0 + vx * tl, y, 1.86 + vz * tl];
-  return {p, r: land ? [-Math.PI / 2, 0, who === 'you' ? 0.7 : -0.5] : [t * 9, t * 4, t * 6]};
+  /* the tumble is written backwards from the landed pose and slows to rest on touchdown, so the tie never flips in one frame */
+  const R: V3 = [-Math.PI / 2, 0, who === 'you' ? 0.7 : -0.5]; const tlnd = (vy + Math.sqrt(vy * vy + 4 * 4.9 * 1.288)) / 9.8, x = Math.max(0, tlnd - t), g = x * x / (x + 0.12);
+  return {p, r: [R[0] - 9 * g, R[1] - 4 * g, R[2] - 6 * g]};
 };
 const Hall: React.FC<{f: number; c: Cam}> = ({f, c}) => {
   const you = youHall(f), bro = broHall(f);
@@ -137,7 +147,7 @@ const Hall: React.FC<{f: number; c: Cam}> = ({f, c}) => {
       {[-0.63, 0.63].map((dx) => <mesh key={dx} position={[x + dx, AX, z]} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.06, 0.06, 0.18, 10]} /><M c="#8D939B" m={0.6} r={0.4} /></mesh>)}
       {[-0.66, 0.66].map((dx) => [-1, 1].map((sd) => <mesh key={`${dx}${sd}`} position={[x + dx, AX / 2, z + sd * 0.45]} rotation={[sd * 0.5, 0, 0]}><boxGeometry args={[0.05, AX * 1.1, 0.05]} /><M c="#6E747C" m={0.5} r={0.5} /></mesh>))}
       {/* salary ticker */}
-      {(() => { const row = ROWS.indexOf(z), y = TK_Y(row), hero = row === 0 && x === COLS[YOU_W]; const insert = f >= 132 && f < 180 && !hero;
+      {(() => { const row = ROWS.indexOf(z), y = TK_Y(row), hero = row === 0 && x === COLS[YOU_W]; const insert = (f >= 132 && f < 180 && !hero) || (f >= 180 && row > 0); // once inside the wheels, wheels, posts and screens cross the back rows' numbers: show their charts instead
         return (<><mesh position={[x, (AX + RR + y - 0.22) / 2, z]}><boxGeometry args={[0.04, y - 0.22 - (AX + RR), 0.04]} /><M c="#6E747C" m={0.5} r={0.5} /></mesh>
         <mesh position={[x, y, z]}><boxGeometry args={[1.22, 0.44, 0.08]} /><M c="#0A0C0B" r={0.5} /></mesh>
         <mesh position={[x, y, z + 0.041]}><planeGeometry args={[1.18, 0.4]} /><meshBasicMaterial map={insert || cropped(c, signCorners([x, y, z + 0.05], 1.18, 0.4, 'z')) ? blankTex() : tickTex(fmt(tickVal(COLS.indexOf(x), f, row)))} toneMapped={false} /></mesh></>); })()}
@@ -488,9 +498,17 @@ const tagsAt = (f: number) => { const c = shotAt(f).cam(f); const si = SHOTS.ind
   const tags = TAG_OFF.has(si) || (f >= 556 && f < 590) ? [] : (['bro', 'you'] as Who[]).map((w) => { const h = heroAt(w, f).head; const [x, y, ok] = project(c, [h[0], h[1] + 0.34, h[2]]); return {w, x, y, ok}; })
     .filter((t) => t.ok && t.x > SAFE.l && t.x < SAFE.r && t.y > SAFE.t && t.y < SAFE.b && !BUBS.some((b) => b.who === t.w && f >= b.from && f < b.to));
   if (tags.length === 2 && Math.abs(tags[0].x - tags[1].x) < 148 && Math.abs(tags[0].y - tags[1].y) < 60) { const m = (tags[0].x + tags[1].x) / 2; const l = tags[0].x < tags[1].x ? 0 : 1; tags[l].x = m - 74; tags[1 - l].x = m + 74; }
+  for (const t of tags) { const o = heroAt(t.w === 'you' ? 'bro' : 'you', f).head; const [hx, hy, hok] = project(c, o); const [, ht] = project(c, [o[0], o[1] + 0.2, o[2]]);
+    const r = Math.abs(hy - ht) + 6; const oy = Math.min(t.y, hy + r) - Math.max(t.y - 50, hy - r); // a tag never sits on the other man's face: slide it clear sideways
+    if (hok && oy > 0) { const need = r + 58 - Math.abs(t.x - hx); if (need > 0) t.x += Math.sign(t.x - hx || 1) * need * Math.min(1, oy / 24); } }
   const labBoxes = LABS.filter((l) => f >= l.from && f < l.to).map((l) => { const [x0, y0, ok] = project(c, l.at(f)); const w = l.text.length * 44 + 40; return ok ? {x: pill(x0, w), y: Math.max(SAFE.t + 40, Math.min(SAFE.b - 40, y0)), w} : null; }).filter((b): b is {x: number; y: number; w: number} => !!b);
   for (let i = tags.length - 1; i >= 0; i--) if (labBoxes.some((b) => Math.abs(tags[i].x - b.x) < b.w / 2 + 70 && Math.abs(tags[i].y - 34 - b.y) < 80)) tags.splice(i, 1);
   return tags; };
+/* tag positions eased over a few frames so a running man's head bob doesn't shake his tag */
+const tagCache = new Map<number, ReturnType<typeof tagsAt>>(); const tagsC = (f: number) => { let t = tagCache.get(f); if (!t) { t = tagsAt(f); tagCache.set(f, t); } return t; };
+const tagsSmooth = (f: number) => { const sh = shotAt(f); return tagsC(f).map((t) => { let x = 0, y = 0, w = 0;
+  for (let k = -3; k <= 3; k++) { const g = f + k; if (g < sh.a || g >= sh.b) continue; const u = tagsC(g).find((q) => q.w === t.w); if (!u) continue; const q = 4 - Math.abs(k); x += q * u.x; y += q * u.y; w += q; }
+  return {...t, x: x / w, y: y / w}; }); };
 /* a tag that is about to be hidden, or that would only show for a moment, fades instead of blinking */
 const tagAlpha = (w: Who, f: number) => { const sh = shotAt(f); const on = (g: number) => tagsAt(g).some((t) => t.w === w);
   if (!on(f)) return 0; let a = f, b = f; while (a - 1 >= sh.a && f - a < 12 && on(a - 1)) a--; while (b + 1 < sh.b && b - f < 12 && on(b + 1)) b++;
@@ -498,12 +516,12 @@ const tagAlpha = (w: Who, f: number) => { const sh = shotAt(f); const on = (g: n
   return Math.min(1, atStart ? 1 : (f - a + 1) / 5, atEnd ? 1 : (b - f + 1) / 5); };
 const Overlay: React.FC<{f: number; c: Cam; debug?: boolean}> = ({f, c, debug}) => {
   const si = SHOTS.indexOf(shotAt(f));
-  const tags = tagsAt(f).map((t) => ({...t, o: tagAlpha(t.w, f)})).filter((t) => t.o > 0.01); void si;
+  const tags = tagsSmooth(f).map((t) => ({...t, o: tagAlpha(t.w, f)})).filter((t) => t.o > 0.01); void si;
   const cut = SHOTS.find((s) => s.a === f) ? 0 : 1;
   return (<AbsoluteFill style={{pointerEvents: 'none'}}>
     {tags.map((t) => { const w = 136; const sc = cut; void sc;
       return <div key={t.w} style={{position: 'absolute', left: pill(t.x, w) - w / 2, top: t.y - 52, width: w, textAlign: 'center', opacity: t.o}}>
-        <span style={{display: 'inline-block', fontFamily: DISP, fontSize: 34, letterSpacing: '0.05em', padding: '5px 18px 3px', borderRadius: 999, background: '#FFFFFF', color: '#111', boxShadow: '0 4px 12px rgba(0,0,0,0.35)'}}>{t.w.toUpperCase()}</span>
+        <span style={{display: 'inline-block', fontFamily: DISP, fontSize: 34, letterSpacing: '0.05em', padding: '5px 18px 3px', borderRadius: 999, background: '#FFFFFF', color: '#111', boxShadow: '0 0 0 2px rgba(17,17,17,0.5), 0 4px 12px rgba(0,0,0,0.35)'}}>{t.w.toUpperCase()}</span>
         <div style={{width: 0, height: 0, margin: '0 auto', borderLeft: '8px solid transparent', borderRight: '8px solid transparent', borderTop: '10px solid #FFFFFF'}} /></div>; })}
     {BUBS.map((b, i) => { if (f < b.from || f >= b.to) return null; const h = heroAt(b.who, f).head; const [x0, y0, ok] = project(c, [h[0], h[1] + 0.34, h[2]]); if (!ok) return null;
       const w = b.text.length * 30 + 64; const x = pill(x0, w); const y = Math.max(SAFE.t + 90, Math.min(SAFE.b, y0 - 64)); const lf = f - b.from; const o = Math.min(1, (b.to - f) / 4);
@@ -551,4 +569,4 @@ export const StepOff: React.FC<{debug?: boolean}> = ({debug}) => {
   </AbsoluteFill>);
 };
 void toWorld; void M;
-export const __dbg = {heroAt: (w: 'you' | 'bro', f: number) => heroAt(w, f), shotAt: (f: number) => shotAt(f), SHOTS, tread, suitPoints, tagAlpha, tagsAt, contactRaw, stairState, nosing, groundO, stairRaw};
+export const __dbg = {heroAt: (w: 'you' | 'bro', f: number) => heroAt(w, f), shotAt: (f: number) => shotAt(f), SHOTS, tread, suitPoints, tagAlpha, tagsAt, tagsSmooth, contactRaw, stairState, nosing, groundO, stairRaw};
