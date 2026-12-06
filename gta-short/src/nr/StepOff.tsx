@@ -422,7 +422,7 @@ const topState = (who: Who, f: number): Hero => {
   const z = kn(f, [[1200, TOP_Z - 0.75], [1250, TOP_Z - 3.0]], (t) => t);
   const walking = f < 1250; let pose: Pose = walking ? walkP((f - 1200) / 16 + (me ? 0 : 0.5)) : STAND;
   if (!walking) { const hy = kn(f, [[1252, 0], [1258, me ? -40 : 40], [1290, me ? -40 : 40], [1298, 0]]);
-    const arm = keyP(f, [[1262, STAND], [1270, P({shR: 62, elR: 8, aoR: 34, shL: 62, elL: 8, aoL: 34})], [1282, P({shR: 62, elR: 8, aoR: 34, shL: 62, elL: 8, aoL: 34})], [1290, STAND], [1300, STAND], [1308, P({shR: 165, shL: 165, elR: 10, elL: 10, aoR: 20, aoL: 20})]]);
+    const arm = keyP(f, [[1262, STAND], [1270, P({shR: 62, elR: 8, aoR: 13, shL: 62, elL: 8, aoL: 13})], [1282, P({shR: 62, elR: 8, aoR: 13, shL: 62, elL: 8, aoL: 13})], [1290, STAND], [1300, STAND], [1308, P({shR: 165, shL: 165, elR: 10, elL: 10, aoR: 13, aoL: 13})]]);
     pose = me ? {...STAND, shR: arm.shR, elR: arm.elR, aoR: arm.aoR, headY: hy} : {...STAND, shL: arm.shL, elL: arm.elL, aoL: arm.aoL, headY: hy};
     if (f >= 1300) pose = {...pose, ...P({shR: arm.shR, shL: arm.shL, elR: arm.elR, elL: arm.elL, aoR: arm.aoR, aoL: arm.aoL, headY: 0})}; }
   return heroOf(look, [x, TOP_Y, z], pose, Math.PI, {mouth: 'smile', blink: f > 1272 && f < 1278 ? 1 : 0}, {tieOff: true});
