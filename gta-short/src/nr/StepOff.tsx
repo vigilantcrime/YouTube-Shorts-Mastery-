@@ -203,7 +203,7 @@ const tread = (z: number) => { const s = -z / RUN; if (s < 0) return 0; if (s >=
 const ALPHA = Math.atan2(RISE, RUN); // stair slope
 /* the line through the step nosings: what a sitting, lying or crawling body rests on */
 const nosing = (z: number) => { const s = -z / RUN; return s < 0 ? Math.max(0, RISE * (s + 1)) : s >= NST ? TOP_Y : Math.min(TOP_Y, RISE * (s + 1)); };
-const FSIT = P({lean: 6, hipL: 148, hipR: 138, kneeL: 44, kneeR: 34, shL: 24, shR: 18, elL: 34, elR: 30, aoL: 16, aoR: 16, headP: 8}); // sat down hard: torso upright, legs up the steps
+const FSIT = P({lean: 6, hipL: 148, hipR: 138, kneeL: 44, kneeR: 34, shL: 52, shR: 46, elL: 62, elR: 58, aoL: 16, aoR: 16, headP: 8}); // sat down hard: torso upright, legs up the steps
 const FALLP = P({lean: -14, hipL: 140, hipR: 126, kneeL: 40, kneeR: 30, shL: 150, shR: 122, elL: 22, elR: 40, aoL: 22, aoR: 30, headP: -14}); // thrown onto their backsides, arms flung up
 const CRAWLP = (c: number) => P({lean: 84, hipL: 25 - c * 10, hipR: 25 + c * 10, kneeL: 112, kneeR: 112, shL: 84 + c * 12, shR: 84 - c * 12, elL: 50, elR: 50, headP: -50}); // hands and knees, torso along the slope
 /* climbing legs: each shoe plants level on a real tread and swings two treads up over the nosing (two-bone IK) */
@@ -227,15 +227,15 @@ const stairState = (who: Who, f: number): SH => {
       const sh = 4.6 + climbV * 48; if (f < 848) return {s: sh - 2.4 * outE(k01(f, 816, 826)), m: 'down', ry: Math.PI, t: f - 816};
       if (f < 862) return {s: sh - 2.4, m: 'pull', ry: Math.PI, t: f - 848}; return {s: sh - 2.4 + climbV * (f - 862), m: 'climb', ry: Math.PI}; }
     if (f < 816) return {s: 4 + climbV * (f - 768), m: 'climb', ry: Math.PI};
-    const sb = 4 + climbV * 48; if (f < 836) return {s: lerp(sb, 6.4, sm(k01(f, 822, 836))), m: f < 822 ? 'stand' : 'turn', ry: kn(f, [[818, Math.PI], [830, 0.15]])};
+    const sb = 4 + climbV * 48; if (f < 836) return {s: lerp(sb, 6.4, sm(k01(f, 822, 836))), m: f < 822 ? 'stand' : 'turn', ry: kn(f, [[818, Math.PI], [830, 0.15]]), t: f - 816};
     if (f < 862) return {s: 6.4, m: 'help', ry: 0.15, t: f - 836}; return {s: 6.4 + climbV * (f - 862), m: 'climb', ry: kn(f, [[862, 0.15], [870, Math.PI]])};
   }
   if (f < 960) { // D2 · SETBACKS hits BRO at 912, YOU pulls him up
     if (!me) { if (f < 912) return {s: 14 + climbV * (f - 864), m: 'climb', ry: Math.PI};
-      const sh = 14 + climbV * 48; if (f < 944) return {s: sh - 2.4 * outE(k01(f, 912, 922)), m: 'down', ry: Math.PI, t: f - 912};
-      if (f < 956) return {s: sh - 2.4, m: 'pull', ry: Math.PI, t: f - 944}; return {s: sh - 2.4 + climbV * (f - 956), m: 'climb', ry: Math.PI}; }
+      const sh = 14 + climbV * 48; if (f < 942) return {s: sh - 2.4 * outE(k01(f, 912, 922)), m: 'down', ry: Math.PI, t: f - 912};
+      if (f < 956) return {s: sh - 2.4, m: 'pull', ry: Math.PI, t: f - 942}; return {s: sh - 2.4 + climbV * (f - 956), m: 'climb', ry: Math.PI}; }
     if (f < 912) return {s: 14.6 + climbV * (f - 864), m: 'climb', ry: Math.PI};
-    const sb = 14.6 + climbV * 48; if (f < 932) return {s: lerp(sb, 16.4, sm(k01(f, 918, 932))), m: f < 918 ? 'stand' : 'turn', ry: kn(f, [[914, Math.PI], [926, -0.15]])};
+    const sb = 14.6 + climbV * 48; if (f < 932) return {s: lerp(sb, 16.4, sm(k01(f, 918, 932))), m: f < 918 ? 'stand' : 'turn', ry: kn(f, [[914, Math.PI], [926, -0.15]]), t: f - 912};
     if (f < 956) return {s: 16.4, m: 'help', ry: -0.15, t: f - 932}; return {s: 16.4 + climbV * (f - 956), m: 'climb', ry: kn(f, [[956, -0.15], [964, -Math.PI]])};
   }
   if (f < 1056) return {s: (me ? 24.4 : 24) + 0.045 * (f - 960), m: 'shield', ry: Math.PI}; // D3 · HATERS
@@ -243,7 +243,7 @@ const stairState = (who: Who, f: number): SH => {
     const b = me ? 34.4 : 34; if (f < 1070) return {s: b + 0.05 * (f - 1056), m: 'climb', ry: Math.PI};
     const s0 = b + 0.7; if (f < 1092) return {s: s0, m: 'brace', ry: Math.PI, t: f - 1070};
     const s1 = s0 - 1.6 * outE(k01(f, 1092, 1100)); if (f < 1104) return {s: s1, m: 'down', ry: Math.PI, t: f - 1092};
-    if (f < 1128) return {s: s0 - 1.6 + 0.6 * k01(f, 1104, 1128), m: 'crawl', ry: Math.PI, t: f - 1104};
+    if (f < 1128) return {s: s0 - 1.6 + 0.6 * sm(k01(f, 1104, 1127)), m: 'crawl', ry: Math.PI, t: f - 1104};
     if (f < 1140) return {s: s0 - 1.0, m: 'pull', ry: Math.PI, t: f - 1128}; return {s: s0 - 1.0 + climbV * (f - 1140), m: 'climb', ry: Math.PI};
   }
   // E1 · over the top
@@ -253,27 +253,45 @@ const stairState = (who: Who, f: number): SH => {
 const battered = (f: number) => (f >= 1092 ? 1 : f >= 912 ? 0.55 : f >= 816 ? 0.3 : 0);
 /* contact solve: in every non-cyclic stair moment the lowest body point rests exactly on the stepped treads (no sinking, no hovering);
    the offset is max-filtered then averaged over neighbouring frames so it never pops */
+/* how much a body rests on the step edges (sitting, lying, crawling) rather than standing on the treads */
+const lyingW = (who: Who, f: number) => { const st = stairState(who, f); const t = st.t ?? 0;
+  if (st.m === 'down') return sm(t / 9); if (st.m === 'crawl') return 1; if (st.m === 'pull') return f >= 1128 ? 1 - sm(t / 12) : 1; return 0; };
 const GROUNDED: StairMode[] = ['stand', 'turn', 'down', 'help', 'pull', 'brace', 'crawl', 'look'];
 const oCache = new Map<string, number>();
 const contactRaw = (who: Who, f: number) => { const key = who + f; const hit = oCache.get(key); if (hit !== undefined) return hit;
   let o = 0; if (f >= 720 && f < 1200 && GROUNDED.length) { const h = stairBlend(who, f); o = -Infinity;
-    const lying = ['down', 'crawl', 'pull'].includes(stairState(who, f).m); const pts = suitPoints(h.fig);
-    pts.forEach((q, i) => { const shoe = i % 5 >= 2 && i < 10; o = Math.max(o, (shoe && !lying ? tread(q.c.z) : nosing(q.c.z)) - (q.c.y - q.r)); }); }
+    const wl = lyingW(who, f); const pts = suitPoints(h.fig);
+    pts.forEach((q, i) => { const shoe = i % 5 >= 2 && i < 10; o = Math.max(o, (shoe ? tread(q.c.z) : lerp(tread(q.c.z), nosing(q.c.z), wl)) - (q.c.y - q.r)); }); 
+    if (LYING.includes(stairState(who, f).m)) o = Math.max(0, o); } // lying bodies are already rested exactly (and eased) in stairRaw: only fix what a cross-fade pushes in
   oCache.set(key, o); return o; };
 const coneOff = (who: Who, f: number, sh: Shot) => { let m = -Infinity; for (let k = -8; k <= 8; k++) if (shotAt(f + k) === sh) m = Math.max(m, contactRaw(who, f + k) - (k > 0 ? 0.2 : 0.15) * Math.abs(k)); return m; };
-const contactOff = (who: Who, f: number) => { const sh = shotAt(f); let a = 0, w = 0; for (let j = -2; j <= 2; j++) if (shotAt(f + j) === sh) { const q = 3 - Math.abs(j); a += q * coneOff(who, f + j, sh); w += q; } return a / w; }; // never below the treads; rises ≤8 cm, settles ≤15 cm a frame
+const contactOff = (who: Who, f: number) => { const sh = shotAt(f); let a = 0, w = 0; for (let j = -2; j <= 2; j++) if (shotAt(f + j) === sh) { const q = 3 - Math.abs(j); a += q * coneOff(who, f + j, sh); w += q; } return Math.max(a / w, contactRaw(who, f)); }; // never below the treads; rises ≤8 cm, settles ≤15 cm a frame
 const stairHero = (who: Who, f: number): Hero => { const h = stairBlend(who, f); const o = contactOff(who, f); const fig = {...h.fig, p: add(h.fig.p, [0, o, 0])};
   const pts = suitPoints(fig), hc = pts[pts.length - 1].c; return {fig, head: [hc.x, hc.y, hc.z]}; };
 const ankOf = (g: FigS): [number, number] => g.ank ?? [(-g.pose.hipL + g.pose.kneeL) * 0.4, (-g.pose.hipR + g.pose.kneeR) * 0.4];
 const ankBlend = (a: FigS, b: FigS, u: number): [number, number] | undefined => { if (!a.ank && !b.ank) return undefined; const x = ankOf(a), y = ankOf(b); return [lerp(x[0], y[0], u), lerp(x[1], y[1], u)]; };
 const stairBlend = (who: Who, f: number): Hero => {
   const raw = stairRaw(who, f); const m = stairState(who, f).m; const sh = shotAt(f);
-  for (let k = 1; k <= 14; k++) { const g = f - k; if (shotAt(g) !== sh) break; const pm = stairState(who, g).m; const win = pm === 'pull' ? 14 : 8; if (pm !== m) { if (k > win) break;
+  for (let k = 1; k <= 14; k++) { const g = f - k; if (shotAt(g) !== sh) break; const pm = stairState(who, g).m; const win = pm === 'pull' ? 14 : 8; if (pm !== m) { if (k > win || m === 'down' || (m === 'pull' && pm === 'crawl') || (m === 'crawl' && pm === 'down')) break;
     const prev = stairRaw(who, g).fig; const u = sm(k / (win + 1)); const {look, face, pose: _a, p: _b, ry: _c, ...rest} = raw.fig; void _a; void _b; void _c;
     return heroOf(look, lv(prev.p, raw.fig.p, u), mixP(prev.pose, raw.fig.pose, u), lerp(prev.ry ?? 0, raw.fig.ry ?? 0, u), face, {...rest, rx: lerp(prev.rx ?? 0, raw.fig.rx ?? 0, u), ank: ankBlend(prev, raw.fig, u)}); } }
   return raw;
 };
-const stairRaw = (who: Who, f: number): Hero => {
+const SEATC = 0.1; // hip joint height above the step edges when sat
+/* where each ankle is planted (stair index, height) for the stair modes that use leg IK; stand, help and brace finish the step so both feet are down */
+const footAt = (st: SH, off: number): [number, number] => {
+  const sRef = st.s - Math.floor(st.s) < 0.2 ? st.s : st.m === 'help' ? Math.floor(st.s) + 0.1 : Math.ceil(st.s) + 0.1;
+  const plant = st.m === 'brace' || st.m === 'stand' || st.m === 'help';
+  return cycleFoot(plant ? lerp(st.s, sRef, sm((st.t ?? 0) / 8)) : st.s, off); };
+const LYING: StairMode[] = ['down', 'pull', 'crawl'];
+const gCache = new Map<string, [number, number]>();
+/* lifts that put the un-grounded body on the steps: [body on the step edges (continuous), extra the shoes need to stand on the treads (steps of one riser)] */
+const groundO = (who: Who, f: number): [number, number] => { const key = who + f; const c = gCache.get(key); if (c) return c;
+  const h0 = stairRaw(who, f, false); const wl = lyingW(who, f); let ob = -Infinity, ox = -Infinity;
+  suitPoints(h0.fig).forEach((q, i) => { const y = q.c.y - q.r; if (i % 5 >= 2 && i < 10) ox = Math.max(ox, tread(q.c.z) - y);
+    else { ob = Math.max(ob, nosing(q.c.z) - y); ox = Math.max(ox, lerp(tread(q.c.z), nosing(q.c.z), wl) - y); } });
+  const r: [number, number] = [ob, ox - ob]; gCache.set(key, r); return r; };
+const stairRaw = (who: Who, f: number, grounded = true): Hero => {
   const st = stairState(who, f); const x = who === 'you' ? 0.45 : -0.45; const ph = f / 14 + (who === 'bro' ? 0.5 : 0);
   const p = stairP(st.s, x); const t = st.t ?? 0; const helpArm = who === 'bro' ? 'R' : 'L';
   let pose: Pose = STAND; let face: FigS['face'] = {brow: 0.35, mouth: 'flat'}; let rx = 0;
@@ -283,25 +301,45 @@ const stairRaw = (who: Who, f: number): Hero => {
     case 'climb': pose = climbP(ph); break;
     case 'stand': pose = P({headY: who === 'you' ? -30 : 30}); face = {wide: 0.6, mouth: 'o'}; break;
     case 'turn': pose = walkP(ph, {}, 0.5); face = {brow: 0.5, mouth: 'flat'}; break;
-    case 'down': pose = f >= 1092 ? mixP(STAND, FALLP, outE(t / 5)) : mixP(STAND, FSIT, outE(t / 8)); face = {blink: 0.6, mouth: 'frown'}; break;
+    case 'down': pose = mixP(stairRaw(who, f - t - 1).fig.pose, f >= 1092 ? FALLP : FSIT, sm(t / 9)); /* legs come up after the drop */ face = {blink: 0.6, mouth: 'frown'}; break;
     case 'help': { const reach = helpArm === 'R' ? P({lean: 34, shR: 75, elR: 8, aoR: -8, headP: 24}) : P({lean: 34, shL: 75, elL: 8, aoL: -8, headP: 24}); pose = mixP(STAND, reach, sm(t / 8)); face = {brow: -0.2, mouth: 'flat'}; break; }
     case 'pull': if (f >= 1128) { const u = sm(t / 12); pose = mixP(CRAWLP(0), P({shR: 70, shL: 30, elR: 10}), u); rx = ALPHA * (1 - u); } else { pose = mixP(FSIT, P({...FSIT, shR: 70, shL: 30, elR: 10}), sm(t / 12)); } face = {mouth: 'smile'}; break;
     case 'shield': pose = climbP(ph, {shL: 155, shR: 155, elL: 110, elR: 110, aoL: 18, aoR: 18, headP: 4}, 0.6); face = {blink: 0.5, mouth: 'frown'};
       if (who === 'you' && f >= 998 && f < 1012) pose = {...pose, side: 14 * sm(k01(f, 998, 1002)) * (1 - sm(k01(f, 1002, 1012)))}; break;
     case 'brace': pose = mixP(climbP(ph), P({lean: 26, hipL: 34, hipR: 8, kneeL: 50, kneeR: 20, shL: who === 'you' ? 60 : 10, shR: who === 'you' ? 10 : 60, aoL: who === 'you' ? -40 : 6, aoR: who === 'you' ? 6 : -40, elL: 30, elR: 30}), sm(t / 8)); face = {wide: 0.8, mouth: 'o'}; break;
-    case 'crawl': pose = CRAWLP(Math.sin(t * 0.5)); rx = ALPHA; face = {blink: 0.4, mouth: 'flat'}; break;
+    case 'crawl': pose = CRAWLP(Math.sin(t * 0.5) * (1 - sm(k01(t, 16, 23)))); rx = ALPHA; face = {blink: 0.4, mouth: 'flat'}; break;
   }
   let ank: [number, number] | undefined; let pp = p;
-  if (st.m === 'climb' || st.m === 'shield' || st.m === 'turn' || st.m === 'brace') {
+  if (st.m === 'crawl' && t < 10) { const pv = stairRaw(who, f - t - 1, false).fig, u = sm((t + 1) / 11); // roll forward off the backside onto hands and knees
+    const ca: [number, number] = [(-pose.hipL + pose.kneeL) * 0.4, (-pose.hipR + pose.kneeR) * 0.4];
+    pose = mixP(pv.pose, pose, u); rx = lerp(pv.rx ?? 0, rx, u); pp = lv(pv.p, p, u); ank = [lerp(ankOf(pv)[0], ca[0], u), lerp(ankOf(pv)[1], ca[1], u)]; }
+  if (st.m === 'down' || (st.m === 'pull' && f < 1128)) { // sat on a step edge, both feet planted flat on the treads above
+    const down = st.m === 'down'; let L = 0; if (!down) while (stairState(who, f - t + L).m === 'pull') L++;
+    const stA = down ? stairState(who, f - t - 1) : stairState(who, f - t + L); // the standing stance it comes from (hit) or goes to (hauled up)
+    const u = down ? 0 : k01(t, 2, L), uB = sm(u); // getting up: hip and feet travel together, so the foot passes well in front of the hip
+    const w = down ? sm(t / 9) : 1 - uB; // how far sat
+    const sEnd = down ? stairState(who, f - t + 11).s : st.s, yh = lerp(RISE * st.s + 0.1 + HIPH, nosing(-st.s * RUN) + SEATC, w);
+    const lift = (k: number) => 0.2 * sm(Math.min(k, 1 - k) / 0.14); // the foot lifts clear of the step edges on its way
+    const leg = (off: number, ds: number) => { const i = Math.floor(sEnd + ds), a = footAt(stA, off), b: [number, number] = [i + 0.45, treadTop(i) + SOLE];
+      let fs: number, fy: number;
+      if (down) { fs = lerp(a[0], b[0], w); fy = lerp(a[1], b[1], w) + lift(w); }
+      else { fs = lerp(b[0], a[0], uB); fy = lerp(b[1], a[1], uB) + 0.3 * lift(uB); }
+      return legIK((fs - st.s) * RUN, yh - fy); };
+    const [hL, kL] = leg(0, 2.4), [hR, kR] = leg(1, 1.9);
+    if (!down) pose = mixP(pose, stairRaw(who, f - t + L).fig.pose, sm(u));
+    pose = {...pose, hipL: hL, kneeL: kL, hipR: hR, kneeR: kR, outL: 0.06 * w, outR: 0.06 * w}; ank = [hL - kL, hR - kR]; pp = [p[0], yh - pelvisY(pose), p[2]]; }
+  if (st.m === 'climb' || st.m === 'shield' || st.m === 'turn' || st.m === 'brace' || st.m === 'stand' || st.m === 'help') {
     const yh = (st.s <= -0.5 ? 0 : st.s >= NST ? TOP_Y : RISE * st.s + 0.1) + HIPH; const fz = Math.cos(st.ry), fi = Math.floor(st.s);
-    const sRef = st.s - Math.floor(st.s) < 0.2 ? st.s : Math.ceil(st.s) + 0.1; void fi; // brace: finish the step so both feet are planted
-    const tg = (off: number): [number, number] => cycleFoot(st.m === 'brace' ? lerp(st.s, sRef, sm((st.t ?? 0) / 8)) : st.s, off);
-    const [sL, yL] = tg(0), [sR, yR] = tg(1);
+    void fi; const [sL, yL] = footAt(st, 0), [sR, yR] = footAt(st, 1);
     const [hL, kL] = legIK((st.s - sL) * RUN * fz, yh - yL), [hR, kR] = legIK((st.s - sR) * RUN * fz, yh - yR);
     pose = {...pose, hipL: hL, kneeL: kL, hipR: hR, kneeR: kR, outL: 0, outR: 0}; ank = [hL - kL, hR - kR]; pp = [p[0], yh - pelvisY(pose), p[2]];
   }
   if (st.m === 'walk') ank = [pose.hipL - pose.kneeL, pose.hipR - pose.kneeR]; // shoes stay flat on the floor
   const look = {...(who === 'you' ? YOU_L : BRO_L), dust: battered(f) * 0.8, plaster: f >= 1092 ? 1 : 0};
+  if (grounded && LYING.includes(st.m)) { // rest on the support surface: exact contact, with the one-riser steps of the treads eased over a few frames
+    const sh = shotAt(f); let e = -Infinity;
+    for (let k = -6; k <= 6; k++) { const g = f + k; if (shotAt(g) !== sh || !LYING.includes(stairState(who, g).m)) continue; e = Math.max(e, groundO(who, g)[0] + groundO(who, g)[1] - (k > 0 ? 0.05 : 0.08) * Math.abs(k)); }
+    pp = [pp[0], pp[1] + Math.max(0, e), pp[2]]; } // only ever lifts: the posed path already lands on the steps, and a lifted foot must stay lifted
   return heroOf(look, pp, pose, st.ry, f >= 1182 ? {mouth: 'smile', blink: 0.2} : face, {tieOff: true, rx, ank});
 };
 /* boulders: lane x, radius, s at impact, impact frame, speed (steps/frame), label */
@@ -513,4 +551,4 @@ export const StepOff: React.FC<{debug?: boolean}> = ({debug}) => {
   </AbsoluteFill>);
 };
 void toWorld; void M;
-export const __dbg = {heroAt: (w: 'you' | 'bro', f: number) => heroAt(w, f), shotAt: (f: number) => shotAt(f), SHOTS, tread, suitPoints, tagAlpha, tagsAt, contactRaw, stairState};
+export const __dbg = {heroAt: (w: 'you' | 'bro', f: number) => heroAt(w, f), shotAt: (f: number) => shotAt(f), SHOTS, tread, suitPoints, tagAlpha, tagsAt, contactRaw, stairState, nosing, groundO, stairRaw};
