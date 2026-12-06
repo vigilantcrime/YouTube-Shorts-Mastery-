@@ -166,3 +166,6 @@ Every rendered frame was pulled out and reviewed on contact sheets: full frames,
 **Stairs and ending**
 - The GIVE UP debris now spreads from the boulder's whole volume and bursts sideways high over both rails, then drops off the flight. It never touches the climbers, and no piece hovers or lies in their path.
 - The stair rails are hidden from the plaza shot onward (1200 on), so the rail end no longer pokes in at the frame edge.
+- The HATERS rocks no longer roll through the climbers' legs (they had passed up to 23 cm into the bodies). Each now kicks off a step and sails over both heads, clearing every body part by at least 25 cm and the lens by 0.74 m.
+- The plaza draws its own choreography from frame 1200 (walk to the crowd, fist bump, both arms up in the helix), the same motion the tags and the "we made it." bubble follow. Before, the tags floated among the crowd, 150–250 px above the drawn heads.
+- In the fist bump and the raised hands, the hands meet knuckle to knuckle (0.12 m apart, exactly two hand radii) instead of crossing through each other.
