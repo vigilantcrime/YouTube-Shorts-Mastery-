@@ -377,7 +377,7 @@ const shards = (f: number) => { if (f < 1092) return []; const c = bPos(BOULDERS
     for (let k = 1; k <= f - 1092; k++) { const t = k / 30; const q: V3 = [o[0] + h.v[0] * t, o[1] + h.v[1] * t - 4.9 * t * t, o[2] + h.v[2] * t]; const fl = (Math.abs(q[0]) < 1.7 ? tread(q[2]) : 0) + h.s * 0.75; if (q[1] <= fl && h.v[1] - 9.8 * t < 0) { p = [q[0], fl, q[2]]; tl = t; break; } p = q; }
     return {p, s: h.s, r: [h.w[0] * tl, h.w[1] * tl, h.w[2]] as V3}; }); };
 const Stairs: React.FC<{f: number; c: Cam}> = ({f, c}) => {
-  const you = stairHero('you', f), bro = stairHero('bro', f);
+  const you = f >= 1200 ? topState('you', f) : stairHero('you', f), bro = f >= 1200 ? topState('bro', f) : stairHero('bro', f); // the plaza beat draws the same choreography the tags and bubble follow
   const warm = sm(k01(f, 1092, 1150)); const top = f >= 1152;
   const steps = useMemo(() => Array.from({length: NST}).map((_, i) => ({p: [0, (i + 0.5) * RISE, -(i + 0.5) * RUN] as V3, s: [3.4, RISE, RUN] as V3})), []);
   const body = useMemo(() => Array.from({length: NST}).map((_, i) => ({p: [0, i * RISE * 0.5, -(i + 0.5) * RUN] as V3, s: [3.36, i * RISE, RUN] as V3})), []);
