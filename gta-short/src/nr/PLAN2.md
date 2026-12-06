@@ -129,9 +129,19 @@ Every rendered frame was pulled out and reviewed on contact sheets: full frames,
 - **DEBT side track:** the camera eases back after the hit, so YOU never leaves the frame.
 - **SETBACKS label:** lifted above BRO's head.
 
+**Hall (0–20 s)**
+- Back-row tickers that were hidden behind the front row, or cut by the frame edge, now show a small chart instead of half a number.
+- **Handshake to tie rip (15.4–16.7 s):**
+  - The reach for the knot used to swing both hands out until they met between the two men, like a second handshake.
+  - Now the hand rises up the shirt front: at least 38 cm between the hands at every frame.
+  - The rip and the arm drop go out to the side, never across the front.
+- **Ripped ties:** the tumble now spins down into the landed pose, where it used to flip flat in one frame on touchdown.
+
 **Overlay**
 - A tag that would blink on for a frame or two next to a label now fades, or stays hidden.
 - Tags follow each head's real position from the skeleton, so they stay correct for fallen or tilted bodies.
+- A tag that would sit on the other man's face slides sideways off it, and tag positions are smoothed over 7 frames (no jitter).
+- Tags have a thin dark ring, so the white **YOU** pill still reads against the glowing door.
 
 **Everywhere**
 - Shoes stay level with the floor; the toes no longer dip in.
