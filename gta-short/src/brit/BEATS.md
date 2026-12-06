@@ -135,3 +135,10 @@ Times are in VO seconds. Anchor words come from `words.json`.
   - **7F** dark kitchen, cold hob lit only by igniter sparks (≤3 flashes/s); no-cook food.
   - **7G** church hall at dusk; ride a mug of tea slid across a trestle table to the stranger's hands. Ends about 8997, where #6 starts (A('number six', 297) − 6).
 - The #6 → #1 rows need the same check against shotlist.md before building.
+
+## 6 Dec 2026: format switch for 7B → outro (owner's call)
+The owner stopped the 3D toy-theatre build after 7A. From 7B to the end, the film uses the flat GTA long-form overlay formula
+(`flat.tsx`, `s_flat.tsx`). It has floating tilted cards, pills on the spoken nouns, animated numbers, highlighter sweeps,
+rubber stamps and 1–3-word captions, in the postcard palette with a per-entry hue.
+Each entry still opens with its postcard on the doormat (the bumper). 4, 2 and 1 arrive face-down.
+The mix is `tools/brit/mix.py`: VO with breaths, a piano/pad bed ducked under the voice, whooshes on cuts and drops on bumpers.
