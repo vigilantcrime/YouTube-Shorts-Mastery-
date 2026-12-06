@@ -363,8 +363,11 @@ const BOULDERS: Boulder[] = [
 const bPos = (b: Boulder, f: number): V3 => { const s = b.hitS + b.v * (b.hitF - f); const L = b.lat ?? 20, A = b.arc ?? 1.8; const after = f > b.hitF ? k01(f, b.hitF, b.hitF + L) : 0;
   const p = stairP(Math.max(-2, s), b.x + b.deflect * sm(after)); const g = b.deflect !== 0 ? Math.max(0, f - b.hitF - 0.8 * L) ** 2 * 0.035 : 0;
   return [p[0], p[1] + b.R + Math.abs(Math.sin(f * 0.45)) * 0.2 + Math.sin(Math.PI * Math.min(1, after * 1.2)) * A - g, p[2]]; };
+const HOP = 2.6;
 const HATERS = Array.from({length: 9}).map((_, i) => ({x: (rnd(i * 3) - 0.5) * 2.6, R: 0.16 + rnd(i * 5) * 0.12, start: 966 + i * 7, v: 0.32 + rnd(i * 7) * 0.08}));
-const haterPos = (h: typeof HATERS[0], f: number): V3 => { const s = 24 + 0.045 * (f - 960) + 9 - h.v * (f - h.start); const p = stairP(s, h.x); return [p[0], p[1] + h.R + Math.abs(Math.sin(f * 0.6 + h.x * 3)) * 0.35, p[2]]; };
+// each rock kicks off a step just above the pair and sails over their heads (the arms-up shield), landing below them and rolling on at the camera
+const haterPos = (h: typeof HATERS[0], f: number): V3 => { const s = 24 + 0.045 * (f - 960) + 9 - h.v * (f - h.start); const p = stairP(s, h.x); const d = (s - (24.2 + 0.045 * (f - 960))) / 6, hop = Math.abs(d) < 1 ? HOP * (1 - d * d) : 0;
+  return [p[0], p[1] + h.R + hop + Math.abs(Math.sin(f * 0.6 + h.x * 3)) * 0.35, p[2]]; };
 /* GIVE UP debris: pieces start spread over the boulder's volume and burst out sideways, clear of the climbers just below and
    high over the rails, then drop off the sides of the flight out of frame; anything still over the flight lands on its tread */
 const SHARDS = Array.from({length: 22}).map((_, i) => { const sx = i % 2 ? 1 : -1, hx = sx * (0.75 + rnd(i * 11) * 0.25), e = 0.2 + rnd(i * 19) * 0.5, hz = 0.1 + rnd(i * 31) * 0.3, n = Math.hypot(hx, e, hz), d: V3 = [hx / n, e / n, hz / n], sp = 2.6 + rnd(i * 13) * 1.6;
@@ -578,4 +581,4 @@ export const StepOff: React.FC<{debug?: boolean}> = ({debug}) => {
   </AbsoluteFill>);
 };
 void toWorld; void M;
-export const __dbg = {shards, LABS, SAFE, project, pill, heroAt: (w: 'you' | 'bro', f: number) => heroAt(w, f), shotAt: (f: number) => shotAt(f), SHOTS, tread, suitPoints, tagAlpha, tagsAt, tagsSmooth, contactRaw, stairState, nosing, groundO, stairRaw};
+export const __dbg = {shards, HATERS, haterPos, LABS, SAFE, project, pill, heroAt: (w: 'you' | 'bro', f: number) => heroAt(w, f), shotAt: (f: number) => shotAt(f), SHOTS, tread, suitPoints, tagAlpha, tagsAt, tagsSmooth, contactRaw, stairState, nosing, groundO, stairRaw};
