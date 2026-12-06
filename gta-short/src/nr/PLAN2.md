@@ -150,3 +150,19 @@ Every rendered frame was pulled out and reviewed on contact sheets: full frames,
 - Pose-snap scan: 0 flags.
 - Stair penetration: none above 2 cm on any frame from 24 s to 40 s.
 - Head acceleration spikes: only at the deliberate impacts.
+
+## Forensic pass 2 (zoomed, every frame of the stair half and the ending)
+
+**Hall**
+- Tickers on the back rows show from the boom-down onward, so no half-cut digits show behind the front screens.
+
+**Tags and labels**
+- Smoothing now eases off when a tag drifts more than 8 px from the head, so it keeps up through hops and landings (max offset 9 px).
+- Tags read the drawn head (including squash and head tilt), not a separate estimate.
+- No tags on the steadicam shot (EXIT sign) or the tilt-up (THE TOP sign), where they crowded the signage.
+- A label held at the screen edge fades out instead of popping in over empty stairs (DEBT).
+- HATERS sits centred above both heads, clear of YOU's arm and both tags.
+
+**Stairs and ending**
+- The GIVE UP debris now spreads from the boulder's whole volume and bursts sideways high over both rails, then drops off the flight. It never touches the climbers, and no piece hovers or lies in their path.
+- The stair rails are hidden from the plaza shot onward (1200 on), so the rail end no longer pokes in at the frame edge.
