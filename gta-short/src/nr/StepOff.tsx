@@ -483,7 +483,7 @@ export const clipList = (f: number, c: Cam) => texts3D(f).filter((t) => { const 
 
 /* ======================= 2D overlay ======================= */
 const SAFE = {l: 60, r: W - 60, t: 230, b: H - 330};
-const TAG_OFF = new Set([0, 2, 8, 19]); // establishing, ticker insert, overhead, helix
+const TAG_OFF = new Set([0, 2, 8, 9, 19]); // establishing, ticker insert, overhead, steadicam from behind (tags would crowd the EXIT sign), helix
 type Bub = {who: Who; from: number; to: number; text: string};
 const BUBS: Bub[] = [{who: 'you', from: 340, to: 364, text: 'you coming?'}, {who: 'bro', from: 1204, to: 1232, text: 'we made it.'}];
 type Lab = {from: number; to: number; text: string; at: (f: number) => V3};
