@@ -251,7 +251,7 @@ const stairRaw = (who: Who, f: number): Hero => {
     case 'down': pose = mixP(STAND, P({...SITP, lean: -8, headP: 10}), outE(t / 8)); face = {blink: 0.6, mouth: 'frown'}; rx = 0; break;
     case 'help': { const reach = helpArm === 'R' ? P({lean: 34, shR: 75, elR: 8, aoR: -8, headP: 24}) : P({lean: 34, shL: 75, elL: 8, aoL: -8, headP: 24}); pose = mixP(STAND, reach, sm(t / 8)); face = {brow: -0.2, mouth: 'flat'}; break; }
     case 'pull': pose = mixP(SITP, P({shR: 70, shL: 30, elR: 10}), sm(t / 12)); face = {mouth: 'smile'}; break;
-    case 'shield': pose = climbP(ph, {shL: 155, shR: 155, elL: 110, elR: 110, aoL: 18, aoR: 18, headP: 18}, 0.6); face = {blink: 0.5, mouth: 'frown'};
+    case 'shield': pose = climbP(ph, {shL: 155, shR: 155, elL: 110, elR: 110, aoL: 18, aoR: 18, headP: 4}, 0.6); face = {blink: 0.5, mouth: 'frown'};
       if (who === 'you' && f >= 998 && f < 1012) pose = {...pose, side: 14 * sm(k01(f, 998, 1002)) * (1 - sm(k01(f, 1002, 1012)))}; break;
     case 'brace': pose = mixP(climbP(ph), P({lean: 26, hipL: 34, hipR: 8, kneeL: 50, kneeR: 20, shL: who === 'you' ? 60 : 10, shR: who === 'you' ? 10 : 60, aoL: who === 'you' ? -40 : 6, aoR: who === 'you' ? 6 : -40, elL: 30, elR: 30}), sm(t / 8)); face = {wide: 0.8, mouth: 'o'}; break;
     case 'crawl': { const c = Math.sin(t * 0.5); pose = P({...CROUCH, lean: 60, shL: 80 + c * 20, shR: 80 - c * 20, elL: 10, elR: 10, hipL: 80 - c * 15, hipR: 80 + c * 15, kneeL: 110, kneeR: 110, headP: -30}); face = {blink: 0.4, mouth: 'flat'}; break; }
@@ -265,7 +265,7 @@ const stairRaw = (who: Who, f: number): Hero => {
 type Boulder = {label: string; x: number; R: number; hitS: number; hitF: number; v: number; from: number; to: number; deflect: number; lat?: number; arc?: number};
 const BOULDERS: Boulder[] = [
   {label: 'DEBT', x: 0.45, R: 0.7, hitS: 4.6 + climbV * 48 + 2.9, hitF: 816, v: 0.36, from: 784, to: 864, deflect: 2.6, lat: 12, arc: 1.25},
-  {label: 'SETBACKS', x: -0.45, R: 0.8, hitS: 14 + climbV * 48 + 2.4, hitF: 912, v: 0.36, from: 880, to: 960, deflect: -2.6},
+  {label: 'SETBACKS', x: -0.45, R: 0.8, hitS: 14 + climbV * 48 + 3.3, hitF: 912, v: 0.36, from: 880, to: 960, deflect: -2.6},
   {label: 'GIVE UP', x: 0, R: 1.3, hitS: 34.7 + 3.9, hitF: 1092, v: 0.3, from: 1060, to: 1092, deflect: 0},
 ];
 const bPos = (b: Boulder, f: number): V3 => { const s = b.hitS + b.v * (b.hitF - f); const L = b.lat ?? 20, A = b.arc ?? 1.8; const after = f > b.hitF ? k01(f, b.hitF, b.hitF + L) : 0;
@@ -280,7 +280,7 @@ const Stairs: React.FC<{f: number; c: Cam}> = ({f, c}) => {
   const warm = sm(k01(f, 1092, 1150)); const top = f >= 1152;
   const steps = useMemo(() => Array.from({length: NST}).map((_, i) => ({p: [0, (i + 0.5) * RISE, -(i + 0.5) * RUN] as V3, s: [3.4, RISE, RUN] as V3})), []);
   const body = useMemo(() => Array.from({length: NST}).map((_, i) => ({p: [0, i * RISE * 0.5, -(i + 0.5) * RUN] as V3, s: [3.36, i * RISE, RUN] as V3})), []);
-  const dark = useMemo(() => Array.from({length: 150}).map((_, i) => { const a = rnd(i) * Math.PI * 2, r = 1 + Math.sqrt(rnd(i + 1)) * 30, R0 = 1.3 + rnd(i + 3) * 1.6; return {p: [Math.sin(a) * r, 9.6 + rnd(i + 2) * 1.2, -14 + Math.cos(a) * r * 0.7] as V3, s: [R0 * 1.3, R0 * 0.62, R0] as V3}; }), []);
+  const dark = useMemo(() => Array.from({length: 190}).map((_, i) => { const a = rnd(i) * Math.PI * 2, r = 1 + Math.sqrt(rnd(i + 1)) * 30, R0 = 1.2 + rnd(i + 3) * 1.0; return {p: [Math.sin(a) * r, 11.0 + rnd(i + 2) * 1.2, -14 + Math.cos(a) * r * 0.7] as V3, s: [R0 * 1.3, R0 * 0.62, R0] as V3}; }).filter((it) => !(Math.abs(it.p[0]) < 4.5 && it.p[2] > -15)), []);
   const white = useMemo(() => Array.from({length: 60}).map((_, i) => { const a = rnd(i + 40) * Math.PI * 2, r = 3 + rnd(i + 41) * 40; const p: V3 = [Math.sin(a) * r, 10.9 + rnd(i + 42) * 0.4, -12 + Math.cos(a) * r * 0.8]; return {p, s: [3.5 + rnd(i + 43) * 3, 0.9, 3 + rnd(i + 44) * 2] as V3}; }).filter((it) => Math.abs(it.p[0]) > 2.6 || it.p[2] > -15 || it.p[2] < -20), []);
   return (<>
     <Dome k={top ? 'so-dusk' : 'so-storm'} stops={top ? [[0, '#6F7BB0'], [0.32, '#E3A27E'], [0.48, '#FFD6A4'], [0.52, '#F6CFAA'], [1, '#E4C3A4']] : [[0, '#3A3F48'], [0.45, '#5E636D'], [0.5, '#6B7079'], [1, '#3A3D42']]} />
@@ -297,12 +297,12 @@ const Stairs: React.FC<{f: number; c: Cam}> = ({f, c}) => {
     </group>)}
     {/* sign arch at the foot */}
     <group position={[0, 0, 0.35]}>
-      {[-1.85, 1.85].map((x) => <mesh key={x} position={[x, 1.4, 0]} castShadow><boxGeometry args={[0.12, 2.8, 0.12]} /><M c="#2E3135" /></mesh>)}
+      {f < 768 && [-1.85, 1.85].map((x) => <mesh key={x} position={[x, 1.4, 0]} castShadow><boxGeometry args={[0.12, 2.8, 0.12]} /><M c="#2E3135" /></mesh>)}
       {f < 768 && <Sign text="THE TOP ↑" p={[0, 2.62, 0.07]} w={1.5} h={0.42} bg="#F2EEE4" fg="#1B1B1B" font={DISP} glow={0.25} />}
     </group>
     {/* top plateau */}
     <mesh position={[0, TOP_Y - 0.15, TOP_Z - 20]} receiveShadow><boxGeometry args={[24, 0.3, 40]} /><M c="#E2CBA6" r={0.8} /></mesh>
-    {!top && <Inst id="cloudD" geo={() => new THREE.SphereGeometry(1, 28, 18)} c="#5A5F68" r={1} items={dark} max={150} shadow={false} />}
+    {!top && <Inst id="cloudD" geo={() => new THREE.SphereGeometry(1, 28, 18)} c="#5A5F68" r={1} items={dark} max={190} shadow={false} />}
     <Inst id="cloudW" geo={() => new THREE.SphereGeometry(1, 16, 10)} c={top ? '#FBEDE0' : '#5E636C'} r={1} e={top ? 0.15 : 0} items={white} max={60} shadow={false} />
     {top && <TopWorld f={f} />}
     {/* obstacles */}
@@ -366,10 +366,10 @@ export const SHOTS: Shot[] = [
   {a: 624, b: 720, set: 'out', move: 'reverse dolly', cam: (f) => { const z = outZ(f); const d = lerp(3.9, 3.5, k01(f, 624, 719)); return {pos: [0, 1.5, z + d], look: [0, 1.45, z], fov: 50}; }},
   {a: 720, b: 768, set: 'stairs', move: 'tilt up', cam: (f) => { const t = sm(k01(f, 728, 766)); return {pos: [0.6, 1.2, 5.2], look: lv([0, 1.9, 1.0], [0, 10.5, -14], t), fov: 50}; }},
   {a: 768, b: 864, set: 'stairs', move: 'parallel diagonal track', cam: (f) => { const p = stairP(kn(f, [[768, 5.2], [816, 6.8]]), 0); return {pos: [6.0, p[1] + 1.7, p[2] + 3.4], look: [0, p[1] + 1.15, p[2] - 0.9], fov: 46}; }},
-  {a: 864, b: 960, set: 'stairs', move: 'high rear + Dutch roll', cam: (f) => { const s = kn(f, [[864, 14.3], [912, 16.2]]); const p = stairP(s - 12.5, 1.3), l = stairP(s + 3.0, 0); return {pos: [p[0], p[1] + 5.4, p[2]], look: [l[0], l[1] + 1.2, l[2]], fov: 50, roll: lerp(0, -0.14, sm(k01(f, 864, 959)))}; }},
-  {a: 960, b: 1056, set: 'stairs', move: 'frontal crane up', cam: (f) => { const s = sLin(24.2, 0.04, f, 960); const p = stairP(s + 7, -0.5), l = stairP(s, 0); return {pos: [p[0], p[1] + lerp(2.4, 3.6, sm(k01(f, 960, 1055))), p[2]], look: [l[0], l[1] + 1.1, l[2]], fov: 50}; }},
+  {a: 864, b: 960, set: 'stairs', move: 'high rear + Dutch roll', cam: (f) => { const s = kn(f, [[864, 14.3], [912, 16.2]]); const lo = kn(f, [[912, 3.0], [930, 0.6]]); const p = stairP(s - 12.5 - (3.0 - lo) * 0.5, 1.3), l = stairP(s + lo, 0); return {pos: [p[0], p[1] + 5.4, p[2]], look: [l[0], l[1] + 1.2, l[2]], fov: 50, roll: lerp(0, -0.14, sm(k01(f, 864, 959)))}; }},
+  {a: 960, b: 1056, set: 'stairs', move: 'frontal crane up', cam: (f) => { const s = sLin(24.2, 0.04, f, 960); const p = stairP(s + 10, 0), l = stairP(s, 0); return {pos: [p[0], p[1] + lerp(1.2, 1.9, sm(k01(f, 960, 1055))), p[2]], look: [l[0], l[1] + 1.15, l[2]], fov: 50}; }},
   {a: 1056, b: 1152, set: 'stairs', move: 'dolly zoom', cam: (f) => { const t = sm(k01(f, 1056, 1092)); const d = lerp(6.0, 9.5, t); const fov = 2 * Math.atan(Math.tan(25 * Math.PI / 180) * 6.0 / d) * 180 / Math.PI; const p = stairP(36.4, 0);
-    const sh = f >= 1092 && f < 1104 ? (1 - (f - 1092) / 12) * 0.18 : 0; return {pos: [-d, p[1] + 1.4 + Math.sin(f * 2.3) * sh, p[2] - 0.3 + Math.cos(f * 2.9) * sh], look: [0, p[1] + 1.1, p[2] - 0.3], fov}; }},
+    const sh = f >= 1092 && f < 1104 ? (1 - (f - 1092) / 12) * 0.18 : 0; return {pos: [-d * 0.72, p[1] + 1.4 + Math.sin(f * 2.3) * sh, p[2] - 0.3 + d * 0.69 + Math.cos(f * 2.9) * sh], look: [0, p[1] + 1.1, p[2] - 0.3], fov}; }},
   {a: 1152, b: 1200, set: 'stairs', move: 'jib rise over the lip', cam: (f) => { const t = sm(k01(f, 1152, 1199)); return {pos: [0.3, lerp(TOP_Y + 0.25, TOP_Y + 1.3, t), TOP_Z - 4.4], look: [0, lerp(TOP_Y + 0.6, TOP_Y + 1.05, t), TOP_Z + 0.6], fov: 48}; }},
   {a: 1200, b: 1296, set: 'stairs', move: 'crane up and back', cam: (f) => { const t = sm(k01(f, 1200, 1295)); return {pos: lv([0.6, TOP_Y + 2.1, TOP_Z + 3.4], [0, TOP_Y + 4.6, TOP_Z + 6.6], t), look: lv([0, TOP_Y + 1.3, TOP_Z - 8], [0, TOP_Y + 2.0, TOP_Z - 12], t), fov: 50}; }},
   {a: 1296, b: 1344, set: 'stairs', move: 'helix rise', cam: (f) => { const t = sm(k01(f, 1296, 1343)); const a = lerp(0.25, 1.2, t), r = lerp(8, 13, t); return {pos: [Math.sin(a) * r, TOP_Y + lerp(4.5, 10, t), TOP_Z - 5 + Math.cos(a) * r], look: [0, TOP_Y + 1.2, TOP_Z - 6], fov: 50}; }},
@@ -407,6 +407,8 @@ const Overlay: React.FC<{f: number; c: Cam; debug?: boolean}> = ({f, c, debug}) 
   const tw = 136; void tw; const tags = TAG_OFF.has(si) || (f >= 556 && f < 590) ? [] : (['bro', 'you'] as Who[]).map((w) => { const h = heroAt(w, f).head; const [x, y, ok] = project(c, [h[0], h[1] + 0.34, h[2]]); return {w, x, y, ok}; })
     .filter((t) => t.ok && t.x > SAFE.l && t.x < SAFE.r && t.y > SAFE.t && t.y < SAFE.b && !BUBS.some((b) => b.who === t.w && f >= b.from && f < b.to));
   if (tags.length === 2 && Math.abs(tags[0].x - tags[1].x) < 148 && Math.abs(tags[0].y - tags[1].y) < 60) { const m = (tags[0].x + tags[1].x) / 2; const l = tags[0].x < tags[1].x ? 0 : 1; tags[l].x = m - 74; tags[1 - l].x = m + 74; }
+  const labBoxes = LABS.filter((l) => f >= l.from && f < l.to).map((l) => { const [x0, y0, ok] = project(c, l.at(f)); const w = l.text.length * 44 + 40; return ok ? {x: pill(x0, w), y: Math.max(SAFE.t + 40, Math.min(SAFE.b - 40, y0)), w} : null; }).filter((b): b is {x: number; y: number; w: number} => !!b);
+  for (let i = tags.length - 1; i >= 0; i--) if (labBoxes.some((b) => Math.abs(tags[i].x - b.x) < b.w / 2 + 70 && Math.abs(tags[i].y - 34 - b.y) < 80)) tags.splice(i, 1);
   const cut = SHOTS.find((s) => s.a === f) ? 0 : 1;
   return (<AbsoluteFill style={{pointerEvents: 'none'}}>
     {tags.map((t) => { const w = 136; const sc = cut; void sc;
