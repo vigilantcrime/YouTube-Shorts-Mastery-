@@ -37,9 +37,11 @@ const tickVal = (i: number, f: number, row = 0) => { if (i === YOU_W && row === 
 const fmt = (c: number) => '$' + Math.floor(c / 100).toLocaleString('en-US') + '.' + String(c % 100).padStart(2, '0');
 const tickTex = (txt: string) => textTex(`tk|${txt}`, 256, 96, (g) => { g.fillStyle = '#070A08'; g.fillRect(0, 0, 256, 96); g.fillStyle = '#39F27A'; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.font = `52px ${MONO}`; g.fillText(txt, 128, 40); g.font = `17px ${MONO}`; g.globalAlpha = 0.75; g.fillText('SALARY', 128, 80); });
-const blankTex = () => textTex('tk|blank', 256, 96, (g) => { g.fillStyle = '#070A08'; g.fillRect(0, 0, 256, 96); g.fillStyle = 'rgba(57,242,122,0.18)'; g.fillRect(20, 36, 216, 6); });
+const blankTex = () => textTex('tk|chart', 256, 96, (g) => { g.fillStyle = '#070A08'; g.fillRect(0, 0, 256, 96); g.strokeStyle = 'rgba(57,242,122,0.22)'; g.lineWidth = 1; for (let y = 22; y < 90; y += 22) { g.beginPath(); g.moveTo(14, y); g.lineTo(242, y); g.stroke(); }
+  g.strokeStyle = '#39F27A'; g.lineWidth = 5; g.lineJoin = 'round'; g.beginPath(); [70, 64, 68, 58, 60, 50, 54, 44, 46, 38, 40, 30].forEach((y, i) => (i ? g.lineTo(14 + i * 20.7, y) : g.moveTo(14, y))); g.stroke(); });
 /* true when a text's 4 corners are partly on screen */
-const cropped = (c: Cam, pts: V3[]) => { const pr = pts.map((q) => project(c, q)); if (pr.some((q) => !q[2])) return false; const inn = pr.filter(([x, y]) => x >= 0 && x <= W && y >= 0 && y <= H).length; return inn > 0 && inn < 4; };
+const cropped = (c: Cam, pts: V3[]) => { const pr = pts.map((q) => project(c, q)); if (pr.some((q) => !q[2])) return false; const m = 36; const inn = pr.filter(([x, y]) => x >= m && x <= W - m && y >= m && y <= H - m).length; return inn > 0 && inn < 4; };
+const TK_Y = (row: number) => AX + RR + 0.5 + row * 0.5;
 const wheelAng = (f: number, i: number, row: number) => { const me = row === 0 && (i === YOU_W || i === BRO_W);
   if (!me) return f * 0.055 + i * 0.7 + row;
   if (i === YOU_W) return f < 180 ? f * 0.055 : 180 * 0.055 + 0.055 * 24 / 2 * sm(k01(f, 180, 204)) * 0.9; // spins down when YOU stops
@@ -108,7 +110,9 @@ const Hall: React.FC<{f: number; c: Cam}> = ({f, c}) => {
   const rungItems: {p: V3; s: V3; r: V3}[] = []; const spokeItems: {p: V3; s: V3; r: V3}[] = []; const extras: Extra[] = [];
   ROWS.forEach((z, row) => COLS.forEach((x, i) => {
     const a = wheelAng(f, i, row);
-    rungs.forEach((r0) => { const q = r0 + a; rungItems.push({p: [x, AX + Math.sin(q) * RR, z + Math.cos(q) * RR], s: [1.1, 0.04, 0.04], r: [0, 0, 0]}); });
+    const gate = row === 0 ? (i === YOU_W ? sm(k01(f, 290, 299)) : i === BRO_W ? sm(k01(f, 386, 395)) : 0) : 0;
+    rungs.forEach((r0) => { const q = r0 + a; const qq = Math.atan2(Math.sin(q), Math.cos(q)); const g = gate * (qq > -1.4 && qq < 0.95 ? 1 : 0);
+      rungItems.push({p: [x + 0.55 * g, AX + Math.sin(q) * RR, z + Math.cos(q) * RR], s: [Math.max(0.001, 1.1 * (1 - g)), 0.04, 0.04], r: [0, 0, 0]}); });
     for (let k = 0; k < 6; k++) { const q = a + k * Math.PI / 3; [-0.55, 0.55].forEach((dx) => spokeItems.push({p: [x + dx, AX + Math.sin(q) * RR / 2, z + Math.cos(q) * RR / 2], s: [0.03, 0.03, RR], r: [-q, 0, 0]})); }
     if (!(row === 0 && (i === YOU_W || i === BRO_W))) { const ph = f / 13 * Math.PI * 2 + i * 1.3 + row; extras.push({p: [x, RUNG_Y, z], leg: Math.sin(ph) * 0.55, arm: -Math.sin(ph) * 0.5, bob: Math.abs(Math.sin(ph)) * 0.04, lean: 0}); }
   }));
@@ -128,11 +132,13 @@ const Hall: React.FC<{f: number; c: Cam}> = ({f, c}) => {
     {/* wheels: rims + stands static, rungs/spokes rotate */}
     {ROWS.map((z) => COLS.map((x) => <group key={`${x}${z}`}>
       {[-0.55, 0.55].map((dx) => <mesh key={dx} position={[x + dx, AX, z]} rotation={[0, Math.PI / 2, 0]}><torusGeometry args={[RR, 0.035, 8, 48]} /><M c="#B9BEC6" m={0.7} r={0.35} /></mesh>)}
-      <mesh position={[x, AX, z]} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.05, 0.05, 1.3, 10]} /><M c="#8D939B" m={0.6} r={0.4} /></mesh>
+      {[-0.63, 0.63].map((dx) => <mesh key={dx} position={[x + dx, AX, z]} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.06, 0.06, 0.18, 10]} /><M c="#8D939B" m={0.6} r={0.4} /></mesh>)}
       {[-0.66, 0.66].map((dx) => [-1, 1].map((sd) => <mesh key={`${dx}${sd}`} position={[x + dx, AX / 2, z + sd * 0.45]} rotation={[sd * 0.5, 0, 0]}><boxGeometry args={[0.05, AX * 1.1, 0.05]} /><M c="#6E747C" m={0.5} r={0.5} /></mesh>))}
       {/* salary ticker */}
-      <mesh position={[x, AX + RR + 0.5, z]}><boxGeometry args={[1.22, 0.44, 0.08]} /><M c="#0A0C0B" r={0.5} /></mesh>
-      <mesh position={[x, AX + RR + 0.5, z + 0.041]}><planeGeometry args={[1.18, 0.4]} /><meshBasicMaterial map={cropped(c, signCorners([x, AX + RR + 0.5, z + 0.05], 1.18, 0.4, 'z')) ? blankTex() : tickTex(fmt(tickVal(COLS.indexOf(x), f, ROWS.indexOf(z))))} toneMapped={false} /></mesh>
+      {(() => { const row = ROWS.indexOf(z), y = TK_Y(row), hero = row === 0 && x === COLS[YOU_W]; const insert = f >= 132 && f < 180 && !hero;
+        return (<><mesh position={[x, (AX + RR + y - 0.22) / 2, z]}><boxGeometry args={[0.04, y - 0.22 - (AX + RR), 0.04]} /><M c="#6E747C" m={0.5} r={0.5} /></mesh>
+        <mesh position={[x, y, z]}><boxGeometry args={[1.22, 0.44, 0.08]} /><M c="#0A0C0B" r={0.5} /></mesh>
+        <mesh position={[x, y, z + 0.041]}><planeGeometry args={[1.18, 0.4]} /><meshBasicMaterial map={insert || cropped(c, signCorners([x, y, z + 0.05], 1.18, 0.4, 'z')) ? blankTex() : tickTex(fmt(tickVal(COLS.indexOf(x), f, row)))} toneMapped={false} /></mesh></>); })()}
     </group>))}
     <Inst id="rungs" geo={() => new THREE.BoxGeometry(1, 1, 1)} c="#C9CDD3" m={0.6} r={0.35} items={rungItems} max={700} />
     <Inst id="spokes" geo={() => new THREE.BoxGeometry(1, 1, 1)} c="#AEB3BA" m={0.6} r={0.35} items={spokeItems} max={320} shadow={false} />
@@ -140,12 +146,12 @@ const Hall: React.FC<{f: number; c: Cam}> = ({f, c}) => {
     {/* the door on the left wall, red sign above */}
     <group position={[WALL_X, 0, DOOR_Z]}>
       <mesh position={[0.02, 1.2, 0]}><boxGeometry args={[0.06, 2.5, 1.5]} /><M c="#2B2E33" /></mesh>
-      <mesh position={[-0.02, 1.15, 0]} rotation={[0, Math.PI / 2, 0]}><planeGeometry args={[1.25, 2.3]} /><meshBasicMaterial color="#FFF6E2" toneMapped={false} /></mesh>
+      <mesh position={[0.053, 1.15, 0]} rotation={[0, Math.PI / 2, 0]}><planeGeometry args={[1.25, 2.3]} /><meshBasicMaterial color={new THREE.Color('#1C1E22').lerp(new THREE.Color('#FFF6E2'), sm(k01(f, 540, 556)))} toneMapped={false} /></mesh>
       <group position={[0.08, 0, 0.62]} rotation={[0, -open * 1.9, 0]}><mesh position={[0, 1.15, -0.62]}><boxGeometry args={[0.05, 2.3, 1.24]} /><M c="#C7B79A" r={0.6} /></mesh>
         <mesh position={[0.04, 1.1, -1.1]}><sphereGeometry args={[0.04, 10, 8]} /><M c="#D9C27A" m={0.8} r={0.3} /></mesh></group>
       <Sign text="EXIT AT OWN RISK" p={[0.12, 2.8, 0]} ry={Math.PI / 2} w={1.9} h={0.42} bg="#C21F26" fg="#FFFFFF" font={DISP} glow={0.9} />
       <pointLight position={[1.0, 2.8, 0]} intensity={4} distance={5} color="#FF3B30" />
-      <pointLight position={[1.5, 1.4, 0]} intensity={open * 30} distance={12} color="#FFF3D8" />
+      <pointLight position={[-0.6, 1.4, 0]} intensity={open * 30} distance={12} color="#FFF3D8" />
     </group>
     {ties.map((t, i) => <group key={i} position={t.p} rotation={t.r}><mesh><boxGeometry args={[0.07, 0.42, 0.014]} /><M c={TIE} r={0.5} /></mesh><mesh position={[0, 0.23, 0]}><boxGeometry args={[0.05, 0.05, 0.02]} /><M c={TIE} r={0.5} /></mesh></group>)}
     <Suit s={you.fig} /><Suit s={bro.fig} />
@@ -160,8 +166,8 @@ const outHero = (who: Who, f: number): Hero => {
   return heroOf(who === 'you' ? YOU_L : BRO_L, [x, 0, z], pose, 0, {brow: 0.3, mouth: f >= 700 ? 'smile' : 'flat'}, {tieOff: true});
 };
 const Dome: React.FC<{k: string; stops: [number, string][]}> = ({k, stops}) => <mesh><sphereGeometry args={[380, 32, 24]} /><meshBasicMaterial map={textTex(k, 16, 512, (g) => { const gr = g.createLinearGradient(0, 0, 0, 512); stops.forEach(([o, c]) => gr.addColorStop(o, c)); g.fillStyle = gr; g.fillRect(0, 0, 16, 512); })} side={THREE.BackSide} fog={false} depthWrite={false} /></mesh>;
-const Rain: React.FC<{f: number; c: V3; n?: number}> = ({f, c, n = 650}) => {
-  const items = Array.from({length: n}).map((_, i) => ({p: [c[0] + (rnd(i) - 0.5) * 16, c[1] + 7 - ((f * 0.62 + rnd(i + 3) * 14) % 14), c[2] + (rnd(i + 1) - 0.5) * 16] as V3, s: [0.012, 0.5, 0.012] as V3, r: [0, 0, 0.12] as V3}));
+const Rain: React.FC<{f: number; c: V3; eye: V3; n?: number}> = ({f, c, eye, n = 650}) => {
+  const items = Array.from({length: n}).map((_, i) => ({p: [c[0] + (rnd(i) - 0.5) * 16, c[1] + 7 - ((f * 0.62 + rnd(i + 3) * 14) % 14), c[2] + (rnd(i + 1) - 0.5) * 16] as V3, s: [0.012, 0.5, 0.012] as V3, r: [0, 0, 0.12] as V3})).filter((it) => Math.hypot(it.p[0] - eye[0], it.p[1] - eye[1], it.p[2] - eye[2]) > 2.6);
   return <Inst id="rain" geo={() => new THREE.BoxGeometry(1, 1, 1)} c="#C8D0DA" r={0.3} e={0.25} items={items} max={n} shadow={false} />;
 };
 const Outside: React.FC<{f: number; c: Cam}> = ({f, c}) => {
@@ -178,7 +184,7 @@ const Outside: React.FC<{f: number; c: Cam}> = ({f, c}) => {
       <mesh position={[0, 1.2, -0.02]}><planeGeometry args={[1.26, 2.4]} /><meshBasicMaterial color="#FFF4DE" toneMapped={false} /></mesh>
       <pointLight position={[0, 1.4, 0.8]} intensity={10} distance={7} color="#FFE9C4" />
     </group>
-    <Rain f={f} c={c.look} />
+    <Rain f={f} c={c.look} eye={c.pos} />
     <Suit s={you.fig} /><Suit s={bro.fig} />
   </>);
 };
@@ -256,14 +262,15 @@ const stairRaw = (who: Who, f: number): Hero => {
   return heroOf(look, add(p, [0, fy, 0]), pose, st.ry, f >= 1182 ? {mouth: 'smile', blink: 0.2} : face, {tieOff: true, rx});
 };
 /* boulders: lane x, radius, s at impact, impact frame, speed (steps/frame), label */
-type Boulder = {label: string; x: number; R: number; hitS: number; hitF: number; v: number; from: number; to: number; deflect: number};
+type Boulder = {label: string; x: number; R: number; hitS: number; hitF: number; v: number; from: number; to: number; deflect: number; lat?: number; arc?: number};
 const BOULDERS: Boulder[] = [
-  {label: 'DEBT', x: 0.45, R: 0.7, hitS: 4.6 + climbV * 48 + 2.2, hitF: 816, v: 0.36, from: 784, to: 864, deflect: 2.6},
+  {label: 'DEBT', x: 0.45, R: 0.7, hitS: 4.6 + climbV * 48 + 2.9, hitF: 816, v: 0.36, from: 784, to: 864, deflect: 2.6, lat: 12, arc: 1.25},
   {label: 'SETBACKS', x: -0.45, R: 0.8, hitS: 14 + climbV * 48 + 2.4, hitF: 912, v: 0.36, from: 880, to: 960, deflect: -2.6},
   {label: 'GIVE UP', x: 0, R: 1.3, hitS: 34.7 + 3.9, hitF: 1092, v: 0.3, from: 1060, to: 1092, deflect: 0},
 ];
-const bPos = (b: Boulder, f: number): V3 => { const s = b.hitS + b.v * (b.hitF - f); const after = f > b.hitF ? k01(f, b.hitF, b.hitF + 20) : 0;
-  const p = stairP(Math.max(-2, s), b.x + b.deflect * sm(after)); return [p[0], p[1] + b.R + Math.abs(Math.sin(f * 0.45)) * 0.2 + Math.sin(Math.PI * Math.min(1, after * 1.2)) * 1.8 - (b.deflect !== 0 ? Math.max(0, f - b.hitF - 16) ** 2 * 0.035 : 0), p[2]]; };
+const bPos = (b: Boulder, f: number): V3 => { const s = b.hitS + b.v * (b.hitF - f); const L = b.lat ?? 20, A = b.arc ?? 1.8; const after = f > b.hitF ? k01(f, b.hitF, b.hitF + L) : 0;
+  const p = stairP(Math.max(-2, s), b.x + b.deflect * sm(after)); const g = b.deflect !== 0 ? Math.max(0, f - b.hitF - 0.8 * L) ** 2 * 0.035 : 0;
+  return [p[0], p[1] + b.R + Math.abs(Math.sin(f * 0.45)) * 0.2 + Math.sin(Math.PI * Math.min(1, after * 1.2)) * A - g, p[2]]; };
 const HATERS = Array.from({length: 9}).map((_, i) => ({x: (rnd(i * 3) - 0.5) * 2.6, R: 0.16 + rnd(i * 5) * 0.12, start: 966 + i * 7, v: 0.32 + rnd(i * 7) * 0.08}));
 const haterPos = (h: typeof HATERS[0], f: number): V3 => { const s = 24 + 0.045 * (f - 960) + 9 - h.v * (f - h.start); const p = stairP(s, h.x); return [p[0], p[1] + h.R + Math.abs(Math.sin(f * 0.6 + h.x * 3)) * 0.35, p[2]]; };
 const shards = (f: number) => { if (f < 1092 || f > 1135) return []; const t = (f - 1092) / 30; const c = bPos(BOULDERS[2], 1092);
@@ -273,10 +280,10 @@ const Stairs: React.FC<{f: number; c: Cam}> = ({f, c}) => {
   const warm = sm(k01(f, 1092, 1150)); const top = f >= 1152;
   const steps = useMemo(() => Array.from({length: NST}).map((_, i) => ({p: [0, (i + 0.5) * RISE, -(i + 0.5) * RUN] as V3, s: [3.4, RISE, RUN] as V3})), []);
   const body = useMemo(() => Array.from({length: NST}).map((_, i) => ({p: [0, i * RISE * 0.5, -(i + 0.5) * RUN] as V3, s: [3.36, i * RISE, RUN] as V3})), []);
-  const dark = useMemo(() => Array.from({length: 46}).map((_, i) => { const a = rnd(i) * Math.PI * 2, r = 2 + rnd(i + 1) * 26; return {p: [Math.sin(a) * r, 9.9 + rnd(i + 2) * 0.5, -10.5 + Math.cos(a) * r * 0.6] as V3, s: [3 + rnd(i + 3) * 3, 0.7, 2.4 + rnd(i + 4) * 2] as V3}; }), []);
+  const dark = useMemo(() => Array.from({length: 150}).map((_, i) => { const a = rnd(i) * Math.PI * 2, r = 1 + Math.sqrt(rnd(i + 1)) * 30, R0 = 1.3 + rnd(i + 3) * 1.6; return {p: [Math.sin(a) * r, 9.6 + rnd(i + 2) * 1.2, -14 + Math.cos(a) * r * 0.7] as V3, s: [R0 * 1.3, R0 * 0.62, R0] as V3}; }), []);
   const white = useMemo(() => Array.from({length: 60}).map((_, i) => { const a = rnd(i + 40) * Math.PI * 2, r = 3 + rnd(i + 41) * 40; const p: V3 = [Math.sin(a) * r, 10.9 + rnd(i + 42) * 0.4, -12 + Math.cos(a) * r * 0.8]; return {p, s: [3.5 + rnd(i + 43) * 3, 0.9, 3 + rnd(i + 44) * 2] as V3}; }).filter((it) => Math.abs(it.p[0]) > 2.6 || it.p[2] > -15 || it.p[2] < -20), []);
   return (<>
-    <Dome k={top ? 'so-dusk' : 'so-storm'} stops={top ? [[0, '#6F7BB0'], [0.32, '#E3A27E'], [0.48, '#FFD6A4'], [0.52, '#F6CFAA'], [1, '#E4C3A4']] : [[0, '#2A2E36'], [0.45, '#585D67'], [0.5, '#6B7079'], [1, '#3A3D42']]} />
+    <Dome k={top ? 'so-dusk' : 'so-storm'} stops={top ? [[0, '#6F7BB0'], [0.32, '#E3A27E'], [0.48, '#FFD6A4'], [0.52, '#F6CFAA'], [1, '#E4C3A4']] : [[0, '#3A3F48'], [0.45, '#5E636D'], [0.5, '#6B7079'], [1, '#3A3D42']]} />
     <hemisphereLight args={[top ? '#FFE0C2' : '#B2BAC6', top ? '#B88A6A' : '#2E3136', top ? 1.0 : 0.95]} />
     <directionalLight position={top ? [-6, 22, -40] : [8, 16, 8]} intensity={top ? 2.6 : 1.3} color={top ? '#FFD2A0' : new THREE.Color('#DCE3EE').lerp(new THREE.Color('#FFD6A8'), warm)} castShadow shadow-mapSize-width={2048} shadow-mapSize-height={2048} shadow-camera-left={-12} shadow-camera-right={12} shadow-camera-top={12} shadow-camera-bottom={-12} shadow-camera-far={120} shadow-bias={-0.0004} />
     {top && <directionalLight position={[3, 15, -10]} intensity={1.1} color="#FFE6CC" />}
@@ -290,19 +297,19 @@ const Stairs: React.FC<{f: number; c: Cam}> = ({f, c}) => {
     </group>)}
     {/* sign arch at the foot */}
     <group position={[0, 0, 0.35]}>
-      {[-1.85, 1.85].map((x) => <mesh key={x} position={[x, 1.6, 0]} castShadow><boxGeometry args={[0.12, 3.2, 0.12]} /><M c="#2E3135" /></mesh>)}
-      {f < 768 && <Sign text="THE TOP ↑" p={[0, 3.05, 0.07]} w={1.5} h={0.42} bg="#F2EEE4" fg="#1B1B1B" font={DISP} glow={0.25} />}
+      {[-1.85, 1.85].map((x) => <mesh key={x} position={[x, 1.4, 0]} castShadow><boxGeometry args={[0.12, 2.8, 0.12]} /><M c="#2E3135" /></mesh>)}
+      {f < 768 && <Sign text="THE TOP ↑" p={[0, 2.62, 0.07]} w={1.5} h={0.42} bg="#F2EEE4" fg="#1B1B1B" font={DISP} glow={0.25} />}
     </group>
     {/* top plateau */}
     <mesh position={[0, TOP_Y - 0.15, TOP_Z - 20]} receiveShadow><boxGeometry args={[24, 0.3, 40]} /><M c="#E2CBA6" r={0.8} /></mesh>
-    <Inst id="cloudD" geo={() => new THREE.SphereGeometry(1, 16, 10)} c="#4A4F58" r={1} items={dark} max={46} shadow={false} />
+    {!top && <Inst id="cloudD" geo={() => new THREE.SphereGeometry(1, 28, 18)} c="#5A5F68" r={1} items={dark} max={150} shadow={false} />}
     <Inst id="cloudW" geo={() => new THREE.SphereGeometry(1, 16, 10)} c={top ? '#FBEDE0' : '#5E636C'} r={1} e={top ? 0.15 : 0} items={white} max={60} shadow={false} />
     {top && <TopWorld f={f} />}
     {/* obstacles */}
     {BOULDERS.map((b, i) => (f >= b.from && f < b.to + 40 && !(i === 2 && f >= b.hitF)) && <mesh key={i} position={bPos(b, f)} rotation={[-(b.hitS + b.v * (b.hitF - f)) * 0.5, 0, 0]} castShadow><icosahedronGeometry args={[b.R, 1]} /><meshStandardMaterial color="#6F655C" roughness={0.95} flatShading /></mesh>)}
     {f >= 960 && f < 1056 && HATERS.map((h, i) => f >= h.start && <mesh key={i} position={haterPos(h, f)} rotation={[f * 0.3, i, 0]} castShadow><icosahedronGeometry args={[h.R, 0]} /><meshStandardMaterial color="#5E5751" roughness={0.95} flatShading /></mesh>)}
     {shards(f).map((s, i) => <mesh key={i} position={s.p} rotation={s.r} castShadow><icosahedronGeometry args={[s.s, 0]} /><meshStandardMaterial color="#6F655C" roughness={0.95} flatShading /></mesh>)}
-    {f < 1092 && <Rain f={f} c={c.look} />}
+    {f < 1092 && <Rain f={f} c={c.look} eye={c.pos} />}
     <Suit s={you.fig} /><Suit s={bro.fig} />
   </>);
 };
@@ -347,17 +354,18 @@ export const SHOTS: Shot[] = [
   {a: 72, b: 132, set: 'hall', move: 'boom down', cam: (f) => { const t = sm(k01(f, 72, 131)); return {pos: lv([0, 5.0, 6.6], [0, 2.5, 6.3], t), look: lv([0, 2.7, 0], [0, 2.0, 0], t), fov: 50}; }},
   {a: 132, b: 180, set: 'hall', move: "worm's-eye slide", cam: (f) => { const t = sm(k01(f, 132, 179)); return {pos: lv([0.45, 2.2, 2.7], [1.15, 2.15, 2.6], t), look: [0.8, 3.42, 0], fov: 50}; }},
   {a: 180, b: 288, set: 'hall', move: 'whip pan', cam: (f) => { const w = k01(f, 228, 240); const e = w * w * (3 - 2 * w); const settle = sm(k01(f, 240, 287));
-    return {pos: lv([0.3, 1.9, 4.6], [0.0, 1.95, 4.7], settle), look: lv([0, 1.75, 0], [WALL_X, 2.3, DOOR_Z], e), fov: 44}; }},
+    const over = f >= 240 ? Math.sin(Math.PI * k01(f, 240, 256)) * 0.35 * (1 - k01(f, 240, 256)) : 0; const creep = sm(k01(f, 240, 287)) * 0.5;
+    return {pos: lv([0.3, 1.9, 4.6], [0.0, 1.95, 4.7], settle), look: add(lv([0, 1.75, 0], [WALL_X, 2.3, DOOR_Z], e), [0, 0.05 * creep, -over + creep]), fov: 44}; }},
   {a: 288, b: 336, set: 'hall', move: 'lateral truck', cam: (f) => { const t = sm(k01(f, 288, 335)); return {pos: lv([3.4, 1.7, 4.4], [2.4, 1.6, 4.6], t), look: lv([0.7, 1.3, 0.6], [0.4, 1.3, 0.9], t), fov: 46}; }},
-  {a: 336, b: 384, set: 'hall', move: 'pan YOU → BRO', cam: (f) => { const t = sm(k01(f, 360, 376)); return {pos: [2.0, 1.8, 3.9], look: lv([0.8, 1.7, 1.5], [-0.8, 1.9, 0], t), fov: 46}; }},
-  {a: 384, b: 432, set: 'hall', move: 'pedestal up', cam: (f) => { const t = sm(k01(f, 384, 431)); return {pos: lv([0.1, 0.55, 4.6], [0.0, 1.7, 4.8], t), look: lv([-0.4, 1.1, 1.2], [0, 1.45, 1.5], t), fov: 48}; }},
+  {a: 336, b: 384, set: 'hall', move: 'pan YOU → BRO', cam: (f) => { const t = sm(k01(f, 360, 376)); return {pos: [2.2, 1.85, 4.6], look: lv([0.2, 1.65, 1.0], [-0.8, 1.9, 0], t), fov: 50}; }},
+  {a: 384, b: 432, set: 'hall', move: 'pedestal up', cam: (f) => { const t = sm(k01(f, 384, 431)); return {pos: lv([0.0, 0.6, 6.2], [0.0, 1.75, 6.4], t), look: lv([-0.1, 1.15, 1.2], [0, 1.45, 1.5], t), fov: 54}; }},
   {a: 432, b: 480, set: 'hall', move: 'half orbit', cam: (f) => { const a = lerp(0.55, -0.35, sm(k01(f, 432, 479))); return {pos: [Math.sin(a) * 3.7, 1.65, 1.7 + Math.cos(a) * 3.7], look: [0, 1.35, 1.7], fov: 46}; }},
   {a: 480, b: 528, set: 'hall', move: 'overhead top-down', cam: (f) => { const r = lerp(0, 0.35, sm(k01(f, 480, 527))); return {pos: [0, 5.6, 2.7], look: [0, 0, 2.05], fov: 50, roll: r}; }},
   {a: 528, b: 576, set: 'hall', move: 'steadicam follow', cam: (f) => { const x = Math.max(-6.2, -4.4 - 0.065 * (f - 528)); return {pos: [x + 3.2, 1.75 + Math.sin(f * 0.5) * 0.02, 2.2], look: [x - 4, 1.55, 2.2], fov: 50}; }},
   {a: 576, b: 624, set: 'out', move: 'lens zoom-out', cam: (f) => { const t = sm(k01(f, 576, 623)); return {pos: [5.5, 4.6, 15.5], look: [0, 1.1, 0.4], fov: lerp(22, 34, t)}; }},
   {a: 624, b: 720, set: 'out', move: 'reverse dolly', cam: (f) => { const z = outZ(f); const d = lerp(3.9, 3.5, k01(f, 624, 719)); return {pos: [0, 1.5, z + d], look: [0, 1.45, z], fov: 50}; }},
   {a: 720, b: 768, set: 'stairs', move: 'tilt up', cam: (f) => { const t = sm(k01(f, 728, 766)); return {pos: [0.6, 1.2, 5.2], look: lv([0, 1.9, 1.0], [0, 10.5, -14], t), fov: 50}; }},
-  {a: 768, b: 864, set: 'stairs', move: 'parallel diagonal track', cam: (f) => { const p = stairP(kn(f, [[768, 5.2], [816, 6.8]]), 0); return {pos: [7.2, p[1] + 1.9, p[2] - 0.3], look: [0, p[1] + 1.2, p[2] - 0.5], fov: 46}; }},
+  {a: 768, b: 864, set: 'stairs', move: 'parallel diagonal track', cam: (f) => { const p = stairP(kn(f, [[768, 5.2], [816, 6.8]]), 0); return {pos: [6.0, p[1] + 1.7, p[2] + 3.4], look: [0, p[1] + 1.15, p[2] - 0.9], fov: 46}; }},
   {a: 864, b: 960, set: 'stairs', move: 'high rear + Dutch roll', cam: (f) => { const s = kn(f, [[864, 14.3], [912, 16.2]]); const p = stairP(s - 12.5, 1.3), l = stairP(s + 3.0, 0); return {pos: [p[0], p[1] + 5.4, p[2]], look: [l[0], l[1] + 1.2, l[2]], fov: 50, roll: lerp(0, -0.14, sm(k01(f, 864, 959)))}; }},
   {a: 960, b: 1056, set: 'stairs', move: 'frontal crane up', cam: (f) => { const s = sLin(24.2, 0.04, f, 960); const p = stairP(s + 7, -0.5), l = stairP(s, 0); return {pos: [p[0], p[1] + lerp(2.4, 3.6, sm(k01(f, 960, 1055))), p[2]], look: [l[0], l[1] + 1.1, l[2]], fov: 50}; }},
   {a: 1056, b: 1152, set: 'stairs', move: 'dolly zoom', cam: (f) => { const t = sm(k01(f, 1056, 1092)); const d = lerp(6.0, 9.5, t); const fov = 2 * Math.atan(Math.tan(25 * Math.PI / 180) * 6.0 / d) * 180 / Math.PI; const p = stairP(36.4, 0);
@@ -374,7 +382,7 @@ const signCorners = (c: V3, w: number, h: number, ax: 'x' | 'z'): V3[] => [[-1, 
 const texts3D = (f: number): {name: string; pts: V3[]}[] => {
   const s = shotAt(f).set;
   if (s === 'hall') return [{name: 'EXIT sign', pts: signCorners([WALL_X + 0.12, 2.8, DOOR_Z], 1.9, 0.42, 'x')}];
-  if (s === 'stairs' && f < 768) return [{name: 'THE TOP sign', pts: signCorners([0, 3.05, 0.43], 1.5, 0.42, 'z')}];
+  if (s === 'stairs' && f < 768) return [{name: 'THE TOP sign', pts: signCorners([0, 2.62, 0.43], 1.5, 0.42, 'z')}];
   return [];
 };
 /* a text is "clipped" when it is readable (> 24 px tall) and some, not all, of its corners are on screen */
@@ -397,7 +405,7 @@ const pill = (cx: number, w: number) => Math.max(SAFE.l + w / 2, Math.min(SAFE.r
 const Overlay: React.FC<{f: number; c: Cam; debug?: boolean}> = ({f, c, debug}) => {
   const si = SHOTS.indexOf(shotAt(f));
   const tw = 136; void tw; const tags = TAG_OFF.has(si) || (f >= 556 && f < 590) ? [] : (['bro', 'you'] as Who[]).map((w) => { const h = heroAt(w, f).head; const [x, y, ok] = project(c, [h[0], h[1] + 0.34, h[2]]); return {w, x, y, ok}; })
-    .filter((t) => t.ok && t.x > SAFE.l && t.x < SAFE.r && t.y > SAFE.t && t.y < SAFE.b);
+    .filter((t) => t.ok && t.x > SAFE.l && t.x < SAFE.r && t.y > SAFE.t && t.y < SAFE.b && !BUBS.some((b) => b.who === t.w && f >= b.from && f < b.to));
   if (tags.length === 2 && Math.abs(tags[0].x - tags[1].x) < 148 && Math.abs(tags[0].y - tags[1].y) < 60) { const m = (tags[0].x + tags[1].x) / 2; const l = tags[0].x < tags[1].x ? 0 : 1; tags[l].x = m - 74; tags[1 - l].x = m + 74; }
   const cut = SHOTS.find((s) => s.a === f) ? 0 : 1;
   return (<AbsoluteFill style={{pointerEvents: 'none'}}>
