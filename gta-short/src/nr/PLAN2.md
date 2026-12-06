@@ -107,3 +107,30 @@ The pose and head position of both men are exported for every frame and scanned 
 - **Run and climb cycles:** the pelvis height uses a soft maximum of the two legs, which removes the small hitch once per stride.
 
 Re-scan result: 0 snaps, apart from the normal peak of the climb cycle. QA stills at 36 fixed frames show none flagged.
+
+## Forensic pass (every frame, zoomed)
+Every rendered frame was pulled out and reviewed on contact sheets: full frames, plus crops centred on the two heroes. Anything suspicious was checked again at 1:1. What was found and fixed:
+
+**Stairs (25.6–40 s)**
+- The climb used a flat-ground stride: the leading foot sank up to 50 cm into the steps and the trailing foot hung in the air in front of a riser.
+  - Now the legs use two-bone IK. Each shoe plants level on a real tread, two treads per stride, and swings up over the nosing.
+- **Feet sinking into the treads** whenever the pair stand, turn or reach.
+  - A contact solve now keeps every body point on the stepped treads. Bodies that are sitting, lying or crawling rest on the nosing line instead.
+  - The solve is speed-limited so it never pops, and it never reaches across a cut.
+- **Hits:** after DEBT and SETBACKS they sit down hard, torso upright and legs up the steps, then get pulled up over about half a second.
+- **GIVE UP:** they are flung back onto their backsides with their arms up, then crawl on hands and knees with the torso along the slope.
+- **Dolly zoom:** now shot from near-rear, so the two men no longer stack into one silhouette.
+- **DEBT side track:** the camera eases back after the hit, so YOU never leaves the frame.
+- **SETBACKS label:** lifted above BRO's head.
+
+**Overlay**
+- A tag that would blink on for a frame or two next to a label now fades, or stays hidden.
+- Tags follow each head's real position from the skeleton, so they stay correct for fallen or tilted bodies.
+
+**Everywhere**
+- Shoes stay level with the floor; the toes no longer dip in.
+
+**Checks run on the result**
+- Pose-snap scan: 0 flags.
+- Stair penetration: at most 3.7 cm, on a single frame (821).
+- Head acceleration spikes: only at the deliberate impacts.
