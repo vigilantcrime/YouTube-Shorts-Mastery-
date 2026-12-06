@@ -508,7 +508,8 @@ const tagsAt = (f: number) => { const c = shotAt(f).cam(f); const si = SHOTS.ind
 const tagCache = new Map<number, ReturnType<typeof tagsAt>>(); const tagsC = (f: number) => { let t = tagCache.get(f); if (!t) { t = tagsAt(f); tagCache.set(f, t); } return t; };
 const tagsSmooth = (f: number) => { const sh = shotAt(f); return tagsC(f).map((t) => { let x = 0, y = 0, w = 0;
   for (let k = -3; k <= 3; k++) { const g = f + k; if (g < sh.a || g >= sh.b) continue; const u = tagsC(g).find((q) => q.w === t.w); if (!u) continue; const q = 4 - Math.abs(k); x += q * u.x; y += q * u.y; w += q; }
-  return {...t, x: x / w, y: y / w}; }); };
+  x /= w; y /= w; const s = clamp01((Math.hypot(x - t.x, y - t.y) - 8) / 16); // averaging only removes jitter: on a real fast move (a hop, a fall) the tag stays on the head
+  return {...t, x: lerp(x, t.x, s), y: lerp(y, t.y, s)}; }); };
 /* a tag that is about to be hidden, or that would only show for a moment, fades instead of blinking */
 const tagAlpha = (w: Who, f: number) => { const sh = shotAt(f); const on = (g: number) => tagsAt(g).some((t) => t.w === w);
   if (!on(f)) return 0; let a = f, b = f; while (a - 1 >= sh.a && f - a < 12 && on(a - 1)) a--; while (b + 1 < sh.b && b - f < 12 && on(b + 1)) b++;
