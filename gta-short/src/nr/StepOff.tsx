@@ -27,6 +27,7 @@ const heroOf = (look: Look, p0: V3, pose: Pose, ry: number, face: FigS['face'], 
   const lvl = !extra.ank; const p: V3 = lvl ? [p0[0], p0[1] + 0.013, p0[2]] : p0;
   const fig: FigS = {look, pose, p, ry, face, ...extra, ank: extra.ank ?? [pose.hipL - pose.kneeL, pose.hipR - pose.kneeR]}; const py = extra.ground === false ? 0.95 : pelvisY(pose);
   const lean = pose.lean * Math.PI / 180; const fwd = Math.sin(lean) * 0.86;
+  if (fig.sq || pose.headP) { const c = suitPoints(fig).slice(-1)[0].c; return {fig, head: [c.x, c.y, c.z]}; } // a landing squash or a head tilt moves the drawn head: tags and bubbles follow it
   return {fig, head: [p[0] + Math.sin(ry) * fwd, p[1] + py + Math.cos(lean) * 0.86, p[2] + Math.cos(ry) * fwd]};
 };
 
