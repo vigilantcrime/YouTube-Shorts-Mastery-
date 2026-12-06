@@ -486,3 +486,8 @@ Props: moving spotlight rig, figures lit/unlit by distance to the beam, shove po
 4 Umbrella: crane down, rain | 5 Door: pull-out from 1.1×, lit doorway | 6 Seesaw: dolly drift R, plank and red bricks
 7 Ladder: tilt up following the climb | 8 Lantern: pan that settles, radial lamp darkness | 9 Bridge: tilt down at the fall, chasm
 10 Apple: diagonal drift, floor plates
+
+## The Down Escalator (NewRich-format reel, 150 BPM, 20 shots, each move used once)
+- Locations: conveyor-belt factory of identical suits with PAID hydraulic presses, side EXIT door ("NO SALARY BEYOND THIS POINT") into cold daylight; a colossal DOWN escalator at night under "THE WAY UP ↑"; a timber rooftop deck above sunrise clouds with a neon "BRO & YOU CO." sign; the factory seen through a hole in the clouds.
+- Props: PAID stamp on the forehead, ID badges on lanyards tossed onto the belt, BILLS envelope avalanche, "GET A REAL JOB" speech-bubble slab, red NO blocks, neon letters on a steel frame.
+- Moves: 1 crash zoom-out off a press impact | 2 crane up and back over the hall | 3 low track at shin height with the belt | 4 dolly zoom on the exit door | 5 straight top-down | 6 whip pan YOU→BRO | 7 150° orbit | 8 tilt up feet→sky | 9 side truck | 10 POV handheld up the steps | 11 telephoto + Dutch roll | 12 parallel diagonal track | 13 reverse dolly ahead of a sitting figure | 14 pedestal down | 15 low chase behind | 16 chest-mount on the hero | 17 fly-through neon letters | 18 tilt down horizon→vertical | 19 optical zoom (lens only) | 20 helix ascent

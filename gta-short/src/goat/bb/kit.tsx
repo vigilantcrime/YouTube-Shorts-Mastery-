@@ -161,7 +161,7 @@ export const Sign: React.FC<{text: string; p: V3; w: number; h: number; ry?: num
     g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle'; let fs = ch * (sub ? 0.42 : 0.6); g.font = `${fs}px ${font}`;
     while (g.measureText(text).width > cw * 0.9 && fs > 10) { fs *= 0.92; g.font = `${fs}px ${font}`; }
     g.fillText(text, cw / 2, sub ? ch * 0.38 : ch / 2);
-    if (sub) { g.font = `${ch * 0.2}px ${font}`; g.globalAlpha = 0.8; g.fillText(sub, cw / 2, ch * 0.76); }
+    if (sub) { let ss = ch * 0.2; g.font = `${ss}px ${font}`; while (g.measureText(sub).width > cw * 0.9 && ss > 8) { ss *= 0.92; g.font = `${ss}px ${font}`; } g.globalAlpha = 0.8; g.fillText(sub, cw / 2, ch * 0.76); }
   });
   return <mesh position={p} rotation={[rx, ry, 0]}><planeGeometry args={[w, h]} /><meshStandardMaterial map={t} emissiveMap={t} emissive={glow ? '#ffffff' : '#000000'} emissiveIntensity={glow} roughness={0.7} /></mesh>;
 };

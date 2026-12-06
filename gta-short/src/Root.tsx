@@ -65,6 +65,7 @@ import {PTComp, PT_DUR, PT_STORIES} from './goat/pt';
 import {OfComp, OF_STORIES} from './goat/of';
 import {BBTest} from './goat/bb/Test';
 import {BB} from './goat/bb';
+import {DownEscalator, NR_DUR} from './nr/Escalator';
 import {NV} from './goat/nv';
 import {FAM} from './fam';
 import {NvPoses} from './goat/nv/Poses';
@@ -86,6 +87,7 @@ export const Root = () => (
     {NV.map((b, i) => <Composition key={`nv${i}`} id={`GoatNV${i + 1}`} component={b.Comp} durationInFrames={b.dur} fps={30} width={1080} height={1920} />)}
     <Composition id="BBTest" component={BBTest} durationInFrames={90} fps={30} width={1080} height={1920} />
     {BB.map((b, i) => <Composition key={`bb${i}`} id={`GoatBB${i + 1}`} component={b.Comp} durationInFrames={b.dur} fps={30} width={1080} height={1920} />)}
+    <Composition id="DownEscalator" component={DownEscalator} durationInFrames={NR_DUR} fps={30} width={1080} height={1920} />
     <Composition id="GoatReel12" component={GoatReel12} durationInFrames={R12_DUR} fps={30} width={1080} height={1920} />
     <Composition id="GoatReel13" component={GoatReel13} durationInFrames={R13_DUR} fps={30} width={1080} height={1920} />
     <Composition id="GoatReel14" component={GoatReel14} durationInFrames={R14_DUR} fps={30} width={1080} height={1920} />
