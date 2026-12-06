@@ -365,8 +365,14 @@ const bPos = (b: Boulder, f: number): V3 => { const s = b.hitS + b.v * (b.hitF -
   return [p[0], p[1] + b.R + Math.abs(Math.sin(f * 0.45)) * 0.2 + Math.sin(Math.PI * Math.min(1, after * 1.2)) * A - g, p[2]]; };
 const HATERS = Array.from({length: 9}).map((_, i) => ({x: (rnd(i * 3) - 0.5) * 2.6, R: 0.16 + rnd(i * 5) * 0.12, start: 966 + i * 7, v: 0.32 + rnd(i * 7) * 0.08}));
 const haterPos = (h: typeof HATERS[0], f: number): V3 => { const s = 24 + 0.045 * (f - 960) + 9 - h.v * (f - h.start); const p = stairP(s, h.x); return [p[0], p[1] + h.R + Math.abs(Math.sin(f * 0.6 + h.x * 3)) * 0.35, p[2]]; };
-const shards = (f: number) => { if (f < 1092 || f > 1135) return []; const t = (f - 1092) / 30; const c = bPos(BOULDERS[2], 1092);
-  return Array.from({length: 22}).map((_, i) => { const a = rnd(i * 11) * Math.PI * 2, sp = 2 + rnd(i * 13) * 3; return {p: [c[0] + Math.cos(a) * sp * t, Math.max(0.2, c[1] + (1.5 + rnd(i) * 3) * t - 4.9 * t * t), c[2] + Math.abs(Math.sin(a)) * sp * t * 0.8 + 0.6 * t] as V3, s: 0.18 + rnd(i * 17) * 0.25, r: [t * 5 + i, t * 3, i] as V3}; }); };
+/* GIVE UP debris: pieces start spread over the boulder's volume and burst out sideways, clear of the climbers just below and
+   high over the rails, then drop off the sides of the flight out of frame; anything still over the flight lands on its tread */
+const SHARDS = Array.from({length: 22}).map((_, i) => { const sx = i % 2 ? 1 : -1, hx = sx * (0.75 + rnd(i * 11) * 0.25), e = 0.2 + rnd(i * 19) * 0.5, hz = 0.1 + rnd(i * 31) * 0.3, n = Math.hypot(hx, e, hz), d: V3 = [hx / n, e / n, hz / n], sp = 2.6 + rnd(i * 13) * 1.6;
+  return {d, v: [d[0] * sp, 2.4 + rnd(i) * 1.6, d[2] * sp * 0.6] as V3, s: 0.2 + rnd(i * 17) * 0.26, w: [4 + rnd(i * 23) * 4, 2 + rnd(i * 29) * 3, i] as V3}; });
+const shards = (f: number) => { if (f < 1092) return []; const c = bPos(BOULDERS[2], 1092), R = BOULDERS[2].R;
+  return SHARDS.map((h) => { const o: V3 = [c[0] + h.d[0] * R * 0.55, c[1] + h.d[1] * R * 0.55, c[2] + h.d[2] * R * 0.55]; let p = o, tl = (f - 1092) / 30;
+    for (let k = 1; k <= f - 1092; k++) { const t = k / 30; const q: V3 = [o[0] + h.v[0] * t, o[1] + h.v[1] * t - 4.9 * t * t, o[2] + h.v[2] * t]; const fl = (Math.abs(q[0]) < 1.7 ? tread(q[2]) : 0) + h.s * 0.75; if (q[1] <= fl && h.v[1] - 9.8 * t < 0) { p = [q[0], fl, q[2]]; tl = t; break; } p = q; }
+    return {p, s: h.s, r: [h.w[0] * tl, h.w[1] * tl, h.w[2]] as V3}; }); };
 const Stairs: React.FC<{f: number; c: Cam}> = ({f, c}) => {
   const you = stairHero('you', f), bro = stairHero('bro', f);
   const warm = sm(k01(f, 1092, 1150)); const top = f >= 1152;
@@ -490,7 +496,7 @@ type Lab = {from: number; to: number; text: string; at: (f: number) => V3};
 const LABS: Lab[] = [
   {from: 794, to: 828, text: 'DEBT', at: (f) => bPos(BOULDERS[0], f)},
   {from: 890, to: 924, text: 'SETBACKS', at: (f) => add(bPos(BOULDERS[1], f), [0, BOULDERS[1].R * 0.8, 0])},
-  {from: 972, to: 1016, text: 'HATERS', at: (f) => { const s = 24 + 0.045 * (f - 960) + 5.5; const p = stairP(s, 0); return [0, p[1] + 1.2, p[2]]; }},
+  {from: 972, to: 1016, text: 'HATERS', at: (f) => { const a = heroAt('you', f).head, b = heroAt('bro', f).head; return [0, Math.max(a[1], b[1]) + 0.68, (a[2] + b[2]) / 2]; }}, // centred above both heads, clear of their arms and tags
   {from: 1068, to: 1094, text: 'GIVE UP', at: (f) => bPos(BOULDERS[2], f)},
 ];
 const pill = (cx: number, w: number) => Math.max(SAFE.l + w / 2, Math.min(SAFE.r - w / 2, cx));
@@ -572,4 +578,4 @@ export const StepOff: React.FC<{debug?: boolean}> = ({debug}) => {
   </AbsoluteFill>);
 };
 void toWorld; void M;
-export const __dbg = {LABS, SAFE, project, pill, heroAt: (w: 'you' | 'bro', f: number) => heroAt(w, f), shotAt: (f: number) => shotAt(f), SHOTS, tread, suitPoints, tagAlpha, tagsAt, tagsSmooth, contactRaw, stairState, nosing, groundO, stairRaw};
+export const __dbg = {shards, nosing, LABS, SAFE, project, pill, heroAt: (w: 'you' | 'bro', f: number) => heroAt(w, f), shotAt: (f: number) => shotAt(f), SHOTS, tread, suitPoints, tagAlpha, tagsAt, tagsSmooth, contactRaw, stairState, nosing, groundO, stairRaw};
