@@ -147,7 +147,7 @@ const Hall: React.FC<{f: number; c: Cam}> = ({f, c}) => {
       {[-0.63, 0.63].map((dx) => <mesh key={dx} position={[x + dx, AX, z]} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.06, 0.06, 0.18, 10]} /><M c="#8D939B" m={0.6} r={0.4} /></mesh>)}
       {[-0.66, 0.66].map((dx) => [-1, 1].map((sd) => <mesh key={`${dx}${sd}`} position={[x + dx, AX / 2, z + sd * 0.45]} rotation={[sd * 0.5, 0, 0]}><boxGeometry args={[0.05, AX * 1.1, 0.05]} /><M c="#6E747C" m={0.5} r={0.5} /></mesh>))}
       {/* salary ticker */}
-      {(() => { const row = ROWS.indexOf(z), y = TK_Y(row), hero = row === 0 && x === COLS[YOU_W]; const insert = (f >= 132 && f < 180 && !hero) || (f >= 180 && row > 0); // once inside the wheels, wheels, posts and screens cross the back rows' numbers: show their charts instead
+      {(() => { const row = ROWS.indexOf(z), y = TK_Y(row), hero = row === 0 && x === COLS[YOU_W]; const insert = (f >= 132 && f < 180 && !hero) || (f >= 72 && row > 0); // from the boom-down on, front screens, wheels and posts cross the back rows' numbers: show their charts instead
         return (<><mesh position={[x, (AX + RR + y - 0.22) / 2, z]}><boxGeometry args={[0.04, y - 0.22 - (AX + RR), 0.04]} /><M c="#6E747C" m={0.5} r={0.5} /></mesh>
         <mesh position={[x, y, z]}><boxGeometry args={[1.22, 0.44, 0.08]} /><M c="#0A0C0B" r={0.5} /></mesh>
         <mesh position={[x, y, z + 0.041]}><planeGeometry args={[1.18, 0.4]} /><meshBasicMaterial map={insert || cropped(c, signCorners([x, y, z + 0.05], 1.18, 0.4, 'z')) ? blankTex() : tickTex(fmt(tickVal(COLS.indexOf(x), f, row)))} toneMapped={false} /></mesh></>); })()}
