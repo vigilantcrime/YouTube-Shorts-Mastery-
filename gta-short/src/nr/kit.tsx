@@ -33,7 +33,7 @@ export const FALLEN = P({lean: 4, hipL: 10, hipR: 30, kneeL: 20, kneeR: 50, shL:
 
 export type Look = {suit: string; skin?: string; badge?: string; shirt?: string; dust?: number; plaster?: number; tie?: string};
 export type Face = {eyeX?: number; eyeY?: number; blink?: number; brow?: number; wide?: number; mouth?: 'none' | 'flat' | 'smile' | 'o' | 'frown'};
-export type FigS = {look: Look; pose: Pose; p: V3; ry?: number; rx?: number; rz?: number; face?: Face; badgeOff?: boolean; ground?: boolean; s?: number; sq?: number; stamp?: number; tieOff?: boolean};
+export type FigS = {look: Look; pose: Pose; p: V3; ry?: number; rx?: number; rz?: number; face?: Face; badgeOff?: boolean; ground?: boolean; s?: number; sq?: number; stamp?: number; tieOff?: boolean; ank?: [number, number]};
 
 const TH = 0.45, SH = 0.45, UA = 0.3, FA = 0.29;
 /* pelvis height needed for the lower foot to touch y=0 */
@@ -50,12 +50,13 @@ export const stampTex = () => textTex('nr-stamp', 512, 230, (g) => { g.clearRect
 export const Suit: React.FC<{s: FigS}> = ({s}) => {
   const p = s.pose, L = s.look, fc = s.face ?? {}; const skin = L.skin ?? '#F2F0EA', suit = L.suit, sc = s.s ?? 1;
   const py = s.ground === false ? 0.95 : pelvisY(p); const dust = L.dust ?? 0;
+  const ankA = (side: number, hip: number, knee: number) => (s.ank ? s.ank[side < 0 ? 0 : 1] : (-hip + knee) * 0.4);
   const leg = (side: number, hip: number, knee: number, out: number) => (
     <group key={`l${side}`} position={[side * 0.105, 0, 0]} rotation={[-hip * D2R, 0, side * out * D2R]}>
       <Limb len={TH} r={0.058} c={suit} />
       <group position={[0, -TH, 0]} rotation={[knee * D2R, 0, 0]}>
         <Limb len={SH} r={0.05} c={suit} />
-        <group position={[0, -SH, 0]} rotation={[(-hip + knee) * D2R * 0.4, 0, 0]}>
+        <group position={[0, -SH, 0]} rotation={[ankA(side, hip, knee) * D2R, 0, 0]}>
           <mesh position={[0, -0.035, 0.06]} rotation={[Math.PI / 2, 0, 0]} castShadow><capsuleGeometry args={[0.048, 0.13, 6, 12]} /><M c="#111114" r={0.35} /></mesh>
         </group>
       </group>
@@ -114,6 +115,28 @@ export const Suit: React.FC<{s: FigS}> = ({s}) => {
       </group>
     </group>
   );
+};
+
+/* world-space contact points of a Suit (sphere centre + radius), matching the geometry above exactly */
+export const suitPoints = (s: FigS): {c: THREE.Vector3; r: number}[] => {
+  const p = s.pose, sc = s.s ?? 1, sq = s.sq ?? 0; const out: {c: THREE.Vector3; r: number}[] = [];
+  const M4 = (pos: [number, number, number], rot: [number, number, number] = [0, 0, 0]) => new THREE.Matrix4().compose(new THREE.Vector3(...pos), new THREE.Quaternion().setFromEuler(new THREE.Euler(...rot)), new THREE.Vector3(1, 1, 1));
+  const root = new THREE.Matrix4().compose(new THREE.Vector3(...s.p), new THREE.Quaternion().setFromEuler(new THREE.Euler(s.rx ?? 0, s.ry ?? 0, s.rz ?? 0)), new THREE.Vector3(sc * (1 + sq * 0.5), sc * (1 - sq), sc * (1 + sq * 0.5)));
+  const py = s.ground === false ? 0.95 : pelvisY(p); const pel = root.clone().multiply(M4([0, py, 0]));
+  const put = (m: THREE.Matrix4, l: [number, number, number], r: number) => out.push({c: new THREE.Vector3(...l).applyMatrix4(m), r: r * sc});
+  ([[-1, p.hipL, p.kneeL, p.outL], [1, p.hipR, p.kneeR, p.outR]] as const).forEach(([sd, hip, knee, o]) => {
+    const th = pel.clone().multiply(M4([sd * 0.105, 0, 0], [-hip * D2R, 0, sd * o * D2R])); const kn = th.clone().multiply(M4([0, -TH, 0], [knee * D2R, 0, 0]));
+    const an = kn.clone().multiply(M4([0, -SH, 0], [(s.ank ? s.ank[sd < 0 ? 0 : 1] : (-hip + knee) * 0.4) * D2R, 0, 0]));
+    put(kn, [0, 0, 0], 0.058); put(kn, [0, -SH / 2, 0], 0.05); put(an, [0, -0.035, 0.06 + 0.065], 0.048); put(an, [0, -0.035, 0.06 - 0.065], 0.048); put(an, [0, -0.035, 0.06], 0.048);
+  });
+  const to = pel.clone().multiply(M4([0, 0, 0], [p.lean * D2R, p.twist * D2R, p.side * D2R]));
+  for (const x of [-0.23, 0.23]) for (const y of [0, 0.3, 0.6]) for (const z of [-0.135, 0.135]) put(to, [x, y, z], 0.0);
+  ([[-1, p.shL, p.elL, p.aoL], [1, p.shR, p.elR, p.aoR]] as const).forEach(([sd, sh, el, ao]) => {
+    const ua = to.clone().multiply(M4([sd * 0.25, 0.56, 0], [-sh * D2R, 0, sd * ao * D2R])); const fa = ua.clone().multiply(M4([0, -UA, 0], [-el * D2R, 0, 0]));
+    put(fa, [0, 0, 0], 0.05); put(fa, [0, -FA - 0.02, 0], 0.058);
+  });
+  const hd = to.clone().multiply(M4([0, 0.67, 0], [p.headP * D2R, p.headY * D2R, 0])); put(hd, [0, 0.19, 0], 0.2);
+  return out;
 };
 
 /* ---------- instanced extras: hundreds of identical suits (standing) ---------- */

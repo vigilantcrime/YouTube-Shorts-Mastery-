@@ -5,7 +5,7 @@ import React, {useMemo} from 'react';
 import {AbsoluteFill, continueRender, delayRender, staticFile, useCurrentFrame} from 'remotion';
 import * as THREE from 'three';
 import {Scene3, Cam, V3, M, Sign, Inst, project, lerp, lv, clamp01, outE, rnd, textTex, toWorld, W, H} from '../goat/bb/kit';
-import {Suit, FigS, Pose, P, STAND, pelvisY, walkP, runP, climbP, SITP, CROUCH, FALLEN, mixP, keyP, Extras, Extra, Look} from './kit';
+import {Suit, FigS, Pose, P, STAND, pelvisY, walkP, runP, climbP, SITP, CROUCH, FALLEN, mixP, keyP, Extras, Extra, Look, suitPoints} from './kit';
 
 export const SO_DUR = 1344;
 const k01 = (f: number, a: number, b: number) => clamp01((f - a) / Math.max(1e-6, b - a));
@@ -22,8 +22,10 @@ const YOU_L: Look = {suit: '#5F636B', tie: TIE, shirt: '#F4F2EC'};
 const BRO_L: Look = {suit: '#5F636B', tie: TIE, shirt: '#F4F2EC'};
 type Who = 'you' | 'bro';
 type Hero = {fig: FigS; head: V3};
-const heroOf = (look: Look, p: V3, pose: Pose, ry: number, face: FigS['face'], extra: Partial<FigS> = {}): Hero => {
-  const fig: FigS = {look, pose, p, ry, face, ...extra}; const py = extra.ground === false ? 0.95 : pelvisY(pose);
+const heroOf = (look: Look, p0: V3, pose: Pose, ry: number, face: FigS['face'], extra: Partial<FigS> = {}): Hero => {
+  /* shoes stay level with the floor unless a pose sets its own ankles (then the sole sits exactly at the pelvisY foot line) */
+  const lvl = !extra.ank; const p: V3 = lvl ? [p0[0], p0[1] + 0.013, p0[2]] : p0;
+  const fig: FigS = {look, pose, p, ry, face, ...extra, ank: extra.ank ?? [pose.hipL - pose.kneeL, pose.hipR - pose.kneeR]}; const py = extra.ground === false ? 0.95 : pelvisY(pose);
   const lean = pose.lean * Math.PI / 180; const fwd = Math.sin(lean) * 0.86;
   return {fig, head: [p[0] + Math.sin(ry) * fwd, p[1] + py + Math.cos(lean) * 0.86, p[2] + Math.cos(ry) * fwd]};
 };
@@ -196,6 +198,24 @@ const stairP = (s: number, x: number): V3 => {
   if (s >= NST) return [x, TOP_Y, -s * RUN];
   const y = s < 0.5 ? RISE * (s + 0.5) : RISE * s + 0.1; return [x, Math.min(TOP_Y, y), -s * RUN];
 };
+/* stair surface height under world z (stepped, exactly the tread boxes) */
+const tread = (z: number) => { const s = -z / RUN; if (s < 0) return 0; if (s >= NST) return TOP_Y; return (Math.floor(s) + 1) * RISE; };
+const ALPHA = Math.atan2(RISE, RUN); // stair slope
+/* the line through the step nosings: what a sitting, lying or crawling body rests on */
+const nosing = (z: number) => { const s = -z / RUN; return s < 0 ? Math.max(0, RISE * (s + 1)) : s >= NST ? TOP_Y : Math.min(TOP_Y, RISE * (s + 1)); };
+const FSIT = P({lean: 6, hipL: 148, hipR: 138, kneeL: 44, kneeR: 34, shL: 24, shR: 18, elL: 34, elR: 30, aoL: 16, aoR: 16, headP: 8}); // sat down hard: torso upright, legs up the steps
+const FALLP = P({lean: -14, hipL: 140, hipR: 126, kneeL: 40, kneeR: 30, shL: 150, shR: 122, elL: 22, elR: 40, aoL: 22, aoR: 30, headP: -14}); // thrown onto their backsides, arms flung up
+const CRAWLP = (c: number) => P({lean: 84, hipL: 25 - c * 10, hipR: 25 + c * 10, kneeL: 112, kneeR: 112, shL: 84 + c * 12, shR: 84 - c * 12, elL: 50, elR: 50, headP: -50}); // hands and knees, torso along the slope
+/* climbing legs: each shoe plants level on a real tread and swings two treads up over the nosing (two-bone IK) */
+const SOLE = 0.083, HIPH = 0.76;
+const treadTop = (i: number) => (i < 0 ? 0 : Math.min((i + 1) * RISE, TOP_Y));
+const cycleFoot = (s: number, off: number): [number, number] => { const u = (s - off) / 2, k = Math.floor(u), fr = u - k, i0 = 2 * k + off;
+  if (fr < 0.6) return [i0 + 0.3, treadTop(i0) + SOLE];
+  const e = (fr - 0.6) / 0.4, y0 = treadTop(i0) + SOLE, y1 = treadTop(i0 + 2) + SOLE;
+  return [i0 + 0.3 + 2 * sm(e), y0 + (y1 - y0) * sm(Math.min(1, e * 1.7)) + 0.1 * Math.sin(Math.PI * e)]; };
+const legIK = (F: number, D: number): [number, number] => { const d = Math.max(0.2, Math.min(0.895, Math.hypot(F, D))); const ph = Math.atan2(F, D), b = Math.acos(d / 0.9);
+  return [(ph + b) / D2R, (2 * b) / D2R]; };
+const D2R = Math.PI / 180;
 type StairMode = 'climb' | 'walk' | 'stand' | 'down' | 'help' | 'pull' | 'shield' | 'brace' | 'crawl' | 'turn' | 'look';
 type SH = {s: number; m: StairMode; ry: number; t?: number};
 const climbV = 0.06;
@@ -231,11 +251,26 @@ const stairState = (who: Who, f: number): SH => {
   return {s, m: f < 1182 ? 'climb' : 'walk', ry: Math.PI};
 };
 const battered = (f: number) => (f >= 1092 ? 1 : f >= 912 ? 0.55 : f >= 816 ? 0.3 : 0);
-const stairHero = (who: Who, f: number): Hero => {
+/* contact solve: in every non-cyclic stair moment the lowest body point rests exactly on the stepped treads (no sinking, no hovering);
+   the offset is max-filtered then averaged over neighbouring frames so it never pops */
+const GROUNDED: StairMode[] = ['stand', 'turn', 'down', 'help', 'pull', 'brace', 'crawl', 'look'];
+const oCache = new Map<string, number>();
+const contactRaw = (who: Who, f: number) => { const key = who + f; const hit = oCache.get(key); if (hit !== undefined) return hit;
+  let o = 0; if (f >= 720 && f < 1200 && GROUNDED.length) { const h = stairBlend(who, f); o = -Infinity;
+    const lying = ['down', 'crawl', 'pull'].includes(stairState(who, f).m); const pts = suitPoints(h.fig);
+    pts.forEach((q, i) => { const shoe = i % 5 >= 2 && i < 10; o = Math.max(o, (shoe && !lying ? tread(q.c.z) : nosing(q.c.z)) - (q.c.y - q.r)); }); }
+  oCache.set(key, o); return o; };
+const coneOff = (who: Who, f: number, sh: Shot) => { let m = -Infinity; for (let k = -8; k <= 8; k++) if (shotAt(f + k) === sh) m = Math.max(m, contactRaw(who, f + k) - (k > 0 ? 0.2 : 0.15) * Math.abs(k)); return m; };
+const contactOff = (who: Who, f: number) => { const sh = shotAt(f); let a = 0, w = 0; for (let j = -2; j <= 2; j++) if (shotAt(f + j) === sh) { const q = 3 - Math.abs(j); a += q * coneOff(who, f + j, sh); w += q; } return a / w; }; // never below the treads; rises ≤8 cm, settles ≤15 cm a frame
+const stairHero = (who: Who, f: number): Hero => { const h = stairBlend(who, f); const o = contactOff(who, f); const fig = {...h.fig, p: add(h.fig.p, [0, o, 0])};
+  const pts = suitPoints(fig), hc = pts[pts.length - 1].c; return {fig, head: [hc.x, hc.y, hc.z]}; };
+const ankOf = (g: FigS): [number, number] => g.ank ?? [(-g.pose.hipL + g.pose.kneeL) * 0.4, (-g.pose.hipR + g.pose.kneeR) * 0.4];
+const ankBlend = (a: FigS, b: FigS, u: number): [number, number] | undefined => { if (!a.ank && !b.ank) return undefined; const x = ankOf(a), y = ankOf(b); return [lerp(x[0], y[0], u), lerp(x[1], y[1], u)]; };
+const stairBlend = (who: Who, f: number): Hero => {
   const raw = stairRaw(who, f); const m = stairState(who, f).m; const sh = shotAt(f);
-  for (let k = 1; k <= 8; k++) { const g = f - k; if (shotAt(g) !== sh) break; if (stairState(who, g).m !== m) {
-    const prev = stairRaw(who, g).fig; const u = sm(k / 9); const {look, face, pose: _a, p: _b, ry: _c, ...rest} = raw.fig; void _a; void _b; void _c;
-    return heroOf(look, lv(prev.p, raw.fig.p, u), mixP(prev.pose, raw.fig.pose, u), lerp(prev.ry ?? 0, raw.fig.ry ?? 0, u), face, rest); } }
+  for (let k = 1; k <= 14; k++) { const g = f - k; if (shotAt(g) !== sh) break; const pm = stairState(who, g).m; const win = pm === 'pull' ? 14 : 8; if (pm !== m) { if (k > win) break;
+    const prev = stairRaw(who, g).fig; const u = sm(k / (win + 1)); const {look, face, pose: _a, p: _b, ry: _c, ...rest} = raw.fig; void _a; void _b; void _c;
+    return heroOf(look, lv(prev.p, raw.fig.p, u), mixP(prev.pose, raw.fig.pose, u), lerp(prev.ry ?? 0, raw.fig.ry ?? 0, u), face, {...rest, rx: lerp(prev.rx ?? 0, raw.fig.rx ?? 0, u), ank: ankBlend(prev, raw.fig, u)}); } }
   return raw;
 };
 const stairRaw = (who: Who, f: number): Hero => {
@@ -248,18 +283,26 @@ const stairRaw = (who: Who, f: number): Hero => {
     case 'climb': pose = climbP(ph); break;
     case 'stand': pose = P({headY: who === 'you' ? -30 : 30}); face = {wide: 0.6, mouth: 'o'}; break;
     case 'turn': pose = walkP(ph, {}, 0.5); face = {brow: 0.5, mouth: 'flat'}; break;
-    case 'down': pose = mixP(STAND, P({...SITP, lean: -8, headP: 10}), outE(t / 8)); face = {blink: 0.6, mouth: 'frown'}; rx = 0; break;
+    case 'down': pose = f >= 1092 ? mixP(STAND, FALLP, outE(t / 5)) : mixP(STAND, FSIT, outE(t / 8)); face = {blink: 0.6, mouth: 'frown'}; break;
     case 'help': { const reach = helpArm === 'R' ? P({lean: 34, shR: 75, elR: 8, aoR: -8, headP: 24}) : P({lean: 34, shL: 75, elL: 8, aoL: -8, headP: 24}); pose = mixP(STAND, reach, sm(t / 8)); face = {brow: -0.2, mouth: 'flat'}; break; }
-    case 'pull': pose = mixP(SITP, P({shR: 70, shL: 30, elR: 10}), sm(t / 12)); face = {mouth: 'smile'}; break;
+    case 'pull': if (f >= 1128) { const u = sm(t / 12); pose = mixP(CRAWLP(0), P({shR: 70, shL: 30, elR: 10}), u); rx = ALPHA * (1 - u); } else { pose = mixP(FSIT, P({...FSIT, shR: 70, shL: 30, elR: 10}), sm(t / 12)); } face = {mouth: 'smile'}; break;
     case 'shield': pose = climbP(ph, {shL: 155, shR: 155, elL: 110, elR: 110, aoL: 18, aoR: 18, headP: 4}, 0.6); face = {blink: 0.5, mouth: 'frown'};
       if (who === 'you' && f >= 998 && f < 1012) pose = {...pose, side: 14 * sm(k01(f, 998, 1002)) * (1 - sm(k01(f, 1002, 1012)))}; break;
     case 'brace': pose = mixP(climbP(ph), P({lean: 26, hipL: 34, hipR: 8, kneeL: 50, kneeR: 20, shL: who === 'you' ? 60 : 10, shR: who === 'you' ? 10 : 60, aoL: who === 'you' ? -40 : 6, aoR: who === 'you' ? 6 : -40, elL: 30, elR: 30}), sm(t / 8)); face = {wide: 0.8, mouth: 'o'}; break;
-    case 'crawl': { const c = Math.sin(t * 0.5); pose = P({...CROUCH, lean: 60, shL: 80 + c * 20, shR: 80 - c * 20, elL: 10, elR: 10, hipL: 80 - c * 15, hipR: 80 + c * 15, kneeL: 110, kneeR: 110, headP: -30}); face = {blink: 0.4, mouth: 'flat'}; break; }
+    case 'crawl': pose = CRAWLP(Math.sin(t * 0.5)); rx = ALPHA; face = {blink: 0.4, mouth: 'flat'}; break;
   }
-  if (f >= 1092 && f < 1104) { pose = FALLEN; }
+  let ank: [number, number] | undefined; let pp = p;
+  if (st.m === 'climb' || st.m === 'shield' || st.m === 'turn' || st.m === 'brace') {
+    const yh = (st.s <= -0.5 ? 0 : st.s >= NST ? TOP_Y : RISE * st.s + 0.1) + HIPH; const fz = Math.cos(st.ry), fi = Math.floor(st.s);
+    const sRef = st.s - Math.floor(st.s) < 0.2 ? st.s : Math.ceil(st.s) + 0.1; void fi; // brace: finish the step so both feet are planted
+    const tg = (off: number): [number, number] => cycleFoot(st.m === 'brace' ? lerp(st.s, sRef, sm((st.t ?? 0) / 8)) : st.s, off);
+    const [sL, yL] = tg(0), [sR, yR] = tg(1);
+    const [hL, kL] = legIK((st.s - sL) * RUN * fz, yh - yL), [hR, kR] = legIK((st.s - sR) * RUN * fz, yh - yR);
+    pose = {...pose, hipL: hL, kneeL: kL, hipR: hR, kneeR: kR, outL: 0, outR: 0}; ank = [hL - kL, hR - kR]; pp = [p[0], yh - pelvisY(pose), p[2]];
+  }
+  if (st.m === 'walk') ank = [pose.hipL - pose.kneeL, pose.hipR - pose.kneeR]; // shoes stay flat on the floor
   const look = {...(who === 'you' ? YOU_L : BRO_L), dust: battered(f) * 0.8, plaster: f >= 1092 ? 1 : 0};
-  const fy = st.m === 'down' || st.m === 'crawl' || (f >= 1092 && f < 1104) ? -0.06 : 0;
-  return heroOf(look, add(p, [0, fy, 0]), pose, st.ry, f >= 1182 ? {mouth: 'smile', blink: 0.2} : face, {tieOff: true, rx});
+  return heroOf(look, pp, pose, st.ry, f >= 1182 ? {mouth: 'smile', blink: 0.2} : face, {tieOff: true, rx, ank});
 };
 /* boulders: lane x, radius, s at impact, impact frame, speed (steps/frame), label */
 type Boulder = {label: string; x: number; R: number; hitS: number; hitF: number; v: number; from: number; to: number; deflect: number; lat?: number; arc?: number};
@@ -365,11 +408,11 @@ export const SHOTS: Shot[] = [
   {a: 576, b: 624, set: 'out', move: 'lens zoom-out', cam: (f) => { const t = sm(k01(f, 576, 623)); return {pos: [5.5, 4.6, 15.5], look: [0, 1.1, 0.4], fov: lerp(22, 34, t)}; }},
   {a: 624, b: 720, set: 'out', move: 'reverse dolly', cam: (f) => { const z = outZ(f); const d = lerp(3.9, 3.5, k01(f, 624, 719)); return {pos: [0, 1.5, z + d], look: [0, 1.45, z], fov: 50}; }},
   {a: 720, b: 768, set: 'stairs', move: 'tilt up', cam: (f) => { const t = sm(k01(f, 728, 766)); return {pos: [0.6, 1.2, 5.2], look: lv([0, 1.9, 1.0], [0, 10.5, -14], t), fov: 50}; }},
-  {a: 768, b: 864, set: 'stairs', move: 'parallel diagonal track', cam: (f) => { const p = stairP(kn(f, [[768, 5.2], [816, 6.8]]), 0); return {pos: [6.0, p[1] + 1.7, p[2] + 3.4], look: [0, p[1] + 1.15, p[2] - 0.9], fov: 46}; }},
+  {a: 768, b: 864, set: 'stairs', move: 'parallel diagonal track', cam: (f) => { const p = stairP(kn(f, [[768, 5.2], [816, 6.8], [840, 6.0]]), 0); return {pos: [6.0, p[1] + 1.7, p[2] + 3.4], look: [0, p[1] + 1.15, p[2] + kn(f, [[816, -0.9], [840, 0.1]])], fov: 46}; }},
   {a: 864, b: 960, set: 'stairs', move: 'high rear + Dutch roll', cam: (f) => { const s = kn(f, [[864, 14.3], [912, 16.2]]); const lo = kn(f, [[912, 3.0], [930, 0.6]]); const p = stairP(s - 12.5 - (3.0 - lo) * 0.5, 1.3), l = stairP(s + lo, 0); return {pos: [p[0], p[1] + 5.4, p[2]], look: [l[0], l[1] + 1.2, l[2]], fov: 50, roll: lerp(0, -0.14, sm(k01(f, 864, 959)))}; }},
   {a: 960, b: 1056, set: 'stairs', move: 'frontal crane up', cam: (f) => { const s = sLin(24.2, 0.04, f, 960); const p = stairP(s + 10, 0), l = stairP(s, 0); return {pos: [p[0], p[1] + lerp(1.2, 1.9, sm(k01(f, 960, 1055))), p[2]], look: [l[0], l[1] + 1.15, l[2]], fov: 50}; }},
   {a: 1056, b: 1152, set: 'stairs', move: 'dolly zoom', cam: (f) => { const t = sm(k01(f, 1056, 1092)); const d = lerp(6.0, 9.5, t); const fov = 2 * Math.atan(Math.tan(25 * Math.PI / 180) * 6.0 / d) * 180 / Math.PI; const p = stairP(36.4, 0);
-    const sh = f >= 1092 && f < 1104 ? (1 - (f - 1092) / 12) * 0.18 : 0; return {pos: [-d * 0.72, p[1] + 1.4 + Math.sin(f * 2.3) * sh, p[2] - 0.3 + d * 0.69 + Math.cos(f * 2.9) * sh], look: [0, p[1] + 1.1, p[2] - 0.3], fov}; }},
+    const sh = f >= 1092 && f < 1104 ? (1 - (f - 1092) / 12) * 0.18 : 0; return {pos: [-d * 0.36, p[1] + 1.4 + Math.sin(f * 2.3) * sh, p[2] - 0.3 + d * 0.93 + Math.cos(f * 2.9) * sh], look: [0, p[1] + 1.1, p[2] - 0.3], fov}; }},
   {a: 1152, b: 1200, set: 'stairs', move: 'jib rise over the lip', cam: (f) => { const t = sm(k01(f, 1152, 1199)); return {pos: [0.3, lerp(TOP_Y + 0.25, TOP_Y + 1.3, t), TOP_Z - 4.4], look: [0, lerp(TOP_Y + 0.6, TOP_Y + 1.05, t), TOP_Z + 0.6], fov: 48}; }},
   {a: 1200, b: 1296, set: 'stairs', move: 'crane up and back', cam: (f) => { const t = sm(k01(f, 1200, 1295)); return {pos: lv([0.6, TOP_Y + 2.1, TOP_Z + 3.4], [0, TOP_Y + 4.6, TOP_Z + 6.6], t), look: lv([0, TOP_Y + 1.3, TOP_Z - 8], [0, TOP_Y + 2.0, TOP_Z - 12], t), fov: 50}; }},
   {a: 1296, b: 1344, set: 'stairs', move: 'helix rise', cam: (f) => { const t = sm(k01(f, 1296, 1343)); const a = lerp(0.25, 1.2, t), r = lerp(8, 13, t); return {pos: [Math.sin(a) * r, TOP_Y + lerp(4.5, 10, t), TOP_Z - 5 + Math.cos(a) * r], look: [0, TOP_Y + 1.2, TOP_Z - 6], fov: 50}; }},
@@ -397,22 +440,31 @@ const BUBS: Bub[] = [{who: 'you', from: 340, to: 364, text: 'you coming?'}, {who
 type Lab = {from: number; to: number; text: string; at: (f: number) => V3};
 const LABS: Lab[] = [
   {from: 794, to: 828, text: 'DEBT', at: (f) => bPos(BOULDERS[0], f)},
-  {from: 890, to: 924, text: 'SETBACKS', at: (f) => bPos(BOULDERS[1], f)},
+  {from: 890, to: 924, text: 'SETBACKS', at: (f) => add(bPos(BOULDERS[1], f), [0, BOULDERS[1].R * 0.8, 0])},
   {from: 972, to: 1016, text: 'HATERS', at: (f) => { const s = 24 + 0.045 * (f - 960) + 5.5; const p = stairP(s, 0); return [0, p[1] + 1.2, p[2]]; }},
   {from: 1068, to: 1094, text: 'GIVE UP', at: (f) => bPos(BOULDERS[2], f)},
 ];
 const pill = (cx: number, w: number) => Math.max(SAFE.l + w / 2, Math.min(SAFE.r - w / 2, cx));
-const Overlay: React.FC<{f: number; c: Cam; debug?: boolean}> = ({f, c, debug}) => {
-  const si = SHOTS.indexOf(shotAt(f));
-  const tw = 136; void tw; const tags = TAG_OFF.has(si) || (f >= 556 && f < 590) ? [] : (['bro', 'you'] as Who[]).map((w) => { const h = heroAt(w, f).head; const [x, y, ok] = project(c, [h[0], h[1] + 0.34, h[2]]); return {w, x, y, ok}; })
+/* tags as placed on frame f (hidden behind bubbles / labels / safe area) */
+const tagsAt = (f: number) => { const c = shotAt(f).cam(f); const si = SHOTS.indexOf(shotAt(f));
+  const tags = TAG_OFF.has(si) || (f >= 556 && f < 590) ? [] : (['bro', 'you'] as Who[]).map((w) => { const h = heroAt(w, f).head; const [x, y, ok] = project(c, [h[0], h[1] + 0.34, h[2]]); return {w, x, y, ok}; })
     .filter((t) => t.ok && t.x > SAFE.l && t.x < SAFE.r && t.y > SAFE.t && t.y < SAFE.b && !BUBS.some((b) => b.who === t.w && f >= b.from && f < b.to));
   if (tags.length === 2 && Math.abs(tags[0].x - tags[1].x) < 148 && Math.abs(tags[0].y - tags[1].y) < 60) { const m = (tags[0].x + tags[1].x) / 2; const l = tags[0].x < tags[1].x ? 0 : 1; tags[l].x = m - 74; tags[1 - l].x = m + 74; }
   const labBoxes = LABS.filter((l) => f >= l.from && f < l.to).map((l) => { const [x0, y0, ok] = project(c, l.at(f)); const w = l.text.length * 44 + 40; return ok ? {x: pill(x0, w), y: Math.max(SAFE.t + 40, Math.min(SAFE.b - 40, y0)), w} : null; }).filter((b): b is {x: number; y: number; w: number} => !!b);
   for (let i = tags.length - 1; i >= 0; i--) if (labBoxes.some((b) => Math.abs(tags[i].x - b.x) < b.w / 2 + 70 && Math.abs(tags[i].y - 34 - b.y) < 80)) tags.splice(i, 1);
+  return tags; };
+/* a tag that is about to be hidden, or that would only show for a moment, fades instead of blinking */
+const tagAlpha = (w: Who, f: number) => { const sh = shotAt(f); const on = (g: number) => tagsAt(g).some((t) => t.w === w);
+  if (!on(f)) return 0; let a = f, b = f; while (a - 1 >= sh.a && f - a < 12 && on(a - 1)) a--; while (b + 1 < sh.b && b - f < 12 && on(b + 1)) b++;
+  const atStart = a === sh.a, atEnd = b === sh.b - 1; if (!atStart && !atEnd && b - a < 10) return 0;
+  return Math.min(1, atStart ? 1 : (f - a + 1) / 5, atEnd ? 1 : (b - f + 1) / 5); };
+const Overlay: React.FC<{f: number; c: Cam; debug?: boolean}> = ({f, c, debug}) => {
+  const si = SHOTS.indexOf(shotAt(f));
+  const tags = tagsAt(f).map((t) => ({...t, o: tagAlpha(t.w, f)})).filter((t) => t.o > 0.01); void si;
   const cut = SHOTS.find((s) => s.a === f) ? 0 : 1;
   return (<AbsoluteFill style={{pointerEvents: 'none'}}>
     {tags.map((t) => { const w = 136; const sc = cut; void sc;
-      return <div key={t.w} style={{position: 'absolute', left: pill(t.x, w) - w / 2, top: t.y - 52, width: w, textAlign: 'center'}}>
+      return <div key={t.w} style={{position: 'absolute', left: pill(t.x, w) - w / 2, top: t.y - 52, width: w, textAlign: 'center', opacity: t.o}}>
         <span style={{display: 'inline-block', fontFamily: DISP, fontSize: 34, letterSpacing: '0.05em', padding: '5px 18px 3px', borderRadius: 999, background: '#FFFFFF', color: '#111', boxShadow: '0 4px 12px rgba(0,0,0,0.35)'}}>{t.w.toUpperCase()}</span>
         <div style={{width: 0, height: 0, margin: '0 auto', borderLeft: '8px solid transparent', borderRight: '8px solid transparent', borderTop: '10px solid #FFFFFF'}} /></div>; })}
     {BUBS.map((b, i) => { if (f < b.from || f >= b.to) return null; const h = heroAt(b.who, f).head; const [x0, y0, ok] = project(c, [h[0], h[1] + 0.34, h[2]]); if (!ok) return null;
@@ -461,4 +513,4 @@ export const StepOff: React.FC<{debug?: boolean}> = ({debug}) => {
   </AbsoluteFill>);
 };
 void toWorld; void M;
-export const __dbg = {heroAt: (w: 'you' | 'bro', f: number) => heroAt(w, f), shotAt: (f: number) => shotAt(f), SHOTS};
+export const __dbg = {heroAt: (w: 'you' | 'bro', f: number) => heroAt(w, f), shotAt: (f: number) => shotAt(f), SHOTS, tread, suitPoints, tagAlpha, tagsAt, contactRaw, stairState};
