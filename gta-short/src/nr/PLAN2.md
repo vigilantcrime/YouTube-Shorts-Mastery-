@@ -117,8 +117,14 @@ Every rendered frame was pulled out and reviewed on contact sheets: full frames,
 - **Feet sinking into the treads** whenever the pair stand, turn or reach.
   - A contact solve now keeps every body point on the stepped treads. Bodies that are sitting, lying or crawling rest on the nosing line instead.
   - The solve is speed-limited so it never pops, and it never reaches across a cut.
-- **Hits:** after DEBT and SETBACKS they sit down hard, torso upright and legs up the steps, then get pulled up over about half a second.
-- **GIVE UP:** they are flung back onto their backsides with their arms up, then crawl on hands and knees with the torso along the slope.
+- **Hits:** after DEBT and SETBACKS they sit down hard, torso upright, with both feet planted flat on the treads above (leg IK). Then they get pulled up over about half a second.
+- **GIVE UP:** they are flung back onto their backsides with their arms up. They roll forward onto hands and knees, crawl with the torso along the slope, and ease to a stop before standing.
+- **No float at the impacts.** At 27.2 s, 30.4 s and 36.4 s the pair used to rise 30–50 cm while being knocked back.
+  - The fall now drives the hip down onto the step edge, and the feet swing clear of the step edges along a set path.
+  - The grounding only ever lifts, and eases each one-riser step over a few frames, so nothing pre-lifts before a hit.
+  - Head height now drops steadily through every hit and rises steadily through every get-up.
+- **Get-up:** hip and feet travel together from the seat to the climbing stance. BRO's pull now lasts 14 frames, like YOU's.
+- **Standing, turning and helping:** both feet stay planted on real treads. Bodies no longer bob 40 cm when they stop climbing.
 - **Dolly zoom:** now shot from near-rear, so the two men no longer stack into one silhouette.
 - **DEBT side track:** the camera eases back after the hit, so YOU never leaves the frame.
 - **SETBACKS label:** lifted above BRO's head.
@@ -132,5 +138,5 @@ Every rendered frame was pulled out and reviewed on contact sheets: full frames,
 
 **Checks run on the result**
 - Pose-snap scan: 0 flags.
-- Stair penetration: at most 3.7 cm, on a single frame (821).
+- Stair penetration: none above 2 cm on any frame from 24 s to 40 s.
 - Head acceleration spikes: only at the deliberate impacts.
