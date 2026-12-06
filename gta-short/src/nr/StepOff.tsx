@@ -483,7 +483,7 @@ export const clipList = (f: number, c: Cam) => texts3D(f).filter((t) => { const 
 
 /* ======================= 2D overlay ======================= */
 const SAFE = {l: 60, r: W - 60, t: 230, b: H - 330};
-const TAG_OFF = new Set([0, 2, 8, 9, 19]); // establishing, ticker insert, overhead, steadicam from behind (tags would crowd the EXIT sign), helix
+const TAG_OFF = new Set([0, 2, 8, 9, 12, 19]); // establishing, ticker insert, overhead, steadicam and tilt-up from behind (tags would crowd the EXIT / THE TOP signs), helix
 type Bub = {who: Who; from: number; to: number; text: string};
 const BUBS: Bub[] = [{who: 'you', from: 340, to: 364, text: 'you coming?'}, {who: 'bro', from: 1204, to: 1232, text: 'we made it.'}];
 type Lab = {from: number; to: number; text: string; at: (f: number) => V3};
@@ -532,7 +532,8 @@ const Overlay: React.FC<{f: number; c: Cam; debug?: boolean}> = ({f, c, debug}) 
         <div style={{width: 0, height: 0, margin: '0 auto', borderLeft: '12px solid transparent', borderRight: '12px solid transparent', borderTop: '15px solid #FFFFFF'}} /></div>; })}
     {LABS.map((l, i) => { if (f < l.from || f >= l.to) return null; const [x0, y0, ok] = project(c, l.at(f)); if (!ok) return null; const w = l.text.length * 44 + 40;
       if (x0 < SAFE.l - 40 || x0 > SAFE.r + 40 || y0 < SAFE.t - 40 || y0 > SAFE.b + 200) return null;
-      const x = pill(x0, w), y = Math.max(SAFE.t + 40, Math.min(SAFE.b - 40, y0)); const lf = f - l.from; const o = Math.min(1, lf / 2, (l.to - f) / 3);
+      const x = pill(x0, w), y = Math.max(SAFE.t + 40, Math.min(SAFE.b - 40, y0)); const lf = f - l.from;
+      const o = Math.min(1, lf / 2, (l.to - f) / 3) * clamp01(1 - (Math.max(Math.abs(x - x0), Math.abs(y - y0)) - 30) / 80); // a label held inside the safe area while its rock is still off-frame fades, never sits on empty stairs
       return <div key={i} style={{position: 'absolute', left: x - w / 2, width: w, top: y - 40, textAlign: 'center', opacity: o, transform: `scale(${0.7 + 0.3 * outE(lf / 4)})`}}>
         <span style={{fontFamily: DISP, fontSize: 72, color: '#FFFFFF', WebkitTextStroke: '8px #111', paintOrder: 'stroke fill', letterSpacing: '0.02em', whiteSpace: 'nowrap'}}>{l.text}</span></div>; })}
     {/* hook, readable on frame 0 */}
@@ -571,4 +572,4 @@ export const StepOff: React.FC<{debug?: boolean}> = ({debug}) => {
   </AbsoluteFill>);
 };
 void toWorld; void M;
-export const __dbg = {heroAt: (w: 'you' | 'bro', f: number) => heroAt(w, f), shotAt: (f: number) => shotAt(f), SHOTS, tread, suitPoints, tagAlpha, tagsAt, tagsSmooth, contactRaw, stairState, nosing, groundO, stairRaw};
+export const __dbg = {LABS, SAFE, project, pill, heroAt: (w: 'you' | 'bro', f: number) => heroAt(w, f), shotAt: (f: number) => shotAt(f), SHOTS, tread, suitPoints, tagAlpha, tagsAt, tagsSmooth, contactRaw, stairState, nosing, groundO, stairRaw};
