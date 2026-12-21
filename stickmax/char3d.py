@@ -32,22 +32,34 @@ def sphere_mesh(name, r, scale=(1, 1, 1), offset=(0, 0, 0), nu=32, nv=18):
     return me
 
 
-def heart_mesh(name, size=0.12, depth=0.022):
-    t = np.linspace(0, 2 * np.pi, 72, endpoint=False)
+def heart_mesh(name, size=0.125, depth=0.022, radius=None, side=0.022):
+    """Puffy heart, point down, facing local -Y.  With `radius` it is wrapped
+    round a cylinder of that radius about the origin (the chest), `side` metres
+    of arc toward +X, so it hugs the body instead of floating or sinking in."""
+    t = np.linspace(0, 2 * np.pi, 96, endpoint=False)
     x = 16 * np.sin(t) ** 3
     y = 13 * np.cos(t) - 5 * np.cos(2 * t) - 2 * np.cos(3 * t) - np.cos(4 * t)
     x, y = x / 34 * size, (y + 2) / 34 * size
     n = len(t)
-    V = [(xx, 0.0, yy) for xx, yy in zip(x, y)] + [(xx * 0.86, -depth, yy * 0.86) for xx, yy in zip(x, y)]
-    V.append((0, -depth * 1.25, 0.0))
+    rings = [(1.0, -0.35), (1.0, 0.0), (0.97, 0.45), (0.88, 0.75), (0.70, 0.93), (0.45, 1.0), (0.20, 1.0)]
+    P = np.concatenate([np.stack([x * s, np.full(n, h * depth), y * s], -1) for s, h in rings]
+                       + [np.array([[0.0, depth, 0.0]])])
+    if radius:
+        th = (P[:, 0] + side) / radius
+        r = radius + P[:, 1]
+        V = np.stack([r * np.sin(th), -r * np.cos(th), P[:, 2]], -1)
+    else:
+        V = np.stack([P[:, 0], -P[:, 1], P[:, 2]], -1)
     c = len(V) - 1
     F = [tuple(range(n))]
-    for i in range(n):
-        j = (i + 1) % n
-        F.append((i, n + i, n + j, j))
-        F.append((n + i, c, n + j))
+    for k in range(len(rings) - 1):
+        for i in range(n):
+            j = (i + 1) % n
+            F.append((k * n + i, (k + 1) * n + i, (k + 1) * n + j, k * n + j))
+    k = (len(rings) - 1) * n
+    F += [(k + i, c, k + (i + 1) % n) for i in range(n)]
     me = bpy.data.meshes.new(name)
-    me.from_pydata(V, [], F)
+    me.from_pydata([tuple(v) for v in V], [], F)
     me.update()
     me.polygons.foreach_set("use_smooth", np.ones(len(F), bool))
     return me
@@ -182,7 +194,7 @@ class Body:
         self.heart = None
         if heart:
             self.hmat = heart_material("heart_" + name)
-            self._add("heart", heart_mesh(f"{name}_heart"), self.hmat)
+            self._add("heart", heart_mesh(f"{name}_heart", radius=A.R_TORSO * 0.985), self.hmat)
         if bun:
             hm = bpy.data.materials.get("hair") or principled("hair", (0.03, 0.028, 0.03), rough=0.5, coat=0.4)
             self._add("bun", sphere_mesh(f"{name}_bun", 0.085, scale=(1, 1, 0.9)), hm)
@@ -244,8 +256,8 @@ class Body:
             up = np.cross(fw, lft)
             tr["foot" + sd] = (res["ankle" + sd], quat_frame(fw, up))
         if "heart" in self.objs:
-            pos = res["P"] + res["sp"] * (A.LS * 0.76) + res["fb"] * (A.R_TORSO - 0.004) + res["lb"] * 0.035
-            tr["heart"] = (pos - res["sp"] * 0.06, quat_frame(res["fb"], res["sp"], forward_axis="-Y"))
+            pos = res["P"] + res["sp"] * (A.LS * 0.76 - 0.06)      # on the torso axis; the mesh wraps the chest
+            tr["heart"] = (pos, quat_frame(res["fb"], res["sp"], forward_axis="-Y"))
         if "bun" in self.objs:
             tr["bun"] = (res["H"] - res["hf"] * 0.17 + res["hu"] * 0.08, quat_frame(res["hf"], res["hu"]))
         if "cap" in self.objs:
@@ -303,8 +315,8 @@ def quat_frame(fwd, up, forward_axis="X"):
     left = np.cross(up, fwd)
     if forward_axis == "X":
         M = np.stack([fwd, left, up], -1)          # columns x,y,z
-    else:   # local -Y faces fwd -> y = -fwd, x = left? keep right-handed
-        M = np.stack([-left, -fwd, up], -1)
+    else:   # local -Y = fwd, +Z = up, +X = left  (right-handed: x = y cross z)
+        M = np.stack([left, -fwd, up], -1)
     return mats_to_quats(M)
 
 

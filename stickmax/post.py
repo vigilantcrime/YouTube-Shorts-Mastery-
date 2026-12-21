@@ -21,7 +21,8 @@ outputs <dir>/final.mp4 (or final_fA-B.mp4 for a partial range),
         <dir>/final_sheet.jpg (one frame per second), --stills: <dir>/post_stills/
 
 post.json (every key optional):
-  exposure  float, scene-linear multiplier before the tonemap (default 0.3)
+  exposure  float, scene-linear multiplier before the tonemap (default 0.46)
+  lift      float, night shadow lift gamma (default 0.74; 1 = off)
   bloom     float, bloom strength (default 0.25)
   lightning [t, ...]               2-5 frame cool flash with flicker
   rain      [[t, amount], ...]     default: 1 until shots.sun[0], fades to 0 by sun[1]
@@ -96,6 +97,14 @@ def tonemap_hp(x):
     y_pc = aces(x)
     w = (smooth(0.86, 1.0, tm) * 0.55)[..., None]
     return y_hp * (1 - w) + y_pc * w
+
+
+def shadow_lift(x, gamma, pivot=0.6, kmax=5.0):
+    """Hue-preserving fill light: raises scene values under `pivot` (wet brick,
+    street, blue figure) so night stays colourful on a phone; highlights untouched."""
+    m = np.maximum(cmax(x), 1e-6)
+    k = np.where(m < pivot, np.minimum((m / pivot) ** (gamma - 1), kmax), 1.0)
+    return x * k[..., None].astype(np.float32)
 
 
 BT709 = ["-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv"]
@@ -224,7 +233,8 @@ class Episode:
         self.fps = float(self.meta["fps"])
         self.dur = float(self.meta["dur"])
         self.nf = int(self.meta.get("nf", round(self.dur * self.fps)))
-        self.ex = float(self.post.get("exposure", 0.3))
+        self.ex = float(self.post.get("exposure", 0.46))
+        self.lift = float(self.post.get("lift", 0.74))
         self.bloom_k = float(self.post.get("bloom", 0.25))
         self.preview = preview
         if preview:
@@ -310,6 +320,9 @@ class Episode:
         t = (f - 1) / self.fps
         x, src_k = self.source_frame(f)
         x = x * self.ex
+        nw = self.night(t)
+        if not self.preview:
+            x = shadow_lift(x, self.lift * nw + 0.88 * (1 - nw))
         H, W = x.shape[:2]
         # lightning (scene light, sky-weighted)
         e = self.flash(t)

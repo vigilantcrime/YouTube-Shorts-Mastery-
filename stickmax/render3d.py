@@ -259,6 +259,8 @@ def link_glow_lights(scene=None):
         for o in src.all_objects:
             if o.type in ('MESH', 'CURVE') and o.name not in coll.objects:
                 coll.objects.link(o)
+        lo.visible_glossy = False             # else the lamp disc shows up in puddles/glass, hiding the body
+        lo.visible_camera = False
         lo.light_linking.receiver_collection = coll
         for item in coll.collection_objects:
             item.light_linking.link_state = 'EXCLUDE'
