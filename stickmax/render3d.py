@@ -81,13 +81,18 @@ class Passes:
         self._vis("g0")
         self._go(path, spp, None)
 
-    def r1(self, path, frame, spp=24, border=None):
-        self.sc.frame_set(frame)
+    def prep_r1(self, frame):
+        """Scene state of the R1 pass at `frame` (also needed BEFORE measuring the
+        character border: after plate/G0 the characters are still hidden)."""
         self._vis("r1")
-        # restore animated visibility (hide keys) for characters
+        self.sc.frame_set(frame)          # re-applies keyed hide_render values
+        dg = bpy.context.evaluated_depsgraph_get()
         for o in self.chars:
             if o.animation_data and o.animation_data.action:
-                o.hide_render = bool(o.evaluated_get(bpy.context.evaluated_depsgraph_get()).hide_render)
+                o.hide_render = bool(o.evaluated_get(dg).hide_render)
+
+    def r1(self, path, frame, spp=24, border=None):
+        self.prep_r1(frame)
         self._go(path, spp, border)
 
     def _go(self, path, spp, border):

@@ -17,6 +17,7 @@ OW, OH = 1080, 1920
 WHITE = (0.97, 0.96, 0.95)
 GOLD = (1.0, 0.80, 0.42)
 INK = (0.08, 0.09, 0.15)
+BUBBLE = (0.985, 0.98, 0.97)
 
 # Shorts safe area: keep clear of bottom 22% and right 12% (UI buttons)
 SAFE_BOTTOM = 0.78 * OH
@@ -178,6 +179,22 @@ def wrap(text, fnt, maxw):
     return lines
 
 
+def wrap_balanced(text, fnt, maxw):
+    """Greedy wrap, then shrink the width as far as the line count allows so
+    the lines come out even (no orphan last word)."""
+    lines = wrap(text, fnt, maxw)
+    if len(lines) < 2:
+        return lines
+    lo, hi = maxw * 0.3, maxw
+    for _ in range(18):
+        mid = (lo + hi) / 2
+        if len(wrap(text, fnt, mid)) <= len(lines):
+            hi = mid
+        else:
+            lo = mid
+    return wrap(text, fnt, hi)
+
+
 # ======================================================================
 class Overlays:
     def __init__(self, post, meta, fps, dur):
@@ -217,7 +234,7 @@ class Overlays:
 
             def mk():
                 f = fit_font(kind, size, wt, c["text"], maxw)
-                ls = wrap(c["text"], f, maxw)
+                ls = wrap_balanced(c["text"], f, maxw)
                 return [text_layer(s, f, rgb, glow=glow) for s in ls], f.size
             layers, fs = self.L(("cap", i), mk)
             ys = LINE_Y.get(pos, LINE_Y["top"])
@@ -319,58 +336,84 @@ class Overlays:
                 blit(out, gl, x0 + wbox / 2, y0 + 120, a * flash * 0.8, scale=sc)
 
     # -------------------------------------------------------------- bubbles
+    def _bubble_layer(self, i, b):
+        f = font("roman", 46, 500)
+        lines = wrap_balanced(b["text"], f, OW * 0.56)
+        tw = int(max(f.getlength(x) for x in lines))
+        lh = int(f.size * 1.32)
+        pw, ph = 40, 30
+        w, h = tw + 2 * pw, lh * len(lines) + 2 * ph - int(f.size * 0.2)
+        m = rounded_mask(w, h, 34)
+        pad = 30
+        m = np.pad(m, pad)
+        sh = np.roll(cv2.GaussianBlur(m, (0, 0), 10), 6, axis=0) * 0.45
+        z = np.zeros(m.shape + (3,), np.float32)
+        rgbp, al = over(z, np.zeros_like(m), z, sh)
+        rgbp, al = over(rgbp, al, m[..., None] * np.array(BUBBLE, np.float32), m)
+        asc = f.getmetrics()[0]
+        for k, line in enumerate(lines):
+            tm, ox, oy, width = text_mask(line, f)
+            X0 = int(round(pad + pw + (tw - width) / 2 - ox))
+            Y0 = int(round(pad + ph + k * lh + asc - oy))
+            hh, ww = tm.shape
+            sub = np.zeros_like(m)
+            hh2, ww2 = min(hh, sub.shape[0] - Y0), min(ww, sub.shape[1] - X0)
+            sub[Y0:Y0 + hh2, X0:X0 + ww2] = tm[:hh2, :ww2]
+            rgbp = rgbp * (1 - sub[..., None]) + sub[..., None] * np.array(INK, np.float32)
+        # anchor: bottom-centre of the body
+        return Layer(rgbp, al, pad + w / 2, pad + h), w, h
+
+    def _bubble_layout(self):
+        """Body rects for every bubble: above its speaker point, inside the
+        safe area, and stacked upward when it would overlap an earlier bubble
+        that is on screen at the same time.  The tail is drawn per frame from
+        the body to the speaker, so moving a body never detaches it."""
+        bs = self.post.get("bubbles", [])
+        lay = []
+        for i, b in enumerate(bs):
+            L, w, h = self._bubble_layer(i, b)
+            tx, ty = b["x"] * OW, b["y"] * OH
+            side = b.get("side", "center")
+            cx = tx + {"left": 0.28, "right": -0.28}.get(side, 0.0) * w
+            cx = min(max(cx, OW * 0.04 + w / 2), SAFE_RIGHT - w / 2)
+            bottom = ty - 56
+            for j, (Lj, rj, bj) in enumerate(lay):
+                if bj["t1"] <= b["t0"] or bj["t0"] >= b["t1"]:
+                    continue
+                x0, y0, x1, y1 = rj
+                if cx - w / 2 < x1 + 16 and cx + w / 2 > x0 - 16 and bottom - h < y1 + 16 and bottom > y0 - 16:
+                    bottom = y0 - 22
+            bottom = max(bottom, OH * 0.07 + h)
+            lay.append((L, (cx - w / 2, bottom - h, cx + w / 2, bottom), b))
+        self.bub = lay
+
     def bubbles(self, out, t):
-        for i, b in enumerate(self.post.get("bubbles", [])):
+        if not hasattr(self, "bub"):
+            self._bubble_layout()
+        for L, (x0, y0, x1, y1), b in self.bub:
             a = self.env(t, b["t0"], b["t1"], fin=3, fout=4)
             if a <= 0:
                 continue
-
-            def mk():
-                f = font("roman", 46, 500)
-                lines = wrap(b["text"], f, OW * 0.56)
-                tw = int(max(f.getlength(s) for s in lines))
-                lh = int(f.size * 1.32)
-                pw, ph = 40, 30
-                w, h = tw + 2 * pw, lh * len(lines) + 2 * ph - int(f.size * 0.2)
-                tail = 34
-                Hh = h + tail
-                im = Image.new("L", (w * 3, Hh * 3), 0)
-                d = ImageDraw.Draw(im)
-                d.rounded_rectangle((0, 0, w * 3 - 1, h * 3 - 1), 34 * 3, fill=255)
-                side = b.get("side", "center")
-                txp = {"left": 0.3, "right": 0.7}.get(side, 0.5) * w
-                d.polygon([((txp - 20) * 3, (h - 2) * 3), ((txp + 16) * 3, (h - 2) * 3), (txp * 3 - 6, Hh * 3 - 1)], fill=255)
-                m = np.asarray(im.resize((w, Hh), Image.LANCZOS), np.float32) / 255
-                pad = 30
-                m = np.pad(m, pad)
-                sh = np.roll(cv2.GaussianBlur(m, (0, 0), 10), 6, axis=0) * 0.45
-                rgbp, al = over(np.zeros(m.shape + (3,), np.float32), np.zeros_like(m), np.zeros(m.shape + (3,), np.float32), sh)
-                rgbp, al = over(rgbp, al, m[..., None] * np.array((0.985, 0.98, 0.97), np.float32), m)
-                # text (ink)
-                for k, s in enumerate(lines):
-                    tm, ox, oy, width = text_mask(s, f)
-                    y = pad + ph + k * lh + f.getmetrics()[0] - (oy)
-                    x = pad + pw + (tw - width) / 2 - ox
-                    hh, ww = tm.shape
-                    X0, Y0 = int(round(x)), int(round(y))
-                    sub = np.zeros_like(m); sub[Y0:Y0 + hh, X0:X0 + ww] = tm[:sub.shape[0] - Y0, :sub.shape[1] - X0]
-                    rgbp = rgbp * (1 - sub[..., None]) + sub[..., None] * np.array(INK, np.float32)
-                return Layer(rgbp, al, pad + txp, pad + Hh), w, Hh
-            L, w, Hh = self.L(("bub", i), mk)
-            tx, ty = b["x"] * OW, b["y"] * OH
-            # keep the bubble body on screen and out of the right-hand UI column
-            side_frac = L.ax - 30
-            left = tx - side_frac
-            shift = 0.0
-            if left < OW * 0.04:
-                shift = OW * 0.04 - left
-            if left + w > SAFE_RIGHT:
-                shift = SAFE_RIGHT - (left + w)
-            ty = max(ty, Hh + OH * 0.07)
             u = (t - b["t0"]) * self.fps / 7.0
             sc = 0.6 + 0.4 * ease_out_back(u) if u < 1 else 1.0
-            Lx = Layer(L.rgbp, L.a, L.ax - shift, L.ay)   # tail stays on the speaker
-            blit(out, Lx, tx, ty, a, scale=sc)
+            tx, ty = b["x"] * OW, b["y"] * OH
+            cx = (x0 + x1) / 2
+            # tail: from the body's bottom edge to just short of the speaker
+            bx = min(max(tx, x0 + 46), x1 - 46)
+            dx, dy = tx - bx, ty - y1
+            dist = max(math.hypot(dx, dy), 1.0)
+            tip = (bx + dx * (dist - 14) / dist, y1 + dy * (dist - 14) / dist) if dist > 30 else (bx, y1 + 20)
+            X0, Y0 = int(min(bx - 30, tip[0]) - 4), int(y1 - 8)
+            X1, Y1 = int(max(bx + 30, tip[0]) + 4), int(max(tip[1], y1) + 4)
+            X0, Y0, X1, Y1 = max(X0, 0), max(Y0, 0), min(X1, OW), min(Y1, OH)
+            if X1 > X0 and Y1 > Y0 and sc > 0.95:
+                mk = np.zeros((Y1 - Y0, X1 - X0), np.uint8)
+                pts = np.array([[bx - 20 - X0, y1 - 6 - Y0], [bx + 16 - X0, y1 - 6 - Y0], [tip[0] - X0, tip[1] - Y0]]) * 4
+                cv2.fillConvexPoly(mk, pts.astype(np.int32), 255, cv2.LINE_AA, 2)
+                ma = (mk.astype(np.float32) / 255 * a)[..., None]
+                reg = out[Y0:Y1, X0:X1]
+                reg[:] = reg * (1 - ma) + ma * np.array(BUBBLE, np.float32)
+            blit(out, L, cx, y1, a, scale=sc)
 
     # -------------------------------------------------------------- twist
     def _prep_twist(self):
@@ -391,6 +434,26 @@ class Overlays:
         f = font("italic", size, 500 if style == "gold" else 700)
         maxw = OW * 0.78
         sp = f.getlength(" ")
+        # balanced width: shrink while the number of lines stays the same
+        def nlines(mw):
+            n, cw = 1, 0.0
+            for w in words:
+                ww = f.getlength(w)
+                if cw > 0 and cw + sp + ww > mw:
+                    n, cw = n + 1, ww
+                else:
+                    cw = cw + (sp if cw > 0 else 0) + ww
+            return n
+        n0 = nlines(maxw)
+        if n0 > 1:
+            lo, hi = maxw * 0.3, maxw
+            for _ in range(18):
+                mid = (lo + hi) / 2
+                if nlines(mid) <= n0:
+                    hi = mid
+                else:
+                    lo = mid
+            maxw = hi
         lines, cur, curw = [], [], 0.0
         for w in words:
             ww = f.getlength(w)

@@ -32,8 +32,6 @@ YAW = -90.0                          # facing the street (-y)
 HIM_X, HIM_Y = -2.1, 1.15
 
 T_SUN0, T_SUN1 = 16.0, 19.0          # storm -> sunrise
-T_LOOP_LIFT0, T_LOOP_LIFT1 = 8.5, 10.3
-T_PLACE0, T_PLACE1 = 12.25, 13.15
 T_IGNITE = 13.15
 
 # ------------------------------------------------------------------ music sync (Electro Souls, 128 BPM)
@@ -106,8 +104,7 @@ he.key(2.4, head_y=-48, head_p=8)          # looks at her (she is on his right..
 he.key(5.9, head_y=-50, head_p=8)
 he.key(6.9, head_y=-12, head_p=34)         # looks down at his scarf
 he.key(7.6, head_y=-10, head_p=30, handL=[0.36, 0.15, -0.36], handR=[0.36, -0.15, -0.36])
-# hands go to the loop (world grips are keyed from the loop path below)
-he.key(8.2, handL=[0.36, 0.15, -0.36], handR=[0.36, -0.15, -0.36], head_p=26, lean=8)
+he.key(8.2, head_p=26, lean=8)
 he.key(8.9, head_p=44, head_y=-4, lean=22)
 he.key(9.5, head_p=46, head_y=-4, lean=26)
 he.key(10.0, head_p=8, head_y=-20, lean=12)
@@ -121,7 +118,7 @@ STEP_X, STEP_Y = SHE_X + 0.44, FEET_Y + 0.02
 FACE = math.degrees(math.atan2(PEL_Y - STEP_Y, SHE_X - STEP_X))
 he.walk(11.45, 12.25, [(HE_X, FEET_Y + 0.02), (STEP_X, STEP_Y)], first="R", end_yaw=FACE,
         lift=0.07, arm_swing=0.0, settle=0.2)
-he.key(12.3, lean=16, head_p=24, head_y=0)
+he.key(12.3, head_p=24, head_y=0)
 he.key(12.75, lean=28, head_p=30)
 he.key(13.05, lean=24, head_p=28)
 he.key(13.5, lean=5, head_p=12)
@@ -165,78 +162,203 @@ def neck_frame(r, i):
     return r["C"][i] + r["sp"][i] * 0.065, r["fb"][i], r["sp"][i]
 
 
-# ------------------------------------------------------------------ scarf loop path
-pos = np.zeros((NF, 3)); fwd = np.zeros((NF, 3)); up = np.zeros((NF, 3)); loose = np.zeros(NF)
+# ------------------------------------------------------------------ scarf: cloth choreography
+# One continuous knitted scarf (cloth.py): node 0 = tip on his LEFT, node 48 =
+# tip on his RIGHT, node 24 = behind his neck.  His left hand takes node GL,
+# his right hand node GR (where the scarf crosses his chest).
+import cloth as CL
+SC_N, SC_L = 49, 1.5
+SEG = SC_L / (SC_N - 1)
+MID = SC_N // 2
+GL, GR = MID - 7, MID + 7       # the scarf is taken at both sides of the neck
+T_GRIP = 8.45                  # hands close on the scarf
+T_REL = 13.1                   # lets go on her (heart ignites at T_IGNITE)
+SC_R = 0.012                   # node radius (half thickness + skin margin)
+
+
+def grip_w(t):
+    """pin weight of both grips: closes at T_GRIP, opens at T_REL"""
+    return float(A.sstep((t - (T_GRIP - 0.06)) / 0.2)) * (1.0 - float(A.sstep((t - T_REL) / 0.05)))
+
+
+def bframe(r, i):
+    """body frame at frame i: origin S (shoulder centre), axes fb, lb, sp"""
+    return r["S"][i], r["fb"][i], r["lb"][i], r["sp"][i]
+
+
+def to_world(r, i, loc):
+    o, f_, l_, u_ = bframe(r, i)
+    loc = np.asarray(loc, float)
+    return o + f_ * loc[..., :1] + l_ * loc[..., 1:2] + u_ * loc[..., 2:3]
+
+
+def to_local(r, i, p):
+    o, f_, l_, u_ = bframe(r, i)
+    d = np.asarray(p, float) - o
+    return np.stack([d @ f_, d @ l_, d @ u_], -1)
+
+
+def build_colliders(res):
+    """spheres / capsules of every body, every frame (surface radii)"""
+    sph, cap, mus, muc = [], [], [], []
+    for nm in ("he", "she", "him"):
+        r = res[nm]
+        Hn = r["H"] - r["hu"] * A.HEAD_R * 0.7
+        sph += [np.c_[r["H"], np.full(NF, A.HEAD_R)]]; mus.append(0.06)
+        for sd in "LR":
+            rr = np.full(NF, A.R_HAND)
+            if nm == "he":
+                rr = rr * (1.0 - np.array([grip_w(t) for t in ts]))
+            sph += [np.c_[r["hand" + sd], rr]]; mus.append(0.45)
+        if nm == "she":
+            sph += [np.c_[r["H"] - r["hf"] * 0.17 + r["hu"] * 0.08, np.full(NF, 0.085)]]; mus.append(0.2)
+        if nm == "him":
+            sph += [np.c_[r["H"] + r["hu"] * 0.08, np.full(NF, 0.215)]]; mus.append(0.2)
+        hp = r["P"] + r["sp"] * (A.LS * 0.76 - 0.06) + r["fb"] * (A.R_TORSO - 0.004) + r["lb"] * 0.035
+        segs = [(r["P"], r["C"], A.R_TORSO, 0.35), (r["C"], Hn, A.R_NECK, 0.3)]
+        for dz in (-0.025, 0.025):          # the heart (proud of the chest by ~7 mm)
+            c0 = hp + r["sp"] * dz
+            segs.append((c0 - r["lb"] * 0.035, c0 + r["lb"] * 0.035, 0.02, 0.35))
+        gw = np.array([grip_w(t) for t in ts])[:, None] if nm == "he" else 0.0
+        for sd in "LR":
+            fa_dir = r["hand" + sd] - r["elbow" + sd]
+            fa_dir = fa_dir / np.linalg.norm(fa_dir, axis=1, keepdims=True)
+            fa_end = r["hand" + sd] - fa_dir * (0.09 * gw)      # a gripping fist swallows the cloth
+            segs += [(r["sho" + sd], r["elbow" + sd], A.R_UA, 0.35), (r["elbow" + sd], fa_end, A.R_FA, 0.35),
+                     (r["hip" + sd], r["knee" + sd], A.R_TH, 0.35), (r["knee" + sd], r["ankle" + sd], A.R_SH, 0.35)]
+        for a_, b_, rr, mu in segs:
+            cap.append(np.c_[a_, b_, np.full(NF, rr)]); muc.append(mu)
+    sph = np.stack(sph, 1); cap = np.stack(cap, 1)
+    return sph, cap, np.array(mus), np.array(muc)
+
+
+SPH, CAP, MU_S, MU_C = None, None, None, None
+BOXES = np.array([
+    [BX - 1.0, BY - 0.23, SEAT_Z - 0.06, BX + 1.0, BY + 0.23, SEAT_Z],             # bench seat
+    [BX - 1.0, BY + 0.265, g + 0.40 + 0.13, BX + 1.0, BY + 0.295, g + 0.40 + 0.37],  # bench back
+    [BX - 1.6, 2.585, g, BX + 1.6, 2.615, g + 2.2],                                 # shelter back glass
+    [BX - 1.615, 1.2, g + 0.3, BX - 1.585, 2.6, g + 2.2],                           # side glass
+] + [[BX + sx - 0.035, sy - 0.035, g, BX + sx + 0.035, sy + 0.035, g + 2.3]
+     for sx in (-1.6, 1.6) for sy in (1.2, 2.6)])
+
+
+def make_coll(res):
+    sph, cap, mus, muc = build_colliders(res)
+    return CL.Colliders(sph + np.r_[0, 0, 0, 0.0], cap, mus, muc, BOXES, ground=g), sph, cap
+
+
+def wind(t, N):
+    storm = 1 - A.sstep((t - T_SUN0) / (T_SUN1 - T_SUN0))
+    k = 0.35 + 1.25 * storm
+    j = np.arange(N)
+    gust = 1 + 0.55 * np.sin(2 * np.pi * 0.45 * t - 0.22 * j) + 0.3 * np.sin(2 * np.pi * 1.3 * t - 0.5 * j + 1.7)
+    w = np.zeros((N, 3))
+    w[:, 0] = k * 0.92 * gust
+    w[:, 1] = -k * 0.35 * gust
+    w[:, 2] = k * 0.25 * np.sin(2 * np.pi * 2.1 * t - 0.7 * j)
+    return w
+
+
+def worn_polyline(r, i, ring=0.125, z0=0.035, ring_deg=104.0):
+    """Draped open scarf on a body at frame i: around the back of the neck,
+    over the collarbones, both ends hanging down the chest."""
+    C_ = r["C"][i]; f_, l_, u_ = r["fb"][i], r["lb"][i], r["sp"][i]
+    half = []
+    for a in np.linspace(0, math.radians(ring_deg), 24):
+        half.append(C_ + u_ * z0 + (-f_ * math.cos(a) + l_ * math.sin(a)) * ring)
+    e = half[-1]
+    half.append(e + f_ * 0.035 - u_ * 0.03)
+    for k in range(1, 30):
+        half.append(C_ + f_ * (A.R_TORSO + 0.03) + l_ * (ring * 0.85) - u_ * (0.04 + 0.03 * k))
+    half = np.array(half)
+    seglen = np.r_[0, np.cumsum(np.linalg.norm(np.diff(half, axis=0), axis=1))]
+    s = np.linspace(0, SC_L / 2, MID + 1)
+    pts_l = np.stack([np.interp(s, seglen, half[:, c]) for c in range(3)], -1)
+    # mirror for the right half
+    rel = pts_l - C_
+    pr = C_ + f_ * (rel @ f_)[:, None] - l_ * (rel @ l_)[:, None] + u_ * (rel @ u_)[:, None]
+    return np.concatenate([pts_l[::-1], pr[1:]], 0)       # node 0 = left tip
+
+
 rH, rS = res["he"], res["she"]
-Z = np.array([0, 0, 1.0])
+COLL0, _, _ = make_coll(res)
+X_init = worn_polyline(rH, 0)
+_dm = np.abs(np.arange(SC_N) - MID)
+Xs, _ = CL.simulate(ts[:2], X_init, COLL0, lambda i: [], lambda i: None, lambda t, N: np.zeros((N, 3)), SEG,
+                    r_node=SC_R, preroll=75, stop=1,
+                    pre_springs=(np.arange(SC_N), X_init, np.where(_dm <= 9, 0.02, 0.0)))
+TPL_HE = to_local(rH, 0, Xs[0])            # worn shape in his body frame
+def _grip(p):
+    o = np.array([p[0], p[1], 0.0]); o /= np.linalg.norm(o)
+    return p + o * 0.07 + np.array([0.0, 0.0, 0.02])
 
 
-def carry(i):
-    return rH["C"][i] + rH["fb"][i] * 0.34 - rH["sp"][i] * 0.08
+GRIP_L, GRIP_R = _grip(TPL_HE[GL]), _grip(TPL_HE[GR])
+print("worn template: grips", np.round(GRIP_L, 3), np.round(GRIP_R, 3))
+
+# ---- his hands: reach the scarf, lift it over his head, carry it (body-local keys)
+def hands(t, l, r_=None, **kw):
+    r_ = [l[0], -l[1], l[2]] if r_ is None else r_
+    he.key(t, handL=list(l), handR=list(r_), **kw)
 
 
-def slerpv(a, b, w):
-    v = a * (1 - w) + b * w
-    return v / np.linalg.norm(v)
+# the step to her (anim.walk) dense-keys hands and lean: the carry and the reach override them
+for _nm in ("handL", "handR"):
+    he.T[_nm].clear(11.40, 12.50)
+he.T["lean"].clear(12.26, 12.50)
+he.key(12.52, lean=27)
+hands(7.95, [0.30, 0.16, -0.20])
+hands(8.2, list(GRIP_L + [0.05, 0.03, 0.0]), list(GRIP_R + [0.05, -0.03, 0.0]),
+      elbowL=[0.3, 0.6, -0.7], elbowR=[0.3, -0.6, -0.7])
+hands(T_GRIP, list(GRIP_L), list(GRIP_R))
+# up beside the head (hands spread wider than the head), over the crown, down in front
+hands(8.78, [0.13, 0.265, 0.22], elbowL=[0.0, 1.0, -0.4], elbowR=[0.0, -1.0, -0.4])
+hands(9.05, [0.06, 0.255, 0.42], elbowL=[-0.05, 1.0, 0.0], elbowR=[-0.05, -1.0, 0.0])
+hands(9.3, [0.10, 0.20, 0.553])
+hands(9.55, [0.27, 0.19, 0.50])
+hands(9.8, [0.36, 0.18, 0.25], elbowL=[-0.3, 0.8, -0.5], elbowR=[-0.3, -0.8, -0.5])
+hands(10.3, [0.31, 0.17, -0.02])
+hands(10.9, [0.30, 0.18, -0.04])
+hands(11.5, [0.32, 0.17, 0.00])
+hands(11.9, [0.31, 0.17, -0.01])
+
+# ---- placing it on her: world targets relative to her (she sits still)
+def her_pt(t, loc_c):
+    i = min(int(round(t * FPS)), NF - 1)
+    C_ = rS["C"][i]; f_, l_, u_ = rS["fb"][i], rS["lb"][i], rS["sp"][i]
+    return C_ + f_ * loc_c[0] + l_ * loc_c[1] + u_ * loc_c[2]
 
 
-for i in range(NF):
-    t = ts[i]
-    if t < T_LOOP_LIFT0:
-        p, f_, u_ = neck_frame(rH, i); lo = 0.0
-    elif t < T_LOOP_LIFT1:
-        u = (t - T_LOOP_LIFT0) / (T_LOOP_LIFT1 - T_LOOP_LIFT0)
-        p0, f0, u0 = neck_frame(rH, i)
-        hdir = rH["hf"][i] * 0.75 + rH["hu"][i] * 0.66
-        top = rH["H"][i] + hdir / np.linalg.norm(hdir) * (A.HEAD_R + 0.12)
-        c = carry(i)
-        if u < 0.6:
-            w = A.ease(u / 0.6); p = p0 * (1 - w) + top * w
-            # arc outward a little so the loop clears the face
-            p = p + rH["fb"][i] * 0.10 * math.sin(math.pi * w)
-            u_ = u0
-        else:
-            w = A.ease((u - 0.6) / 0.4); p = top * (1 - w) + c * w
-            u_ = slerpv(u0, Z, w)
-        f_ = rH["fb"][i]
-        lo = A.sstep(u / 0.3)
-    elif t < T_PLACE0:
-        p = carry(i); f_ = rH["fb"][i]; u_ = Z; lo = 1.0
-    elif t < T_PLACE1:
-        u = (t - T_PLACE0) / (T_PLACE1 - T_PLACE0)
-        c = carry(i)
-        above = rS["H"][i] + Z * (A.HEAD_R + 0.07)
-        p1, f1, u1 = neck_frame(rS, i)
-        if u < 0.45:
-            w = A.ease(u / 0.45); p = c * (1 - w) + above * w
-        else:
-            w = A.ease((u - 0.45) / 0.55); p = above * (1 - w) + p1 * w
-        wf = A.sstep((u - 0.3) / 0.7)
-        f_ = slerpv(rH["fb"][i], f1, wf)
-        u_ = slerpv(Z, u1, A.sstep((u - 0.6) / 0.4))
-        lo = 1.0 - A.sstep((u - 0.7) / 0.3)
-    else:
-        p, f_, u_ = neck_frame(rS, i); lo = 0.0
-    f_ = f_ - np.dot(f_, u_) * u_
-    pos[i], fwd[i], up[i], loose[i] = p, f_ / np.linalg.norm(f_), u_, lo
+# her frame: (fwd, left, up) from her chest top C.  His LEFT hand is on her RIGHT.
+H_UP = A.NECK
+PLACE = [
+    (12.22, [0.18, -0.20, H_UP + 0.26], [0.18, 0.20, H_UP + 0.26]),     # held open above her head, in front
+    (12.5, [-0.01, -0.21, H_UP + 0.27], [-0.01, 0.21, H_UP + 0.27]),    # over the crown
+    (12.72, [-0.05, -0.27, H_UP + 0.02], [-0.05, 0.27, H_UP + 0.02]),   # down behind her head
+    (12.92, [0.12, -0.12, 0.02], [0.12, 0.12, 0.02]),                   # on her collarbones
+    (13.0, [0.13, -0.11, -0.005], [0.10, 0.13, 0.13]),                  # right hand lifts its end...
+    (T_REL, [0.13, -0.11, -0.01], [-0.11, 0.13, 0.09]),                # ...over her left shoulder
+]
+T_W0, T_W1 = 11.9, 12.08
+iw0 = int(round(T_W0 * FPS))
+wl0 = to_world(rH, iw0, he.T["handL"].at(T_W0))
+wr0 = to_world(rH, iw0, he.T["handR"].at(T_W0))
+he.T["handLw"].key(T_W0, wl0); he.T["handRw"].key(T_W0, wr0)
+for tt, lpos, rpos in PLACE:
+    he.T["handLw"].key(tt, her_pt(tt, lpos))
+    he.T["handRw"].key(tt, her_pt(tt, rpos))
+he.key(T_W0, wL=0, wR=0)
+he.key(T_W1, wL=1, wR=1)
+he.key(T_REL + 0.04, wL=1, wR=1)
+he.key(T_REL + 0.35, wL=0, wR=0)
+he.T["handLw"].key(T_REL + 0.35, her_pt(T_REL, [0.2, -0.13, -0.12]))
+he.T["handRw"].key(T_REL + 0.35, her_pt(T_REL, [0.12, 0.2, -0.05]))
+hands(12.2, [0.30, 0.17, 0.0], elbowL=[-0.2, 0.8, -0.3], elbowR=[-0.2, -0.8, -0.3])
+hands(T_REL + 0.35, [0.22, 0.2, -0.30], elbowL=[-0.35, 0.6, -0.7], elbowR=[-0.35, -0.6, -0.7])
+hands(13.75, [0.02, 0.17, -0.56])
 
-# HE's hands hold the loop on its left/right (seen from him)
-R_loop = C.Scarf.R0 + (C.Scarf.R1 - C.Scarf.R0) * loose
-grip0, grip1 = T_LOOP_LIFT0 - 0.1, T_PLACE1 + 0.05
-for i in range(NF):
-    t = ts[i]
-    if grip0 - 0.3 <= t <= grip1 + 0.4:
-        lb = rH["lb"][i] - np.dot(rH["lb"][i], up[i]) * up[i]
-        lb /= np.linalg.norm(lb)
-        rr = R_loop[i] + 0.055
-        he.T["handLw"].key(t, pos[i] + lb * rr)
-        he.T["handRw"].key(t, pos[i] - lb * rr)
-he.key(grip0 - 0.3, wL=0, wR=0)
-he.key(grip0, wL=1, wR=1)
-he.key(grip1, wL=1, wR=1)
-he.key(grip1 + 0.4, wL=0, wR=0, handL=[0.02, 0.17, -0.56], handR=[0.02, -0.17, -0.56])
-he.key(8.3, elbowL=[-0.2, 0.9, -0.4], elbowR=[-0.2, -0.9, -0.4])
-he.key(13.6, elbowL=[-0.35, 0.6, -0.7], elbowR=[-0.35, -0.6, -0.7])
+
+
 
 # she arrives; his left hand takes her right hand
 rS, rM = res["she"], res["him"]
@@ -261,6 +383,68 @@ for c in (she, he, him):
     report += A.qa(c, res[c.name], ts)
 print("QA:", "\n".join(report) if report else "clean")
 
+# ------------------------------------------------------------------ scarf: simulate on the final motion
+rH, rS = res["he"], res["she"]
+COLL, SPH, CAP = make_coll(res)
+iR = int(round(T_REL * FPS))
+dmid = np.abs(np.arange(SC_N) - MID)
+K_HE = np.where(dmid <= 10, 0.05, np.where(dmid <= 20, 0.004, 0.0))   # neck firm, hanging parts loose, tips free
+K_SHE = np.where(dmid <= 13, 0.035, 0.0)
+ALL = np.arange(SC_N)
+
+
+def pins(i):
+    w = grip_w(ts[i])
+    if w <= 0:
+        return []
+    return [(GL, rH["handL"][i], w), (GR, rH["handR"][i], w)]
+
+
+def springs_he(i):
+    k = 1.0 - float(A.sstep((ts[i] - (T_GRIP - 0.1)) / 0.3))
+    if k <= 0:
+        return None
+    return ALL, to_world(rH, i, TPL_HE), K_HE * k
+
+
+t0 = time.time()
+XA, _, stA = CL.simulate(ts, Xs[0], COLL, pins, springs_he, wind, SEG, r_node=SC_R, stop=iR + 1, state=True)
+TPL_SHE = to_local(rS, iR, XA[iR])           # how it landed on her, in her body frame
+
+
+def springs_she(i):
+    k = float(A.sstep((ts[i] - T_REL) / 0.15))
+    return ALL, to_world(rS, i, TPL_SHE), K_SHE * k
+
+
+XB, _ = CL.simulate(ts, stA[0], COLL, pins, springs_she, wind, SEG, r_node=SC_R, start=iR + 1, Xp0=stA[1])
+SCX = XA.copy()
+SCX[iR + 1:] = XB[iR + 1:]
+print("scarf sim", round(time.time() - t0, 1), "s")
+
+
+def body_coll(f):
+    return SPH[f], CAP[f]
+
+
+# strand vs bodies (centre line must stay outside by its radius)
+pen_n = np.zeros(NF)
+for f in range(NF):
+    _, dc_ = CL._closest_out(SCX[f], SPH[f], CAP[f])
+    pen_n[f] = max(0.0, SC_R * 0.5 - dc_.min())
+t1 = time.time()
+SC_C = CL.catmull(SCX, 2)
+SC_NB = CL.band_frames(SC_C, body_coll, np.tile([0.0, 0, 1], (SC_C.shape[1], 1)))
+SC_V = CL.ribbon(SC_C, SC_NB, 0.08, 0.009, 12, body_coll)
+pen_v = CL.penetration(SC_V, body_coll)
+print("scarf skin", round(time.time() - t1, 1), "s | strand max pen %.1f mm (f%d) | skin max pen %.1f mm (f%d)"
+      % (pen_n.max() * 1000, pen_n.argmax() + 1, pen_v.max() * 1000, pen_v.argmax() + 1))
+st_ = np.linalg.norm(np.diff(SCX, axis=1), axis=2)
+print("scarf stretch: max %.1f%%  | length %.2f..%.2f m" % ((st_.max() / SEG - 1) * 100, st_.sum(1).min(), st_.sum(1).max()))
+np.savez_compressed(os.path.join(OUT, "scarf_debug.npz"), X=SCX, C=SC_C, V=SC_V, SPH=SPH, CAP=CAP, pen_v=pen_v,
+                    **{f"{nm}_{k}": res[nm][k] for nm in ("he", "she", "him")
+                       for k in ("H", "C", "S", "P", "fb", "lb", "sp", "hf", "hu", "handL", "handR", "armreachL", "armreachR")})
+
 # ------------------------------------------------------------------ build scene
 reset()
 sb, objs = S.build_street(bus_stop_x=4.0, x_offset=4.0)
@@ -278,35 +462,8 @@ bodies = {
 for nm, b in bodies.items():
     b.bake(res[nm], frames)
 
-scarf = C.Scarf("scarf")
-
-
-def anchors(i):
-    p, f_, u_ = pos[i], fwd[i], up[i]
-    s = np.cross(u_, f_)
-    r = C.Scarf.R0 + (C.Scarf.R1 - C.Scarf.R0) * loose[i] + 0.04
-    a = p + f_ * r - u_ * 0.03
-    return [a + s * 0.035, a - s * 0.035]
-
-
-def colliders(i):
-    out = []
-    for nm in ("he", "she"):
-        r = res[nm]
-        out.append((r["P"][i], r["C"][i], A.R_TORSO + 0.028))
-        out.append((r["C"][i], r["H"][i], A.R_NECK + 0.03))
-    return out
-
-
-def wind(t):
-    storm = 1 - A.sstep((t - T_SUN0) / (T_SUN1 - T_SUN0))
-    return np.array([1.4 + 1.2 * storm, -0.6, 0.0]) * (0.8 + 0.4 * math.sin(t * 0.9))
-
-
-t0 = time.time()
-tails = C.sim_tails(anchors, None, ts, wind, colliders)
-print("scarf sim", round(time.time() - t0, 1))
-scarf.bake(frames, pos, fwd, up, loose, tails)
+scarf = C.ClothScarf("scarf")
+scarf.bake(frames, SC_V, SC_L)
 
 # ------------------------------------------------------------------ materials over time
 def F(t):
@@ -322,7 +479,8 @@ b["he"].key_material(F(T_HOLD), alive=0.88, glow=0.28, heart=12.0)
 b["he"].key_material(F(T_DROP - 0.1), alive=0.55, glow=0.08, heart=5.0)
 b["he"].key_material(F(T_DROP), alive=0.5, glow=0.06, heart=46.0)      # last flare
 b["he"].key_material(F(T_DROP + 0.17), alive=0.3, glow=0.0, heart=0.0)  # black
-b["he"].key_material(F(31), alive=0.12, glow=0.0, heart=0.0)
+b["he"].key_material(F(T_DROP + 0.8), alive=0.04, glow=0.0, heart=0.0)  # drained: cold blue
+b["he"].key_material(F(31), alive=0.04, glow=0.0, heart=0.0)
 b["she"].key_material(F(0), alive=0.0, glow=0.0, heart=0.0)
 b["she"].key_material(F(T_IGNITE), alive=0.0, glow=0.0, heart=0.0)
 b["she"].key_material(F(T_IGNITE + 0.35), alive=0.15, glow=0.08, heart=34.0)
@@ -368,11 +526,7 @@ for o in L:
     o.data.keyframe_insert("energy", frame=F(T_SUN0))
     o.data.energy = e * 0.35
     o.data.keyframe_insert("energy", frame=F(T_SUN1))
-sun = bpy.data.lights.new("sun", "SUN"); sun.color = (1.0, 0.62, 0.35); sun.angle = math.radians(2.5)
-sun_o = bpy.data.objects.new("sun", sun); sun_o.rotation_euler = (math.radians(80), 0, math.radians(-120))
-collection("SetLights").objects.link(sun_o)
-sun.energy = 0.0; sun.keyframe_insert("energy", frame=F(T_SUN0))
-sun.energy = 2.2; sun.keyframe_insert("energy", frame=F(T_SUN1))
+sun_o = S.sun_light([(F(T_SUN0), 0.0), (F(T_SUN1), S.SUN_ENERGY)])
 moon.data.keyframe_insert("energy", frame=F(T_SUN0))
 moon.data.energy = 0.0; moon.data.keyframe_insert("energy", frame=F(T_SUN1))
 S.key_sunmix(world, F(T_SUN0), F(T_SUN1))

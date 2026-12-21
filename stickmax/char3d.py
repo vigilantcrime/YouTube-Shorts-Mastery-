@@ -534,3 +534,118 @@ def sim_tails(anchor_fn, frame_fn, ts, wind_fn, colliders, NT=7, seg=0.072):
             P[t], prev[t] = p, pv
             traj[t][i] = p
     return traj
+
+
+# ------------------------------------------------------------------ cloth scarf (continuous knitted band)
+def knit_material(name="scarf_knit"):
+    """Crimson wool with a rib-knit (V-stitch) relief that is UV-anchored, so
+    the stitches stay on the cloth while it moves."""
+    if name in bpy.data.materials:
+        return bpy.data.materials[name]
+    m, nt, out = node_mat(name)
+    b = nt.nodes.new("ShaderNodeBsdfPrincipled")
+    b.inputs["Base Color"].default_value = (0.30, 0.004, 0.010, 1)
+    b.inputs["Roughness"].default_value = 0.85
+    b.inputs["Sheen Weight"].default_value = 0.45
+    b.inputs["Sheen Roughness"].default_value = 0.4
+    b.inputs["Sheen Tint"].default_value = (1.0, 0.18, 0.16, 1)
+    uv = nt.nodes.new("ShaderNodeUVMap")
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(uv.outputs[0], sep.inputs[0])
+    # u: metres along the scarf, v: 0..1 around the band
+    rows = math_node(nt, 'MULTIPLY', sep.outputs[0], 190.0)        # stitch rows / metre
+    col = math_node(nt, 'MULTIPLY', sep.outputs[1], 64.0)          # stitch columns around
+    fc = math_node(nt, 'FRACT', col)
+    vv = math_node(nt, 'ABSOLUTE', math_node(nt, 'SUBTRACT', fc, 0.5))
+    chev = math_node(nt, 'FRACT', math_node(nt, 'ADD', rows, math_node(nt, 'MULTIPLY', vv, 1.1)))
+    tri = math_node(nt, 'ABSOLUTE', math_node(nt, 'SUBTRACT', chev, 0.5))
+    rib = math_node(nt, 'ABSOLUTE', math_node(nt, 'SUBTRACT', fc, 0.5))     # rib valleys between columns
+    h = math_node(nt, 'SUBTRACT', tri, math_node(nt, 'MULTIPLY', math_node(nt, 'POWER', rib, 3.0), 2.0))
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    fuzz = noise(nt, tc.outputs["UV"], 900.0, 2, 0.6)
+    hh = math_node(nt, 'ADD', h, math_node(nt, 'MULTIPLY', fuzz.outputs["Fac"], 0.25))
+    bump = nt.nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 0.55
+    bump.inputs["Distance"].default_value = 0.0015
+    nt.links.new(hh, bump.inputs["Height"])
+    nt.links.new(bump.outputs[0], b.inputs["Normal"])
+    # stitch shadows deepen the colour in the valleys
+    dk = math_node(nt, 'ADD', math_node(nt, 'MULTIPLY', tri, 0.5), 0.75)
+    mx = nt.nodes.new("ShaderNodeMix"); mx.data_type = 'RGBA'; mx.blend_type = 'MULTIPLY'
+    mx.inputs[0].default_value = 1.0
+    mx.inputs[6].default_value = (0.30, 0.004, 0.010, 1)
+    nt.links.new(dk, mx.inputs[7])
+    nt.links.new(mx.outputs[2], b.inputs["Base Color"])
+    nt.links.new(b.outputs[0], out.inputs[0])
+    return m
+
+
+class ClothScarf:
+    """One continuous scarf mesh whose vertices are baked per frame as
+    absolute shape keys (exact, frame-deterministic, motion-blur friendly)."""
+
+    def __init__(self, name="scarf"):
+        self.name = name
+        self.coll = collection("Scarf_" + name)
+        self.ob = None
+
+    def objects(self):
+        return [self.ob]
+
+    def bake(self, frames, V, length):
+        """V: (F, M, R, 3) skin vertices per frame (ring-major)."""
+        F, M, R, _ = V.shape
+        caps = np.stack([V[:, 0].mean(1), V[:, -1].mean(1)], 1)          # end-cap centres
+        Vall = np.concatenate([V.reshape(F, M * R, 3), caps], 1).astype(np.float32)
+        faces = []
+        for i in range(M - 1):
+            for j in range(R):
+                a = i * R + j; b = i * R + (j + 1) % R
+                faces.append((a, b, b + R, a + R))
+        c0, c1 = M * R, M * R + 1
+        for j in range(R):
+            faces.append((c0, (j + 1) % R, j))
+            faces.append((c1, (M - 1) * R + j, (M - 1) * R + (j + 1) % R))
+        me = bpy.data.meshes.new(self.name + "_cloth")
+        me.from_pydata(Vall[0].tolist(), [], faces)
+        me.update()
+        me.polygons.foreach_set("use_smooth", np.ones(len(faces), bool))
+        # UV: u = metres along, v = around
+        uvl = me.uv_layers.new(name="UVMap")
+        loops = np.zeros(len(me.loops) * 2, np.float32)
+        lv = np.zeros(len(me.loops), np.int32)
+        me.loops.foreach_get("vertex_index", lv)
+        uu = np.zeros(M * R + 2); vv = np.zeros(M * R + 2)
+        uu[:M * R] = np.repeat(np.linspace(0, length, M), R)
+        vv[:M * R] = np.tile(np.arange(R) / R, M)
+        uu[c0], uu[c1] = 0.0, length
+        loops[0::2] = uu[lv]; loops[1::2] = vv[lv]
+        uvl.data.foreach_set("uv", loops)
+        me.materials.append(knit_material())
+        ob = bpy.data.objects.new(self.name + "_cloth", me)
+        self.coll.objects.link(ob)
+        self.ob = ob
+        ob.shape_key_add(name="f0001", from_mix=False)
+        key = me.shape_keys
+        key.use_relative = False
+        for k in range(1, F):
+            kb = ob.shape_key_add(name=f"f{k + 1:04d}", from_mix=False)
+            kb.data.foreach_set("co", Vall[k].ravel())
+        for kb in key.key_blocks:
+            kb.interpolation = 'KEY_LINEAR'
+        key.eval_time = key.key_blocks[0].frame
+        key.keyframe_insert("eval_time", frame=int(frames[0]))
+        key.eval_time = key.key_blocks[-1].frame
+        key.keyframe_insert("eval_time", frame=int(frames[-1]))
+        act = key.animation_data.action
+        try:
+            fcs = act.fcurves
+        except AttributeError:
+            fcs = [act.fcurve_ensure_for_datablock(key, "eval_time")]
+        for fc in fcs:
+            for kp in fc.keyframe_points:
+                kp.interpolation = 'LINEAR'
+        sd = ob.modifiers.new("smooth", "SUBSURF")
+        sd.levels = 1
+        sd.render_levels = 1
+        return ob

@@ -147,17 +147,21 @@ for shot in meta["shots"]:
     cam = ob[shot["cam"]]
     sc.camera = cam
     fa, fb = int(round(shot["t0"] * fps)) + 1, int(round(shot["t1"] * fps))
-    if fr_lim:
+    sa, sb = fa, fb                      # whole shot: light states are decided on it, so
+    if fr_lim:                           # machines rendering parts of one shot agree
         fa, fb = max(fa, fr_lim[0]), min(fb, fr_lim[1])
         if fa > fb:
             continue
     print(f"== {shot['name']} frames {fa}-{fb}", flush=True)
     rec = receivers_for(shot)
-    ws = [sun_w(f) for f in range(fa, fb + 1)]
-    states = [("A", fa, 0.0)]
+    fr_all = list(range(sa, sb + 1))
+    ws = [sun_w(f) for f in fr_all]
+    states = [("A", sa, ws[0])]
     if max(ws) - min(ws) > 0.01:
-        f0 = int(round(meta["sun"][0] * fps)) + 1
-        f1 = int(round(meta["sun"][1] * fps)) + 1
+        # light is additive in the sun weight: plates at the darkest and brightest
+        # frames of this shot, blended per frame by its weight
+        f0 = fr_all[int(np.argmin(ws))]
+        f1 = fr_all[int(np.argmax(ws))]
         states = [("storm", f0, sun_w(f0)), ("sun", f1, sun_w(f1))]
     passes = {}
     for tag, f, w in states:
@@ -184,6 +188,7 @@ for shot in meta["shots"]:
             if en[o.name] > 0.5:
                 rad = 1.3 if o.name.startswith("glow_") else 0.5
                 spill.append((o.evaluated_get(dg).matrix_world.translation.copy(), rad))
+        ps.prep_r1(f)                         # characters visible as in R1 (plate/G0 hid them)
         vis = [o for o in chars if not o.hide_render]
         pad = 48
         for attempt in range(3):

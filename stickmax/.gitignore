@@ -5,3 +5,4 @@ audio/*.wav
 audio/*.png
 __pycache__/
 *.blend1
+build_*.log

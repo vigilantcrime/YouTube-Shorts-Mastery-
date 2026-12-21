@@ -4,6 +4,10 @@
 usage:
   python post.py <episode_dir> [--frames a,b] [--preview DIR] [--no-mux]
                  [--stills] [--jobs 2] [--out NAME.mp4]
+  distributed:  python post.py <dir> --frames a,b --segment segA.mkv     (any machine;
+                frame-deterministic: rain/grain/flash/shake are seeded by frame/time)
+                python post.py <dir> --concat segA.mkv segB.mkv ... [--mux mix.wav]
+  inputs of any size (720x1280 renders, 360x640 tests) are scaled to 1080x1920.
 
 inputs  <dir>/lin/NNNN.exr   linear composites from render_ep.py (720x1280)
         <dir>/shots.json     fps, dur, nf, sun, shots[t0,t1,push], music
@@ -79,12 +83,20 @@ def tonemap_hp(x):
     """Hue-preserving ACES: tonemap the max channel and scale RGB by the ratio
     so saturated reds/pinks never clip toward pink-white; only the very top
     highlights drift toward the per-channel curve so hot cores still go white."""
-    m = np.maximum(x.max(axis=-1), 1e-6)
+    m = np.maximum(cmax(x), 1e-6)
     tm = aces(m)
     y_hp = x * (tm / m)[..., None]
     y_pc = aces(x)
     w = (smooth(0.86, 1.0, tm) * 0.55)[..., None]
     return y_hp * (1 - w) + y_pc * w
+
+
+def cmax(x):
+    return np.maximum(np.maximum(x[..., 0], x[..., 1]), x[..., 2])
+
+
+def cmin(x):
+    return np.minimum(np.minimum(x[..., 0], x[..., 1]), x[..., 2])
 
 
 def luma(x):
@@ -94,7 +106,7 @@ def luma(x):
 def bloom(x, thr=0.85, knee=0.6):
     """Multi-scale bloom of exposed scene-linear x (720x1280).  Returns (bloom,
     halation) images at full working res."""
-    m = x.max(axis=-1)
+    m = cmax(x)
     k = smooth(thr - knee, thr + knee, m) * np.maximum(m - thr * 0.5, 0) / np.maximum(m, 1e-6)
     b = x * k[..., None]
     b = cv2.resize(b, (WW // 2, WH // 2), interpolation=cv2.INTER_AREA)
@@ -278,7 +290,7 @@ class Episode:
         # bloom + halation
         bl, hal = bloom(x)
         x = x + bl * self.bloom_k * np.array((1.0, 0.93, 0.84), np.float32)
-        hm = np.clip(hal.max(axis=-1) - 0.25, 0, None)[..., None]
+        hm = np.clip(cmax(hal) - 0.25, 0, None)[..., None]
         x = x + hm * 0.10 * np.array((1.0, 0.32, 0.10), np.float32)
         y = tonemap_hp(x)
         # rain, lit by the frame's own light (neon pink rain near neon, amber near lamps)
@@ -328,14 +340,15 @@ class Episode:
         # (true black lifts to navy, never grey); warm highlights stay warm
         cool = np.array((1 - 0.16 * night, 1 + 0.02 * night, 1 + 0.22 * night), np.float32)
         g = g * (1 + ws * (cool - 1))
-        g = g + ws * np.array((-0.004, 0.010, 0.040), np.float32) * (0.4 + 0.6 * night)
+        g = g + ws * np.array((-0.004, 0.018, 0.066), np.float32) * (0.35 + 0.65 * night)
+        g = g + ws * np.array((0.012, 0.006, 0.0), np.float32) * day
         g = g + wh * np.array((0.030, 0.010, -0.030), np.float32)
         # sunrise: golden mids, peach highlights
         if day > 0:
             g = g + day * (wm * np.array((0.035, 0.012, -0.035), np.float32) + wh * np.array((0.02, 0.0, -0.02), np.float32))
         # saturation + vibrance, protecting warm ivory skin hues
         L = luma(g)[..., None]
-        mx, mn = g.max(axis=-1), g.min(axis=-1)
+        mx, mn = cmax(g), cmin(g)
         sat = (mx - mn) / np.maximum(mx, 1e-4)
         r_, gg, b_ = g[..., 0], g[..., 1], g[..., 2]
         warm = ((r_ >= gg) & (gg >= b_)).astype(np.float32) * smooth(0.0, 0.08, r_ - b_) * (1 - smooth(0.25, 0.45, sat))
@@ -352,10 +365,10 @@ class Episode:
                                           borderMode=cv2.BORDER_REFLECT)
         # fine animated film grain (soft, luminance weighted)
         rng = np.random.default_rng(f * 7919)
-        n = rng.standard_normal((OH // 2, OW // 2)).astype(np.float32)
+        n = rng.standard_normal((OH // 3, OW // 3)).astype(np.float32)
         n = cv2.resize(n, (OW, OH), interpolation=cv2.INTER_LINEAR)
         L = luma(out)
-        out += (n * 0.020 * (0.35 + 2.6 * L * (1 - L)))[..., None]
+        out += (n * 0.017 * (0.35 + 2.6 * L * (1 - L)))[..., None]
         return out
 
 
@@ -383,10 +396,15 @@ def main():
     ap.add_argument("--stills", action="store_true")
     ap.add_argument("--jobs", type=int, default=2)
     ap.add_argument("--out")
-    ap.add_argument("--crf", type=int, default=16)
+    ap.add_argument("--crf", type=int, default=17)
     ap.add_argument("--preset", default="slow")
+    ap.add_argument("--segment", help="video-only near-lossless segment (mkv) for distributed renders")
+    ap.add_argument("--concat", nargs="+", help="stitch segments (in order) into the final mp4")
+    ap.add_argument("--mux", help="audio for --concat (default <dir>/mix.wav)")
     a = ap.parse_args()
     d = os.path.abspath(a.dir)
+    if a.concat:
+        return concat(d, a)
     ep = Episode(d, a.preview)
     f0, f1 = (1, ep.nf) if not a.frames else tuple(int(v) for v in a.frames.split(","))
     frames = list(range(f0, f1 + 1))
@@ -397,7 +415,13 @@ def main():
         os.makedirs(sdir, exist_ok=True)
     outp = os.path.join(d, a.out) if a.out else os.path.join(d, "final.mp4" if full else f"final_f{f0}-{f1}.mp4")
     ff = None
-    if not a.no_video:
+    if a.segment:
+        outp = os.path.abspath(a.segment)
+        cmd = ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
+               "-s", f"{OW}x{OH}", "-r", str(ep.fps), "-i", "-",
+               "-c:v", "libx264", "-preset", "veryfast", "-crf", "8", "-pix_fmt", "yuv444p", "-threads", "2", outp]
+        ff = subprocess.Popen(cmd, stdin=subprocess.PIPE)
+    elif not a.no_video:
         cmd = ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
                "-s", f"{OW}x{OH}", "-r", str(ep.fps), "-i", "-"]
         mix = os.path.join(d, "mix.wav")
@@ -405,7 +429,7 @@ def main():
         if mux:
             cmd += ["-ss", f"{(f0 - 1) / ep.fps:.4f}", "-t", f"{len(frames) / ep.fps:.4f}", "-i", mix,
                     "-map", "0:v", "-map", "1:a", "-c:a", "aac", "-b:a", "320k"]
-        cmd += ["-c:v", "libx264", "-profile:v", "high", "-preset", a.preset, "-crf", str(a.crf),
+        cmd += ["-c:v", "libx264", "-profile:v", "high", "-preset", a.preset, "-tune", "film", "-crf", str(a.crf),
                 "-pix_fmt", "yuv420p", "-threads", "2", "-movflags", "+faststart"]
         if ep.post.get("title"):
             cmd += ["-metadata", f"title={ep.post['title']}"]
@@ -435,7 +459,7 @@ def main():
         pool.close(); pool.join()
     if ff is not None:
         ff.stdin.close(); ff.wait()
-    if sheet:
+    if sheet and not a.segment:
         ks = sorted(sheet)
         cols = 8
         rows = int(math.ceil(len(ks) / cols))
@@ -448,6 +472,37 @@ def main():
         cv2.imwrite(os.path.join(d, "final_sheet.jpg" if full else f"final_sheet_f{f0}-{f1}.jpg"), S[..., ::-1],
                     [cv2.IMWRITE_JPEG_QUALITY, 88])
     print(f"done {len(frames)} frames in {time.time() - t0:.0f}s -> {outp if ff else sdir}")
+
+
+def concat(d, a):
+    """Stitch near-lossless segments (rendered anywhere, frame-deterministic)
+    into the final h264 + AAC mp4 and its contact sheet."""
+    meta = json.load(open(os.path.join(d, "shots.json")))
+    pp = os.path.join(d, "post.json")
+    post = json.load(open(pp)) if os.path.exists(pp) else {}
+    fps = float(meta["fps"])
+    lst = os.path.join(d, "_concat.txt")
+    with open(lst, "w") as fh:
+        for sgm in a.concat:
+            fh.write(f"file '{os.path.abspath(sgm)}'\n")
+    outp = os.path.join(d, a.out) if a.out else os.path.join(d, "final.mp4")
+    mix = a.mux or os.path.join(d, "mix.wav")
+    cmd = ["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-r", str(fps), "-i", lst]
+    if not a.no_mux and os.path.exists(mix):
+        cmd += ["-i", mix, "-map", "0:v", "-map", "1:a", "-c:a", "aac", "-b:a", "320k", "-shortest"]
+    cmd += ["-c:v", "libx264", "-profile:v", "high", "-preset", a.preset, "-tune", "film", "-crf", str(a.crf),
+            "-pix_fmt", "yuv420p", "-r", str(fps), "-threads", "2", "-movflags", "+faststart"]
+    if post.get("title"):
+        cmd += ["-metadata", f"title={post['title']}"]
+    cmd += [outp]
+    t0 = time.time()
+    subprocess.run(cmd, check=True)
+    os.remove(lst)
+    # contact sheet, one frame per second
+    sh = os.path.join(d, "final_sheet.jpg")
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", outp, "-vf",
+                    "fps=1,scale=180:320,tile=8x" + str(int(math.ceil(meta["dur"] / 8))), "-frames:v", "1", sh], check=True)
+    print(f"concat {len(a.concat)} segments in {time.time() - t0:.0f}s -> {outp}")
 
 
 if __name__ == "__main__":
