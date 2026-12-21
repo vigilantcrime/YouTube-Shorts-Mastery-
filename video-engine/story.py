@@ -107,7 +107,7 @@ def feet_at(t, phase2):
         pos = {1: np.array([S0 - 0.28, -1.0]), 0: np.array([S0 - 0.62, -1.0])}
         evs = [e for e in EVENTS if e[0] < 25.9]
     else:
-        pos = {1: np.array([step_x(5) + 0.06, step_y(5)]), 0: np.array([step_x(5) - 0.12, step_y(5)])}
+        pos = {1: np.array([step_x(6) - 0.05, step_y(6)]), 0: np.array([step_x(5) - 0.1, step_y(5)])}
         evs = [e for e in EVENTS if e[0] >= 27.0]
     for tl, td, f, k in evs:
         tgt = foot_target(k)
@@ -155,6 +155,20 @@ S_H = V_H * 0.72
 
 def P_(**k):
     return pose(**k)
+
+def ik_pose(pel, near_foot, far_foot, lean, head, sh_n, el_n, sh_f, el_f, far_knee=None):
+    """legs solved by IK so feet/knee plant exactly on the stairs."""
+    a = pose(lean=lean, head=head, sh_f=sh_f, el_f=el_f, sh_n=sh_n, el_n=el_n)
+    pel = np.asarray(pel, float)
+    t1, t2 = leg_ik(np.zeros(2), np.asarray(near_foot, float) + np.array([0, LIMB_W / 2]) - pel)
+    a[8], a[9] = float(t1), float(t2)
+    if far_knee is not None:       # kneeling: thigh to the knee, shin lies back on the tread
+        d = np.asarray(far_knee, float) + np.array([0, LIMB_W / 2]) - pel
+        a[6] = math.degrees(math.atan2(d[1], d[0])); a[7] = 182.0
+    else:
+        t1, t2 = leg_ik(np.zeros(2), np.asarray(far_foot, float) + np.array([0, LIMB_W / 2]) - pel)
+        a[6], a[7] = float(t1), float(t2)
+    return a
 
 def hero_raw(t):
     """-> ang(10), pelvis world (x,y), z"""
@@ -230,16 +244,36 @@ def hero_raw(t):
     launch = P_(lean=26, head=-12, sh_f=-35, el_f=30, sh_n=45, el_n=40, hip_f=0, kn_f=12, hip_n=62, kn_n=72)
     if t < 27.9:
         a0, p0 = climb_pose(25.8, False)
-        br = 3 * math.sin(t * 6) * win(t, 26.4, 26.6) * (1 - win(t, 26.8, 26.95))
-        kf = [(25.8, a0), (25.95, slipA), (26.15, slipB), (26.4, lie), (26.9, lie + br),
-              (27.25, sit), (27.6, kneel2), (27.9, launch)]
-        a = keys(t, kf)
-        x = float(keys(t, [(25.8, [p0[0]]), (25.95, [p0[0] - 0.1]), (26.15, [step_x(7.2)]),
-                           (26.4, [step_x(5.2)]), (27.0, [step_x(5.1)]), (27.9, [step_x(5) + 0.02])])[0])
-        y = snapped(a, x, g_ground)
-        if t < 25.95:
-            y = lerp(p0[1], y, win(t, 25.8, 25.95))
-        return a, np.array([x, y]), z
+        if t < 26.9:
+            br = 3 * math.sin(t * 6) * win(t, 26.4, 26.6)
+            kf = [(25.8, a0), (25.95, slipA), (26.15, slipB), (26.4, lie), (26.9, lie)]
+            a = keys(t, kf) + br * (t > 26.4)
+            x = float(keys(t, [(25.8, [p0[0]]), (25.95, [p0[0] - 0.1]), (26.15, [step_x(7.2)]),
+                               (26.4, [step_x(5.2)]), (26.9, [step_x(5.1)])])[0])
+            y = snapped(a, x, g_ground)
+            if t < 25.95:
+                y = lerp(p0[1], y, win(t, 25.8, 25.95))
+            return a, np.array([x, y]), z
+        # kneel on step 5 (front foot on step 6) -> push up -> launch
+        f6 = np.array([step_x(6) - 0.05, step_y(6)])
+        kp = np.array([step_x(5) + 0.12, step_y(5) + 0.47])
+        kneel = ik_pose(kp, f6, None, 18, 4, 55, 65, 20, 30, far_knee=(step_x(5) + 0.02, step_y(5)))
+        sp = np.array([step_x(5.6), step_y(6) + 0.62])
+        stand = ik_pose(sp, f6, (step_x(5) - 0.1, step_y(5)), 24, -8, 40, 40, -30, 30)
+        lie_x = step_x(5.1); lie_y = snapped(lie, lie_x, g_ground)
+        sp0 = np.array([step_x(5) - 0.08, step_y(5) + 0.1])
+        sitk = ik_pose(sp0, f6, (step_x(6) - 0.25, step_y(6)), -12, 6, -35, 25, -45, 20)
+        if t < 27.2:
+            u = ease(win(t, 26.9, 27.2))
+            a = lerp(lie, sitk, u); p = lerp(np.array([lie_x, lie_y]), sp0, u)
+        elif t < 27.5:
+            u = ease(win(t, 27.2, 27.5))
+            a = lerp(sitk, kneel, u); p = lerp(sp0, kp, u)
+            p[1] += 0.12 * math.sin(math.pi * u)
+        else:
+            u = ease(win(t, 27.5, 27.9))
+            a = lerp(kneel, stand, u); p = lerp(kp, sp, u)
+        return a, p, z
     if t < 31.6:
         a, p = climb_pose(t, True)
         return a, p, z
@@ -253,7 +287,7 @@ def hero_raw(t):
     x = p0[0] + 0.15 * win(t, 31.6, 32.1)
     return a, np.array([x, snapped(a, x, g_ground)]), z
 
-BLENDS = [(10.2, 0.0), (11.5, 0.22), (12.9, 0.0), (16.2, 0.25), (21.6, 0.35), (25.8, 0.0), (27.9, 0.12), (31.6, 0.0)]
+BLENDS = [(10.2, 0.0), (11.5, 0.22), (12.9, 0.0), (16.2, 0.25), (21.6, 0.35), (25.8, 0.0), (27.9, 0.15), (31.6, 0.0)]
 
 def hero_pose(t):
     a, p, z = hero_raw(t)
@@ -451,7 +485,7 @@ def camera(t):
         return Cam(c, yaw=lerp(14, 0, u), pitch=lerp(3, -6, u), vfov=lerp(50, 58, u))
     u = (t - 36.0) / 4.0
     fx = CROWD["x"][WAKER]
-    return Cam((fx + 0.35, lerp(1.2, 1.25, u), lerp(1.45, 1.95, ease(u))), pitch=7, vfov=50)
+    return Cam((fx + 0.3, lerp(1.45, 1.5, u), lerp(1.3, 1.85, ease(u))), pitch=lerp(2, 5, u), vfov=50)
 
 # ------------------------------------------------------------ palette
 def fog_color(t):
