@@ -246,7 +246,7 @@ he.key(30.7, head_p=27, head_y=-44)
 # ------------------------------------------------------------------ the granddaughter (virtual space)
 KW = lambda p: KO.v2(p)
 kid.key(0.0, footL=np.r_[KW((1.6, 0.92 + 0.062)), g + A.ANK], footR=np.r_[KW((1.6, 0.92 - 0.062)), g + A.ANK])
-PK = [(1.6, 0.92), (2.9, 1.0), (SEAT2_X, 1.70)]
+PK = [(1.6, 0.92), (2.9, 1.0), (SEAT2_X, 1.79)]
 kid.key(T7, head_p=0, head_y=0)
 TK_ARR = 17.95
 kid.walk(T7 + 0.05, TK_ARR, [tuple(KW(p)) for p in PK], first="L", step=0.60, lift=0.12, lean=4.0,
@@ -255,7 +255,7 @@ kid.key(16.6, head_p=-4, head_y=-30)                             # sees him
 kid.key(17.6, head_p=24, head_y=-8)                              # sees the scarf
 # pick it up
 TG = 19.25
-KR = KO.v2((SEAT2_X, 1.70))
+KR = KO.v2((SEAT2_X, 1.79))
 kid.key(TK_ARR + 0.2, lean=4, hip_h=A.STAND_H, root=list(KR))
 kid.key(18.75, lean=14, head_p=30, head_y=0)
 kid.key(TG - 0.05, lean=40, hip_h=A.STAND_H - 0.05, head_p=26)

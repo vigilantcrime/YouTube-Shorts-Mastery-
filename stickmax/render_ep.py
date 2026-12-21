@@ -195,14 +195,14 @@ for shot in meta["shots"]:
                 spill.append((o.evaluated_get(dg).matrix_world.translation.copy(), rad))
         ps.prep_r1(f)                         # characters visible as in R1 (plate/G0 hid them)
         vis = [o for o in chars if not o.hide_render]
-        pad = 48
+        pad = int(48 * W / 720)               # same framing at any resolution
         for attempt in range(3):
             b = R.char_border(sc, vis, frame=f, pad_px=pad, spill=spill)
             if b is not None and (b[1] - b[0]) * (b[3] - b[2]) > 0.62:
                 b = None                               # nearly full frame anyway
             rp = os.path.join(TMP, "r1.exr")
             ps.r1(rp, f, args.spp, b if b is not None else (0, 1, 0, 1))
-            img, a, valid = R.composite(p, g, rp, char_names, border=b)
+            img, a, valid = R.composite(p, g, rp, char_names, border=b, feather_px=int(36 * W / 720))
             if b is None:
                 break
             # border QA: character coverage must not touch an inner border edge

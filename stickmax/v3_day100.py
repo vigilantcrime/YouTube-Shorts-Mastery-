@@ -64,9 +64,9 @@ PEL_H = SEAT_Z + 0.088 - g        # pelvis over the sidewalk when seated
 FEET_Y = 1.60                     # feet on the sidewalk in front of the bottom step
 S_X = D - 0.36                    # the sitter
 P_X = D + 0.38                    # the passer-by, seated beside him on DAY 100
-W_Y = 1.20                        # walking line on the sidewalk
+W_Y = 1.12                        # walking line on the sidewalk
 YAW = -90.0                       # facing the street
-HANG = 0.215                      # hanging hands clear of the thighs (rig default 0.17 grazes them)
+HANG = 0.235                      # hanging hands clear of the thighs (rig default 0.17 grazes them)
 
 
 # ------------------------------------------------------------------ helpers
@@ -103,11 +103,19 @@ def widen_hands(ch, t0, t1, sides="LR"):
             tr.k[t] = v
 
 
+def freeze(ch, t):
+    """key the current pose just before a hidden teleport (no interpolation towards it)"""
+    for nm in ("root", "yaw", "footL", "footR", "fyawL", "fyawR", "fpitchL", "fpitchR"):
+        if any(k < t for k in ch.T[nm].k):
+            ch.T[nm].key(t, ch.T[nm].at(t))
+
+
 def pass_walk(ch, t0, t1, tp, xp, v=1.25, dips=(), stop_end=True, first="R"):
     """walk along the sidewalk towards -x so that the walker is at x = xp at time tp."""
     sc, Dl, st = speed_plan(t0, t1, v, dips=dips, stop_end=stop_end)
     xs = xp + st(tp)
     xe = xs - Dl
+    freeze(ch, t0 - 0.02)
     ch.key(t0 - 0.01, root=[xs, W_Y], yaw=180.0)
     ch.feet_at(t0 - 0.01, xs, W_Y, 180.0)
     ch.key(t0, root=[xs, W_Y], yaw=180.0)
@@ -117,7 +125,7 @@ def pass_walk(ch, t0, t1, tp, xp, v=1.25, dips=(), stop_end=True, first="R"):
     return xs, xe
 
 
-UMB_HAND = [0.27, -0.16, 0.07]           # right hand holding the umbrella (local fwd, left, up)
+UMB_HAND = [0.30, -0.19, 0.07]           # right hand holding the umbrella (local fwd, left, up)
 UMB_ELB = [-0.25, -0.75, -0.6]
 HUG_L, HUG_R = [0.13, -0.10, -0.17], [0.15, 0.12, -0.21]      # arms wrapped round himself (cold)
 HUG_EL, HUG_ER = [0.2, 0.7, -0.6], [0.2, -0.7, -0.6]
@@ -156,7 +164,9 @@ for i, d in enumerate((1, 12, 47, 99)):
     for t in (t0, t1):
         seat_keys(he, t, S_X, lean, head_p=hp, head_y=2.0, head_r=hr)
         if mode == "hug":
-            he.key(t, handL=HUG_L, handR=HUG_R, elbowL=HUG_EL, elbowR=HUG_ER, wL=0.0, wR=0.0)
+            up = 0.0024 * max(0.0, lean - 22.0)
+            he.key(t, handL=[HUG_L[0] - up, HUG_L[1], HUG_L[2] + 2.2 * up], handR=[HUG_R[0] - up, HUG_R[1], HUG_R[2] + 2.2 * up],
+                   elbowL=[0.2, 0.7 + 40 * up, -0.6 + 30 * up], elbowR=[0.2, -0.7 - 40 * up, -0.6 + 30 * up], wL=0.0, wR=0.0)
         else:
             he.key(t, wL=1.0, wR=1.0, elbowL=[-0.35, 0.6, -0.7], elbowR=[-0.35, -0.6, -0.7])
     if mode == "knees":
@@ -200,6 +210,7 @@ X_STOP = S_X - 0.72
 T100 = 12.45
 sc100, D100, st100 = speed_plan(T100, T_SIL + 0.2, 1.25, ramp=0.75)
 xs100 = X_STOP + D100
+freeze(pa, T100 - 0.02)
 pa.key(T100 - 0.01, root=[xs100, W_Y], yaw=180.0); pa.feet_at(T100 - 0.01, xs100, W_Y, 180.0)
 pa.key(T100, root=[xs100, W_Y], yaw=180.0); pa.feet_at(T100, xs100, W_Y, 180.0)
 pa.walk(T100, T_SIL + 0.2, [(xs100, W_Y), (X_STOP, W_Y)], first="R", speed_curve=sc100, lean=6.0, lift=0.10,
@@ -219,6 +230,9 @@ pa.walk(T_GROOVE - 0.1, T_GROOVE + 1.0, [(X_STOP, W_Y), (X_STOP + 0.6, W_Y + 0.0
         first="R", end_yaw=FACE_SIT, lift=0.08, arm_swing=0.0, settle=0.25, lean=4.0)
 widen_hands(pa, T_GROOVE - 0.1, T_GROOVE + 1.3, "L")
 hold_umbrella(pa, T_GROOVE - 0.1, T_GROOVE + 1.0)
+pa.T["handL"].clear(T_GROOVE - 0.05, T_GROOVE + 0.9)
+pa.key(T_GROOVE + 0.3, handL=[0.03, HANG + 0.08, -0.53])       # free arm swings clear of the quick turn step
+pa.key(T_GROOVE + 0.95, handL=[0.03, HANG, -0.55])
 pa.T["twist"].clear(T_GROOVE - 0.1, T_GROOVE + 0.6)
 pa.key(T_GROOVE - 0.1, twist=-12.0)
 pa.key(T_GROOVE + 0.55, twist=0.0)
@@ -240,8 +254,9 @@ pa.key(T_GAP, lean=10.0, head_y=-30.0, head_p=2.0)
 pa.key(24.2, lean=9.0, head_y=-4.0, head_p=-4.0, head_r=-2.0)
 pa.key(DUR, lean=9.0, head_y=-6.0, head_p=-4.0, head_r=-3.0)
 pa.key(DUR, root=[P_X, PEL_Y], hip_h=PEL_H)
-pa.key(19.3, wL=0.0)
-pa.key(19.9, wL=1.0)
+pa.key(18.75, handL=[0.02, HANG, -0.56], wL=0.0)
+pa.key(19.02, handL=[0.27, HANG + 0.05, -0.33], wL=0.0)      # the free hand comes forward onto the knee
+pa.key(19.6, handL=[0.36, 0.16, -0.36], wL=1.0)
 pa.key(DUR, wL=1.0)
 
 # glances (head yaw towards the sitter's head)
@@ -308,6 +323,7 @@ for i in range(NF):
     else:
         p = OVER_BOTH + np.array([0.0, 0.0, 0.008 * math.sin((t - 19.6) * 1.7)])
     pa.T["handRw"].key(t, p)
+pa.T["wR"].clear(T_OVER0 - 0.44, DUR + 2)
 pa.key(T_OVER0 - 0.45, wR=0.0)
 pa.key(T_OVER1, wR=1.0)
 pa.key(DUR, wR=1.0)
@@ -318,7 +334,7 @@ res = {c.name: c.evaluate(ts) for c in (he, pa, pb)}
 rA = res["him"]
 for i in range(NF):
     t = ts[i]
-    if t >= 19.3 - 1e-6:
+    if t >= 19.0 - 1e-6:
         pa.T["handLw"].key(t, knee_hand(rA, i, "L"))
 res = {c.name: c.evaluate(ts) for c in (he, pa, pb)}
 
@@ -401,7 +417,7 @@ for rig, nm in ((uA, "him"), (uB, "she")):
         if bad.any():
             geo.append(f"umbrella({nm}) canopy near {on} head {hd[bad].min()*100:.1f}cm f{frames[bad][0]}-{frames[bad][-1]}")
         sd = np.linalg.norm(shf - ro["H"][:, None, :], axis=-1).min(1)
-        bad = vm & (sd < A.HEAD_R + 0.025 + (0.035 if on != "he" else 0.0))
+        bad = vm & (sd < A.HEAD_R + 0.03)
         if bad.any():
             geo.append(f"umbrella({nm}) shaft near {on} head {sd[bad].min()*100:.1f}cm f{frames[bad][0]}-{frames[bad][-1]}")
         for pn, a, b, rad in capsules(ro):

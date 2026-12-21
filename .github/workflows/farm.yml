@@ -1,0 +1,74 @@
+name: StickMax render farm
+# Renders whatever stickmax/farm/queue.json asks for. Runs only when that file changes.
+on:
+  push:
+    branches: [claude/happy-heisenberg-g65qem]
+    paths: [stickmax/farm/queue.json]
+permissions:
+  contents: write            # finished segments go to a draft (unpublished) release
+defaults:
+  run:
+    working-directory: stickmax
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      matrix: ${{ steps.p.outputs.matrix }}
+      release: ${{ steps.p.outputs.release }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - id: p
+        run: python3 farm/matrix.py farm/queue.json >> "$GITHUB_OUTPUT"
+      - env: { GH_TOKEN: "${{ github.token }}", REL: "${{ steps.p.outputs.release }}" }
+        run: |
+          gh release view "$REL" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+          gh release create "$REL" -R "$GITHUB_REPOSITORY" --draft --target "$GITHUB_SHA" \
+            --title "$REL" --notes "Render-farm segments (draft, not published)"
+  render:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    name: ${{ matrix.ep }} ${{ matrix.f0 }}-${{ matrix.f1 }}
+    env:
+      EP: ${{ matrix.ep }}
+      BUILD: ${{ matrix.build }}
+      BLEND: ${{ matrix.blend }}
+      FRAMES: ${{ matrix.f0 }},${{ matrix.f1 }}
+      SEG: ${{ matrix.seg }}
+      RES: ${{ matrix.res }}
+      SPP: ${{ matrix.spp }}
+      PLATE_SPP: ${{ matrix.plate_spp }}
+      OPENBLAS_NUM_THREADS: "2"
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: stickmax/requirements.txt
+      - name: install
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg libegl1 libgl1 libxkbcommon0 libsm6 libxi6 libxxf86vm1 libxrender1 libxfixes3
+          python -m pip install -q -r requirements.txt
+      - name: build scene (motion QA must be clean)
+        run: |
+          python "$BUILD" | tee build.log
+          grep -q "QA: clean" build.log
+      - name: render
+        run: python -u render_ep.py "$BLEND" --frames "$FRAMES" --res "$RES" --spp "$SPP" --plate-spp "$PLATE_SPP" | grep -vE "^Fra|^\s*$|Saved:"
+      - name: finish
+        run: |
+          [ -f "out/$EP/post.json" ] || cp "episodes/$EP/post.json" "out/$EP/post.json" || echo "{}" > "out/$EP/post.json"
+          python post.py "out/$EP" --frames "$FRAMES" --segment "$SEG" --jobs 4
+          n=$(ffprobe -v error -count_packets -select_streams v:0 -show_entries stream=nb_read_packets -of csv=p=0 "$SEG")
+          test "$n" = "$(( ${FRAMES#*,} - ${FRAMES%,*} + 1 ))"
+      - name: deliver
+        env: { GH_TOKEN: "${{ github.token }}", REL: "${{ needs.plan.outputs.release }}" }
+        run: |
+          for i in 1 2 3 4 5; do gh release upload "$REL" "$SEG" -R "$GITHUB_REPOSITORY" --clobber && exit 0; sleep $((i*7)); done; exit 1

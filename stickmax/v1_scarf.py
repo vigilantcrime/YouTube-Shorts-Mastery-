@@ -170,7 +170,7 @@ import cloth as CL
 SC_N, SC_L = 49, 1.5
 SEG = SC_L / (SC_N - 1)
 MID = SC_N // 2
-GL, GR = MID - 7, MID + 7       # the scarf is taken at both sides of the neck
+GL, GR = MID - 12, MID + 12     # taken on the chest: 0.75 m of slack passes around a head
 T_GRIP = 8.45                  # hands close on the scarf
 T_REL = 13.1                   # lets go on her (heart ignites at T_IGNITE)
 SC_R = 0.012                   # node radius (half thickness + skin margin)
@@ -289,8 +289,7 @@ Xs, _ = CL.simulate(ts[:2], X_init, COLL0, lambda i: [], lambda i: None, lambda 
                     pre_springs=(np.arange(SC_N), X_init, np.where(_dm <= 9, 0.02, 0.0)))
 TPL_HE = to_local(rH, 0, Xs[0])            # worn shape in his body frame
 def _grip(p):
-    o = np.array([p[0], p[1], 0.0]); o /= np.linalg.norm(o)
-    return p + o * 0.07 + np.array([0.0, 0.0, 0.02])
+    return p + np.array([0.075, 0.0, 0.0])
 
 
 GRIP_L, GRIP_R = _grip(TPL_HE[GL]), _grip(TPL_HE[GR])
@@ -408,7 +407,11 @@ def springs_he(i):
 
 
 t0 = time.time()
-XA, _, stA = CL.simulate(ts, Xs[0], COLL, pins, springs_he, wind, SEG, r_node=SC_R, stop=iR + 1, state=True)
+WIN = [float(v) for v in os.environ["SCARF_WIN"].split(",")] if os.environ.get("SCARF_WIN") else None
+F0_ = int(WIN[0] * FPS) if WIN else 0
+F1_ = int(WIN[1] * FPS) if WIN else NF
+XA, _, stA = CL.simulate(ts, to_world(rH, F0_, TPL_HE), COLL, pins, springs_he, wind, SEG, r_node=SC_R,
+                         start=F0_, stop=iR + 1, state=True)
 TPL_SHE = to_local(rS, iR, XA[iR])           # how it landed on her, in her body frame
 
 
@@ -417,9 +420,13 @@ def springs_she(i):
     return ALL, to_world(rS, i, TPL_SHE), K_SHE * k
 
 
-XB, _ = CL.simulate(ts, stA[0], COLL, pins, springs_she, wind, SEG, r_node=SC_R, start=iR + 1, Xp0=stA[1])
+XB, _ = CL.simulate(ts, stA[0], COLL, pins, springs_she, wind, SEG, r_node=SC_R, start=iR + 1, stop=F1_, Xp0=stA[1])
 SCX = XA.copy()
 SCX[iR + 1:] = XB[iR + 1:]
+if WIN:
+    SCX[:F0_] = SCX[F0_]; SCX[F1_:] = SCX[F1_ - 1]
+    np.savez(os.path.join(OUT, "scarf_win.npz"), X=SCX, f0=F0_, f1=F1_, SPH=SPH, CAP=CAP, hL=rH["handL"], hR=rH["handR"], rl=rH["armreachL"], rr=rH["armreachR"])
+    sys.exit()
 print("scarf sim", round(time.time() - t0, 1), "s")
 
 

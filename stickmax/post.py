@@ -7,7 +7,8 @@ usage:
   distributed:  python post.py <dir> --frames a,b --segment segA.mkv     (any machine;
                 frame-deterministic: rain/grain/flash/shake are seeded by frame/time)
                 python post.py <dir> --concat segA.mkv segB.mkv ... [--mux mix.wav]
-  inputs of any size (720x1280 renders, 360x640 tests) are scaled to 1080x1920.
+  native 1080x1920 input is graded at full size with no resampling; smaller
+  input (720x1280 renders, 360x640 tests) is graded at 720x1280, then upscaled.
 
 inputs  <dir>/lin/NNNN.exr   linear composites from render_ep.py (720x1280)
         <dir>/shots.json     fps, dur, nf, sun, shots[t0,t1,push], music
@@ -48,7 +49,7 @@ import post_overlay as PO
 from frame_ranges import shot_frames
 
 OW, OH = 1080, 1920
-WW, WH = 720, 1280            # working resolution (render size)
+WW, WH = 720, 1280            # design space: rain, bloom and blur radii are defined at this size
 cv2.setNumThreads(1)
 
 
@@ -93,6 +94,20 @@ def tonemap_hp(x):
     return y_hp * (1 - w) + y_pc * w
 
 
+BT709 = ["-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv"]
+
+
+def to709(fmt):
+    """RGB pipe -> BT.709 YUV (ffmpeg would otherwise use the BT.601 matrix)."""
+    return ["-vf", f"scale=out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int,format={fmt}"] + BT709
+
+
+def final_x264(a):
+    """Delivery encode: high quality, capped so a 30 s Short stays under ~60 MB."""
+    return ["-c:v", "libx264", "-profile:v", "high", "-preset", a.preset, "-tune", "film", "-crf", str(a.crf),
+            "-maxrate", a.maxrate, "-bufsize", "28M", "-threads", str(a.threads), "-movflags", "+faststart"]
+
+
 def cmax(x):
     return np.maximum(np.maximum(x[..., 0], x[..., 1]), x[..., 2])
 
@@ -106,8 +121,10 @@ def luma(x):
 
 
 def bloom(x, thr=0.85, knee=0.6):
-    """Multi-scale bloom of exposed scene-linear x (720x1280).  Returns (bloom,
-    halation) images at full working res."""
+    """Multi-scale bloom of exposed scene-linear x.  Always computed on a 360x640
+    buffer, so the look is identical at 720 and 1080 working width.  Returns
+    (bloom, halation) images at the size of x."""
+    H, W = x.shape[:2]
     m = cmax(x)
     k = smooth(thr - knee, thr + knee, m) * np.maximum(m - thr * 0.5, 0) / np.maximum(m, 1e-6)
     b = x * k[..., None]
@@ -119,11 +136,22 @@ def bloom(x, thr=0.85, knee=0.6):
         if i < 4:
             cur = cv2.pyrDown(cur)
     wts = (0.20, 0.24, 0.22, 0.19, 0.15)
-    acc = np.zeros((WH, WW, 3), np.float32)
+    acc = np.zeros((H, W, 3), np.float32)
     for w, l in zip(wts, levels):
-        acc += w * cv2.resize(l, (WW, WH), interpolation=cv2.INTER_LINEAR)
-    hal = cv2.resize(levels[1], (WW, WH), interpolation=cv2.INTER_LINEAR)
+        acc += w * cv2.resize(l, (W, H), interpolation=cv2.INTER_LINEAR)
+    hal = cv2.resize(levels[1], (W, H), interpolation=cv2.INTER_LINEAR)
     return acc, hal
+
+
+def work_size(im):
+    """Working resolution follows the input: >= 1080 wide is graded natively at
+    1080x1920 (no resampling), anything smaller at 720x1280."""
+    H, W = im.shape[:2]
+    w, h = (OW, OH) if W >= OW else (WW, WH)
+    if (W, H) == (w, h):
+        return im
+    im = cv2.resize(im, (w, h), interpolation=cv2.INTER_AREA if W > w else cv2.INTER_CUBIC)
+    return np.maximum(im, 0)          # cubic undershoot
 
 
 # ====================================================================== rain
@@ -215,8 +243,6 @@ class Episode:
         self.shake = [float(v) for v in self.post.get("shake", [])]
         rk = self.post.get("rain")
         self.rain_keys = np.array(rk, float) if rk else None
-        yy = np.linspace(0, 1, WH, dtype=np.float32)[:, None]
-        self.sky_w = (0.55 + 0.45 * (1 - yy) ** 1.5)[..., None]
         # vignette (output res, elliptical)
         Y, X = np.mgrid[0:OH, 0:OW].astype(np.float32)
         r = np.sqrt(((X - OW / 2) / (OW / 2)) ** 2 * 0.85 + ((Y - OH / 2) / (OH / 2)) ** 2 * 0.7)
@@ -231,8 +257,7 @@ class Episode:
         p = self.avail[k]
         if self.preview:
             im = cv2.imread(p, cv2.IMREAD_COLOR)[..., ::-1].astype(np.float32) / 255
-            if im.shape[:2] != (WH, WW):
-                im = cv2.resize(im, (WW, WH), interpolation=cv2.INTER_CUBIC)
+            im = work_size(im)
             return aces_inv(srgb_eotf(im)) / self.ex, k
         import OpenEXR
         with OpenEXR.File(p) as fh:
@@ -247,9 +272,7 @@ class Episode:
                 ch = np.stack([np.asarray(fh.parts[0].channels[c].pixels, np.float32) for c in "RGB"], -1)
         im = np.nan_to_num(ch[..., :3], nan=0.0, posinf=60.0)
         im = np.clip(im, 0, 400)
-        if im.shape[:2] != (WH, WW):
-            im = cv2.resize(im, (WW, WH), interpolation=cv2.INTER_CUBIC)
-        return im, k
+        return work_size(im), k
 
     # ---------------------------------------------------------------- timing
     def shot_at(self, t):
@@ -285,10 +308,13 @@ class Episode:
         t = (f - 1) / self.fps
         x, src_k = self.source_frame(f)
         x = x * self.ex
+        H, W = x.shape[:2]
         # lightning (scene light, sky-weighted)
         e = self.flash(t)
         if e > 0:
-            x = x * (1 + 1.3 * e * self.sky_w) + e * self.sky_w * 0.22 * np.array((0.70, 0.82, 1.0), np.float32)
+            yy = np.linspace(0, 1, H, dtype=np.float32)[:, None, None]
+            sky = 0.55 + 0.45 * (1 - yy) ** 1.5
+            x = x * (1 + 1.3 * e * sky) + e * sky * 0.22 * np.array((0.70, 0.82, 1.0), np.float32)
         # bloom + halation
         bl, hal = bloom(x)
         x = x + bl * self.bloom_k * np.array((1.0, 0.93, 0.84), np.float32)
@@ -298,11 +324,14 @@ class Episode:
         # rain, lit by the frame's own light (neon pink rain near neon, amber near lamps)
         amt = self.rain_amount(t)
         if amt > 0.01:
-            r = self.rain.frame(t, f, amt)
+            r, spl = self.rain.frame(t, f, amt), self.rain.splash
+            if W != WW:
+                r = cv2.resize(r, (W, H), interpolation=cv2.INTER_LINEAR)
+                spl = cv2.resize(spl, (W, H), interpolation=cv2.INTER_LINEAR)
             small = cv2.resize(y, (24, 42), interpolation=cv2.INTER_AREA)
             small = cv2.GaussianBlur(small, (0, 0), 1.6)
-            light = cv2.resize(small, (WW, WH), interpolation=cv2.INTER_LINEAR)
-            rc = r[..., None] * (0.04 + 2.2 * light) + self.rain.splash[..., None] * (2.6 * light)
+            light = cv2.resize(small, (W, H), interpolation=cv2.INTER_LINEAR)
+            rc = r[..., None] * (0.04 + 2.2 * light) + spl[..., None] * (2.6 * light)
             y = y + rc * (1 - y)
         g = srgb_oetf(np.clip(y, 0, 1)).astype(np.float32)
         g = self.grade(g, self.night(t))
@@ -311,7 +340,7 @@ class Episode:
         u = (t - s["t0"]) / max(s["t1"] - s["t0"], 1e-3)
         u = u * u * (3 - 2 * u)
         z = 1 + (float(s.get("push", 1.0)) - 1) * u
-        sc = OW / WW * z
+        sc = OW / W * z
         dx = dy = rot = 0.0
         for ts in self.shake:
             k = int(round((t - ts) * self.fps))
@@ -320,9 +349,9 @@ class Episode:
                 amp = (1.0, 0.6, 0.3)[k]
                 dx, dy = rr.uniform(-11, 11) * amp, rr.uniform(-9, 9) * amp
                 rot = rr.uniform(-0.35, 0.35) * amp
-        M = cv2.getRotationMatrix2D((WW / 2, WH / 2), rot, sc)
-        M[0, 2] += OW / 2 - WW / 2 + dx
-        M[1, 2] += OH / 2 - WH / 2 + dy
+        M = cv2.getRotationMatrix2D((W / 2, H / 2), rot, sc)
+        M[0, 2] += OW / 2 - W / 2 + dx
+        M[1, 2] += OH / 2 - H / 2 + dy
         out = cv2.warpAffine(g, M, (OW, OH), flags=cv2.INTER_LANCZOS4, borderMode=cv2.BORDER_REFLECT)
         out = np.clip(out, 0, 1) * self.vig
         out = self.lens(out, f)
@@ -393,16 +422,17 @@ def main():
     ap.add_argument("dir")
     ap.add_argument("--frames")
     ap.add_argument("--shots", help="Comma-separated contiguous shot names")
-    ap.add_argument("--segment", help="Exact output path for a video-only segment")
     ap.add_argument("--preview")
     ap.add_argument("--no-mux", action="store_true")
     ap.add_argument("--no-video", action="store_true")
     ap.add_argument("--stills", action="store_true")
     ap.add_argument("--jobs", type=int, default=2)
     ap.add_argument("--out")
-    ap.add_argument("--crf", type=int, default=17)
+    ap.add_argument("--crf", type=int, default=18)
+    ap.add_argument("--maxrate", default="14M")
+    ap.add_argument("--threads", type=int, default=2, help="x264 threads")
     ap.add_argument("--preset", default="slow")
-    ap.add_argument("--segment", help="video-only near-lossless segment (mkv) for distributed renders")
+    ap.add_argument("--segment", help="exact path of a video-only segment (.mkv: near-lossless 10-bit; .mp4: delivery encode)")
     ap.add_argument("--concat", nargs="+", help="stitch segments (in order) into the final mp4")
     ap.add_argument("--mux", help="audio for --concat (default <dir>/mix.wav)")
     a = ap.parse_args()
@@ -441,7 +471,8 @@ def main():
     if a.segment and not outp.lower().endswith(".mp4"):
         cmd = ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
                "-s", f"{OW}x{OH}", "-r", str(ep.fps), "-i", "-",
-               "-c:v", "libx264", "-preset", "veryfast", "-crf", "8", "-pix_fmt", "yuv444p", "-threads", "2", outp]
+               *to709("yuv420p10le"), "-c:v", "libx264", "-preset", "fast", "-crf", "12",
+               "-threads", str(a.threads), outp]
         ff = subprocess.Popen(cmd, stdin=subprocess.PIPE)
     elif not a.no_video:
         cmd = ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
@@ -453,10 +484,7 @@ def main():
         if mux:
             cmd += ["-ss", f"{(f0 - 1) / ep.fps:.4f}", "-t", f"{len(frames) / ep.fps:.4f}", "-i", mix,
                     "-map", "0:v", "-map", "1:a", "-c:a", "aac", "-b:a", "320k"]
-        cmd += ["-c:v", "libx264", "-profile:v", "high", "-preset", a.preset, "-tune", "film", "-crf", str(a.crf),
-                "-pix_fmt", "yuv420p", "-threads", "2"]
-        if outp.lower().endswith(".mp4"):
-            cmd += ["-movflags", "+faststart"]
+        cmd += to709("yuv420p") + final_x264(a)
         if ep.post.get("title"):
             cmd += ["-metadata", f"title={ep.post['title']}"]
         cmd += [outp]
@@ -516,10 +544,11 @@ def concat(d, a):
     outp = os.path.join(d, a.out) if a.out else os.path.join(d, "final.mp4")
     mix = a.mux or os.path.join(d, "mix.wav")
     cmd = ["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-r", str(fps), "-i", lst]
-    if not a.no_mux and os.path.exists(mix):
+    if not a.no_mux:
+        if not os.path.exists(mix):
+            raise SystemExit(f"{mix} missing; build the soundtrack or pass --no-mux explicitly")
         cmd += ["-i", mix, "-map", "0:v", "-map", "1:a", "-c:a", "aac", "-b:a", "320k", "-shortest"]
-    cmd += ["-c:v", "libx264", "-profile:v", "high", "-preset", a.preset, "-tune", "film", "-crf", str(a.crf),
-            "-pix_fmt", "yuv420p", "-r", str(fps), "-threads", "2", "-movflags", "+faststart"]
+    cmd += ["-pix_fmt", "yuv420p", "-r", str(fps)] + BT709 + final_x264(a)
     if post.get("title"):
         cmd += ["-metadata", f"title={post['title']}"]
     cmd += [outp]

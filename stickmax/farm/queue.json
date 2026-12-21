@@ -1,0 +1,2 @@
+{"release": "farm-test", "res": "360x640", "spp": 4, "plate_spp": 8,
+ "episodes": [{"ep": "v2", "build": "v2_strong_friend.py", "blend": "out/v2/v2.blend", "ranges": [[40, 41]]}]}
