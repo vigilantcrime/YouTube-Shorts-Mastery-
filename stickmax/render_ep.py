@@ -12,6 +12,7 @@ import numpy as np
 import bpy
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import set3d as S, render3d as R
+from frame_ranges import shot_frames
 
 ap = argparse.ArgumentParser()
 ap.add_argument("blend")
@@ -35,8 +36,8 @@ W, H = map(int, args.res.split("x"))
 S.render_setup((W, H), spp=args.spp)
 sc.cycles.adaptive_threshold = 0.03
 sc.cycles.transparent_max_bounces = 4; sc.cycles.transmission_bounces = 4; sc.cycles.max_bounces = 5
-sc.cycles.use_denoising = True
-sc.cycles.denoising_input_passes = 'RGB_ALBEDO_NORMAL'
+if sc.cycles.use_denoising:
+    sc.cycles.denoising_input_passes = 'RGB_ALBEDO_NORMAL'
 TMP = os.path.join(D, "passes"); LIN = os.path.join(D, "lin")
 os.makedirs(TMP, exist_ok=True); os.makedirs(LIN, exist_ok=True)
 
@@ -88,6 +89,8 @@ def _fcurves(ad):
     """All F-curves of an animation_data (Blender 5 layered actions)."""
     if not ad or not ad.action:
         return []
+    if not hasattr(ad.action, "layers"):
+        return list(ad.action.fcurves)
     out = []
     for layer in ad.action.layers:
         for strip in layer.strips:
@@ -137,6 +140,8 @@ def plate_set(shot, receivers, frame, tag, force=False):
     return ps, p[..., :3], g[..., :3]
 
 
+if args.shots:
+    shot_frames(meta, args.shots)  # reject typos and non-contiguous farm ranges
 only = set(args.shots.split(",")) if args.shots else None
 fr_lim = tuple(map(int, args.frames.split(","))) if args.frames else None
 log = []
