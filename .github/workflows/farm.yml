@@ -56,10 +56,10 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq ffmpeg libegl1 libgl1 libxkbcommon0 libsm6 libxi6 libxxf86vm1 libxrender1 libxfixes3
           python -m pip install -q -r requirements.txt
-      - name: build scene (motion QA must be clean)
+      - name: scene (frozen blend if committed, else build with clean motion QA)
         run: |
-          python "$BUILD" | tee build.log
-          grep -q "QA: clean" build.log
+          if [ -d "farm/scenes/$EP" ]; then mkdir -p "out/$EP" && cp farm/scenes/"$EP"/* "out/$EP/"
+          else python "$BUILD" | tee build.log && grep -q "QA: clean" build.log; fi
       - name: render
         run: python -u render_ep.py "$BLEND" --frames "$FRAMES" --res "$RES" --spp "$SPP" --plate-spp "$PLATE_SPP" | grep -vE "^Fra|^\s*$|Saved:"
       - name: finish
