@@ -712,7 +712,11 @@ def render_setup(res=(720, 1280), spp=64, exposure=-2.0):
     sc.cycles.use_adaptive_sampling = True
     sc.cycles.adaptive_threshold = 0.02
     sc.cycles.use_denoising = True
-    sc.cycles.denoiser = 'OPENIMAGEDENOISE'
+    try:
+        sc.cycles.denoiser = 'OPENIMAGEDENOISE'
+    except (TypeError, ValueError):
+        # Distribution builds may not ship OIDN. Keep the scene renderable.
+        sc.cycles.use_denoising = False
     sc.cycles.max_bounces = 6
     sc.cycles.diffuse_bounces = 2
     sc.cycles.glossy_bounces = 3
