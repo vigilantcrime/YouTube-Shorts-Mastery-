@@ -25,6 +25,10 @@ post.json (every key optional):
   bloom     float, bloom strength (default 0.25)
   lightning [t, ...]               2-5 frame cool flash with flicker
   rain      [[t, amount], ...]     default: 1 until shots.sun[0], fades to 0 by sun[1]
+  splash    float, ripple strength (default 1; 0 = off; a shot in shots.json can
+                                   carry its own "splash", e.g. 0 for close-ups)
+  night     [[t, w], ...]          grade: 1 midnight blue, 0 golden morning
+                                   (default follows shots.sun)
   shake     [t, ...]               3-frame micro shake (drops / impacts)
   captions  [{t0, t1, text, style: regular|bold|bolditalic|italic|gold,
               line: 0|1|2, pos: top|center|lower}]
@@ -102,10 +106,12 @@ def to709(fmt):
     return ["-vf", f"scale=out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int,format={fmt}"] + BT709
 
 
-def final_x264(a):
-    """Delivery encode: high quality, capped so a 30 s Short stays under ~60 MB."""
+def final_x264(a, dur):
+    """Delivery encode: high quality, peak rate chosen so the file stays under
+    ~60 MB whatever the episode length."""
+    rate = a.maxrate or f"{int(1000 * min(16.0, (57 * 8 - 28) / max(dur, 1.0) - 0.32))}k"
     return ["-c:v", "libx264", "-profile:v", "high", "-preset", a.preset, "-tune", "film", "-crf", str(a.crf),
-            "-maxrate", a.maxrate, "-bufsize", "28M", "-threads", str(a.threads), "-movflags", "+faststart"]
+            "-maxrate", rate, "-bufsize", "28M", "-threads", str(a.threads), "-movflags", "+faststart"]
 
 
 def cmax(x):
@@ -193,7 +199,7 @@ class Rain:
             if L["bl"] > 0:
                 layer = cv2.GaussianBlur(layer, (0, 0), L["bl"]) * (1 + L["bl"] * 0.25)
             out += layer
-        # splash crowns on the wet ground (bottom third)
+        # small ripple rings on the wet ground (bottom third)
         rng = np.random.default_rng(1000 + fi)
         ns = int(70 * amount)
         canvas = np.zeros((WH, WW), np.uint8)
@@ -203,12 +209,8 @@ class Rain:
         for xi, yi, s in zip(xs, ys, szs):
             a = int(rng.uniform(70, 150))
             c = (int(xi * 16), int(yi * 16))
-            cv2.ellipse(canvas, c, (int(s * 16), int(s * 0.35 * 16)), 0, 180, 360, a, 1, cv2.LINE_AA, 4)
-            cv2.line(canvas, (int((xi - s * 0.6) * 16), int((yi - s * 0.3) * 16)),
-                     (int((xi - s * 0.9) * 16), int((yi - s * 1.4) * 16)), a, 1, cv2.LINE_AA, 4)
-            cv2.line(canvas, (int((xi + s * 0.6) * 16), int((yi - s * 0.3) * 16)),
-                     (int((xi + s * 0.9) * 16), int((yi - s * 1.4) * 16)), a, 1, cv2.LINE_AA, 4)
-        self.splash = canvas.astype(np.float32) / 255 * 0.5 * min(1.0, amount ** 0.6)
+            cv2.ellipse(canvas, c, (int(s * 16), int(s * 0.32 * 16)), 0, 0, 360, a, 1, cv2.LINE_AA, 4)
+        self.splash = cv2.GaussianBlur(canvas, (0, 0), 0.7).astype(np.float32) / 255 * 0.6 * min(1.0, amount ** 0.6)
         return out * min(1.0, amount ** 0.6)
 
 
@@ -324,6 +326,7 @@ class Episode:
         # rain, lit by the frame's own light (neon pink rain near neon, amber near lamps)
         amt = self.rain_amount(t)
         if amt > 0.01:
+            splash_k = float(self.shot_at(t).get("splash", self.post.get("splash", 1.0)))
             r, spl = self.rain.frame(t, f, amt), self.rain.splash
             if W != WW:
                 r = cv2.resize(r, (W, H), interpolation=cv2.INTER_LINEAR)
@@ -331,7 +334,7 @@ class Episode:
             small = cv2.resize(y, (24, 42), interpolation=cv2.INTER_AREA)
             small = cv2.GaussianBlur(small, (0, 0), 1.6)
             light = cv2.resize(small, (W, H), interpolation=cv2.INTER_LINEAR)
-            rc = r[..., None] * (0.04 + 2.2 * light) + spl[..., None] * (2.6 * light)
+            rc = r[..., None] * (0.04 + 2.2 * light) + spl[..., None] * (2.0 * splash_k * light)
             y = y + rc * (1 - y)
         g = srgb_oetf(np.clip(y, 0, 1)).astype(np.float32)
         g = self.grade(g, self.night(t))
@@ -374,6 +377,15 @@ class Episode:
         g = g + ws * np.array((-0.004, 0.018, 0.066), np.float32) * (0.35 + 0.65 * night)
         g = g + ws * np.array((0.012, 0.006, 0.0), np.float32) * day
         g = g + wh * np.array((0.030, 0.010, -0.030), np.float32)
+        # a lit ivory body must never read as grey under the moonlight: near-neutral
+        # upper mids get their candle warmth back (blue lifeless figures, neon and
+        # crimson are more saturated and stay untouched)
+        if night > 0:
+            mx = cmax(g)
+            sat = (mx - cmin(g)) / np.maximum(mx, 1e-4)
+            wi = smooth(0.22, 0.48, L) * (1 - smooth(0.16, 0.34, sat)) * night
+            wi = cv2.GaussianBlur(wi.astype(np.float32), (0, 0), g.shape[1] / 360.0)
+            g = g + wi[..., None] * np.array((0.070, 0.008, -0.034), np.float32)
         # sunrise: golden mids, peach highlights
         if day > 0:
             g = g + day * (wm * np.array((0.035, 0.012, -0.035), np.float32) + wh * np.array((0.02, 0.0, -0.02), np.float32))
@@ -429,7 +441,7 @@ def main():
     ap.add_argument("--jobs", type=int, default=2)
     ap.add_argument("--out")
     ap.add_argument("--crf", type=int, default=18)
-    ap.add_argument("--maxrate", default="14M")
+    ap.add_argument("--maxrate", help="video peak rate, e.g. 14M (default: fits ~60 MB)")
     ap.add_argument("--threads", type=int, default=2, help="x264 threads")
     ap.add_argument("--preset", default="slow")
     ap.add_argument("--segment", help="exact path of a video-only segment (.mkv: near-lossless 10-bit; .mp4: delivery encode)")
@@ -484,7 +496,7 @@ def main():
         if mux:
             cmd += ["-ss", f"{(f0 - 1) / ep.fps:.4f}", "-t", f"{len(frames) / ep.fps:.4f}", "-i", mix,
                     "-map", "0:v", "-map", "1:a", "-c:a", "aac", "-b:a", "320k"]
-        cmd += to709("yuv420p") + final_x264(a)
+        cmd += to709("yuv420p") + final_x264(a, len(frames) / ep.fps)
         if ep.post.get("title"):
             cmd += ["-metadata", f"title={ep.post['title']}"]
         cmd += [outp]
@@ -548,7 +560,8 @@ def concat(d, a):
         if not os.path.exists(mix):
             raise SystemExit(f"{mix} missing; build the soundtrack or pass --no-mux explicitly")
         cmd += ["-i", mix, "-map", "0:v", "-map", "1:a", "-c:a", "aac", "-b:a", "320k", "-shortest"]
-    cmd += ["-pix_fmt", "yuv420p", "-r", str(fps)] + BT709 + final_x264(a)
+    cmd += ["-vf", "scale=flags=accurate_rnd+full_chroma_int,format=yuv420p", "-r", str(fps)]
+    cmd += BT709 + final_x264(a, float(meta["dur"]))
     if post.get("title"):
         cmd += ["-metadata", f"title={post['title']}"]
     cmd += [outp]
