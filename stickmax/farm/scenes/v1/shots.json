@@ -1,0 +1,248 @@
+{
+ "fps": 30,
+ "dur": 31.0,
+ "nf": 930,
+ "sun": [
+  16.0,
+  19.0
+ ],
+ "shots": [
+  {
+   "name": "s01_wide",
+   "t0": 0.0,
+   "cam": "c01",
+   "push": 1.06,
+   "t1": 3.1875
+  },
+  {
+   "name": "s02_her",
+   "t0": 3.1875,
+   "cam": "c02",
+   "push": 1.05,
+   "t1": 6.0
+  },
+  {
+   "name": "s03_him",
+   "t0": 6.0,
+   "cam": "c03",
+   "push": 1.05,
+   "t1": 8.3438
+  },
+  {
+   "name": "s04_lift",
+   "t0": 8.3438,
+   "cam": "c04",
+   "push": 1.04,
+   "t1": 10.2188
+  },
+  {
+   "name": "s05_place",
+   "t0": 10.2188,
+   "cam": "c05",
+   "push": 1.05,
+   "t1": 13.5
+  },
+  {
+   "name": "s06_glow",
+   "t0": 13.5,
+   "cam": "c06",
+   "push": 1.05,
+   "t1": 15.8438
+  },
+  {
+   "name": "s07_dawn",
+   "t0": 15.8438,
+   "cam": "c07",
+   "push": 1.05,
+   "t1": 19.5938
+  },
+  {
+   "name": "s08_him",
+   "t0": 19.5938,
+   "cam": "c08",
+   "push": 1.04,
+   "t1": 21.9375
+  },
+  {
+   "name": "s09_leave",
+   "t0": 21.9375,
+   "cam": "c09",
+   "push": 1.04,
+   "t1": 24.75
+  },
+  {
+   "name": "s09b_hold",
+   "t0": 24.75,
+   "cam": "c09b",
+   "push": 1.05,
+   "t1": 27.0938
+  },
+  {
+   "name": "s10_alone",
+   "t0": 27.0938,
+   "cam": "c10",
+   "push": 1.08,
+   "t1": 31.0
+  }
+ ],
+ "chars": [
+  "he_faL",
+  "he_faR",
+  "he_footL",
+  "he_footR",
+  "he_handL",
+  "he_handR",
+  "he_head",
+  "he_heart",
+  "he_neck",
+  "he_shL",
+  "he_shR",
+  "he_thL",
+  "he_thR",
+  "he_torso",
+  "he_uaL",
+  "he_uaR",
+  "him_cap",
+  "him_faL",
+  "him_faR",
+  "him_footL",
+  "him_footR",
+  "him_handL",
+  "him_handR",
+  "him_head",
+  "him_heart",
+  "him_neck",
+  "him_shL",
+  "him_shR",
+  "him_thL",
+  "him_thR",
+  "him_torso",
+  "him_uaL",
+  "him_uaR",
+  "she_bun",
+  "she_faL",
+  "she_faR",
+  "she_footL",
+  "she_footR",
+  "she_handL",
+  "she_handR",
+  "she_head",
+  "she_heart",
+  "she_neck",
+  "she_shL",
+  "she_shR",
+  "she_thL",
+  "she_thR",
+  "she_torso",
+  "she_uaL",
+  "she_uaR",
+  "scarf_cloth"
+ ],
+ "glow": [
+  "glow_he",
+  "heartL_he",
+  "glow_she",
+  "heartL_she",
+  "glow_him",
+  "heartL_him"
+ ],
+ "events": [
+  [
+   "she",
+   "step",
+   19.986628571428568,
+   "L"
+  ],
+  [
+   "she",
+   "step",
+   20.53333333333333,
+   "R"
+  ],
+  [
+   "she",
+   "step",
+   20.988888888888887,
+   "L"
+  ],
+  [
+   "she",
+   "step",
+   21.444444444444443,
+   "R"
+  ],
+  [
+   "she",
+   "step",
+   21.9,
+   "L"
+  ],
+  [
+   "she",
+   "step",
+   22.355555555555554,
+   "R"
+  ],
+  [
+   "she",
+   "step",
+   22.81111111111111,
+   "L"
+  ],
+  [
+   "she",
+   "step",
+   23.266666666666666,
+   "R"
+  ],
+  [
+   "she",
+   "step",
+   23.759829059829062,
+   "L"
+  ],
+  [
+   "she",
+   "step",
+   24.224999999999998,
+   "R"
+  ],
+  [
+   "he",
+   "step",
+   11.4068,
+   "R"
+  ],
+  [
+   "he",
+   "step",
+   11.85,
+   "L"
+  ],
+  [
+   "he",
+   "step",
+   14.096,
+   "L"
+  ],
+  [
+   "he",
+   "step",
+   14.5,
+   "R"
+  ]
+ ],
+ "music": {
+  "offset": 43.007999999999996,
+  "bpm": 128.0,
+  "phase": 0.258,
+  "drop": 28.5,
+  "silence": 24.75,
+  "stutter": [
+   27.09375,
+   27.5625,
+   28.03125
+  ],
+  "hold": 24.9
+ }
+}

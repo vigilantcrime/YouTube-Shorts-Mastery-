@@ -7,7 +7,7 @@ folded red scarf.  YEAR 1 -> YEAR 23 -> YEAR 49 (he ages, a cane appears).
 YEAR 50: a little girl takes the scarf, wraps it round her neck and sits in
 the saved seat.  "She never came.  So her granddaughter did."
 """
-import sys, os, json, math, time
+import sys, os, json, math, time, shutil
 import numpy as np
 import bpy
 from mathutils import Vector, Quaternion
@@ -21,8 +21,8 @@ OUT = os.path.join(HERE, "out", "v5")
 os.makedirs(OUT, exist_ok=True)
 FPS = A.FPS
 DT = 1.0 / FPS
-DUR = 30.75
-ts = np.arange(0, DUR, DT)
+DUR = 922 / 30.0                  # 922 frames
+ts = np.arange(922) * DT
 NF = len(ts)
 frames = np.arange(NF) + 1
 g = S.SW
@@ -127,9 +127,9 @@ def set_track(ch, name, t0, t1, idx, val):
 he = A.Character("he", HE_X, PEL_Y, YAW, ground=g, dur=DUR)
 KS = 0.62                                       # the granddaughter: 0.62 x scale (~1.15 m)
 KO = PV.Scaled(KS, SEAT2_X, STAND_Y, g)
-kid = A.Character("she", *KO.v2((1.6, 0.92)), 0.0, ground=g, dur=DUR)
-c1 = A.Character("c1", 2.2, 0.80, 0.0, ground=g, dur=DUR)
-c2 = A.Character("c2", 6.6, 0.40, 180.0, ground=g, dur=DUR)
+kid = A.Character("she", *KO.v2((2.45, 0.95)), 0.0, ground=g, dur=DUR)
+c1 = A.Character("c1", 2.2, 0.87, 0.0, ground=g, dur=DUR)
+c2 = A.Character("c2", 6.4, 0.55, 180.0, ground=g, dur=DUR)
 
 # --- the scarf on the seat (lying, its folded end towards him)
 SEAT_ROT = math.radians(180 + 4)
@@ -159,29 +159,34 @@ he.key(1.2, head_p=13, head_y=-33)
 he.key(2.6, head_p=17, head_y=-36, head_r=-4)
 
 # =========================== YEAR 1 (rain night) =================================
-P1 = [(0.9, 0.82), (2.9, 0.95), (3.85, 1.55), (HE_X, STAND_Y)]
+P1 = [(2.05, 0.85), (3.0, 0.90), (3.95, 1.50), (HE_X, STAND_Y)]
 full(he, T2, root=P1[0], yaw=0.0, hip_h=A.STAND_H, lean=3.0, feet=(P1[0][0], P1[0][1], 0.0, 0.1),
      head=(-2, 0, 0), handR=(0.03, -0.22, -0.55), wL=0.0, wR=0.0, jumpcut=True)
 he.T["handRw"].key(T2, REST)
-T1_ARR = 6.10
+T1_ARR = 5.62
 he.walk(T2 + DT, T1_ARR, P1, first="R", end_yaw=YAW, lift=0.10, lean=4.0, arm_swing=16.0, settle=0.12)
-set_track(he, "handR", T2, T1_ARR + 0.12, 1, -0.225)            # carry: hand out from the thigh
+set_track(he, "handL", T2, T1_ARR + 0.12, 1, 0.235)
+set_track(he, "handR", T2, T1_ARR + 0.12, 1, -0.262)
+offset_track(he, "handR", T2, T1_ARR + 0.12, np.array([0.0, 0.0, 0.02]))            # carry: hand out from the thigh
 he.key(T2 + 0.4, head_p=-2, head_y=0)
-he.key(4.6, head_p=0, head_y=12)                                # glances at the shelter (his left)
-he.key(5.5, head_p=4, head_y=-6)
+he.key(4.3, head_p=0, head_y=12)                                # glances at the shelter (his left)
+he.key(5.2, head_p=4, head_y=-6)
 # sit down (young: brisk)
 TS0 = T1_ARR + 0.12
 he.key(TS0, lean=4, root=[HE_X, STAND_Y], hip_h=A.STAND_H)
 he.key(TS0 + 0.40, lean=30, root=[HE_X, PEL_Y - 0.22], hip_h=PEL_H + 0.06)
 he.key(TS0 + 0.82, lean=9, root=[HE_X, PEL_Y], hip_h=PEL_H)
 he.key(TS0 + 0.30, handR=[0.22, -0.24, -0.42], head_p=10, head_y=-20)
-he.key(TS0 + 0.75, handR=[0.30, -0.24, -0.32])
+he.key(TS0 + 0.75, handR=[0.36, -0.27, -0.16])
+he.key(TS0 + 0.25, handL=[0.24, 0.24, -0.44])                   # free hand comes forward onto his thigh
+he.key(TS0 + 0.60, handL=[0.36, 0.18, -0.32])
+he.key(TS0 + 0.95, handL=[0.36, 0.15, -0.36])
 # place the scarf on the seat beside him, smooth it, look down the street for her
-PL1 = (TS0 + 0.80, TS0 + 1.25)                                  # blend window (world)
+PL1 = (TS0 + 0.74, TS0 + 1.36)                                  # blend window (world)
 he.key(PL1[0], wR=0.0, side=0)
-he.key(PL1[0] + 0.12, wR=1.0)
+he.key(PL1[0] + 0.30, wR=1.0)
 he.key(PL1[1], side=-10, head_p=24, head_y=-34)
-he.T["handRw"].key(PL1[1] + 0.12, REST)
+he.T["handRw"].key(PL1[1] + 0.08, REST)
 he.T["handRw"].key(PL1[1] + 0.45, REST + STROKE)
 he.T["handRw"].key(T4 - 0.15, REST + STROKE * 0.2)
 he.key(T4 - 0.45, head_p=2, head_y=-74)
@@ -206,7 +211,7 @@ T49_ARR = 13.25
 he.walk(T5 + DT, T49_ARR, P49, first="R", step=0.40, lift=0.05, lean=6.0, arm_swing=5.0,
         end_yaw=YAW, settle=0.12)
 offset_track(he, "lean", T5 + DT, T49_ARR + 0.12, 12.0)          # stooped all the way
-set_track(he, "handR", T5, T49_ARR + 0.12, 1, -0.225)
+set_track(he, "handR", T5, T49_ARR + 0.12, 1, -0.25)
 he.key(T5 + 0.5, head_p=-8, head_y=0)
 he.key(12.4, head_p=-4, head_y=-10)
 # sits down carefully: knees bend first, weight on the cane, then lowers
@@ -215,15 +220,16 @@ he.key(TS1, lean=18, root=[HE_X, STAND_Y], hip_h=H49, head_p=-2, head_y=-8)
 he.key(TS1 + 0.50, lean=30, root=[HE_X, PEL_Y - 0.12], hip_h=PEL_H + 0.24)
 he.key(TS1 + 1.00, lean=36, root=[HE_X, PEL_Y - 0.21], hip_h=PEL_H + 0.07, head_p=6)
 he.key(TS1 + 1.45, lean=16, root=[HE_X, PEL_Y], hip_h=PEL_H, head_p=14, head_y=-24)
-he.key(TS1 + 0.5, handR=[0.20, -0.25, -0.44])
-he.key(TS1 + 1.3, handR=[0.30, -0.24, -0.30])
-PL49 = (TS1 + 1.45, TS1 + 1.95)
+he.key(TS1 + 0.5, handR=[0.30, -0.27, -0.34])
+he.key(TS1 + 0.9, handR=[0.36, -0.27, -0.20])
+he.key(TS1 + 1.3, handR=[0.36, -0.27, -0.12])
+PL49 = (TS1 + 1.34, TS1 + 1.98)
 he.key(PL49[0], wR=0.0, side=0)
-he.key(PL49[0] + 0.12, wR=1.0)
+he.key(PL49[0] + 0.30, wR=1.0)
 he.key(PL49[1], side=-9, head_p=24, head_y=-34)
-he.T["handRw"].key(PL49[1] + 0.10, REST)
-he.T["handRw"].key(PL49[1] + 0.50, REST + STROKE * 0.8)
-he.T["handRw"].key(T7 - 0.10, REST + STROKE * 0.3)
+he.T["handRw"].key(PL49[1] + 0.06, REST)
+he.T["handRw"].key(PL49[1] + 0.34, REST + STROKE * 0.7)
+he.T["handRw"].key(T7 - DT, REST + STROKE * 0.55)
 he.key(T7 - 0.25, head_p=32, head_y=-30, lean=19)               # head bows in the silence
 
 # =========================== YEAR 50 (sunrise): the granddaughter =================
@@ -232,30 +238,31 @@ he.key(T7 + 0.7, head_p=4, head_y=-62)                           # hears small s
 he.key(T7 + 1.4, head_p=2, head_y=-72)
 he.key(17.6, head_p=10, head_y=-64)
 he.key(18.3, wR=1.0)
-he.key(18.75, wR=0.0, side=-3)
+he.key(18.75, side=-3)
 he.key(19.2, head_p=16, head_y=-58)
 he.key(20.4, head_p=6, head_y=-56)
 # seated together: he looks down at her, his hand comes to rest on her head
 he.key(T9, head_p=18, head_y=-50, side=-4)
-HAND_ON = (22.15, 22.9)
-he.key(HAND_ON[0], wR=0.0)
-he.key(HAND_ON[1], wR=1.0, side=-7, head_p=26, head_y=-46)
+HAND_ON = (22.45, beat(49) - 0.05)                               # his arm comes round her, lands on the flare beat
+he.key(HAND_ON[1], side=-7, head_p=26, head_y=-46)
 he.key(24.4, head_r=-7)
 he.key(30.7, head_p=27, head_y=-44)
 
 # ------------------------------------------------------------------ the granddaughter (virtual space)
 KW = lambda p: KO.v2(p)
-kid.key(0.0, footL=np.r_[KW((1.6, 0.92 + 0.062)), g + A.ANK], footR=np.r_[KW((1.6, 0.92 - 0.062)), g + A.ANK])
-PK = [(1.6, 0.92), (2.9, 1.0), (SEAT2_X, 1.79)]
+kid.key(0.0, footL=np.r_[KW((2.45, 0.95 + 0.062)), g + A.ANK], footR=np.r_[KW((2.45, 0.95 - 0.062)), g + A.ANK])
+PK = [(2.45, 0.95), (3.25, 1.10), (SEAT2_X, 1.77)]
 kid.key(T7, head_p=0, head_y=0)
-TK_ARR = 17.95
-kid.walk(T7 + 0.05, TK_ARR, [tuple(KW(p)) for p in PK], first="L", step=0.60, lift=0.12, lean=4.0,
+TK_ARR = 18.0
+kid.walk(T7 + 0.05, TK_ARR, [tuple(KW(p)) for p in PK], first="L", step=0.50, lift=0.12, lean=4.0,
          arm_swing=26.0, end_yaw=90.0, settle=0.2)
+for _sd, _v in (("handL", 0.235), ("handR", -0.235)):
+    set_track(kid, _sd, T7, TK_ARR + 0.2, 1, _v)
 kid.key(16.6, head_p=-4, head_y=-30)                             # sees him
 kid.key(17.6, head_p=24, head_y=-8)                              # sees the scarf
 # pick it up
 TG = 19.25
-KR = KO.v2((SEAT2_X, 1.79))
+KR = KO.v2((SEAT2_X, 1.77))
 kid.key(TK_ARR + 0.2, lean=4, hip_h=A.STAND_H, root=list(KR))
 kid.key(18.75, lean=14, head_p=30, head_y=0)
 kid.key(TG - 0.05, lean=40, hip_h=A.STAND_H - 0.05, head_p=26)
@@ -269,7 +276,7 @@ kid.key(19.0, wL=1.0, wR=1.0)
 KSEAT_HIP = (SEAT_Z - g) / KS + 0.085
 KSR = KO.v2((SEAT2_X, PEL_Y - 0.06))
 full(kid, T9, root=KSR, yaw=YAW, hip_h=KSEAT_HIP, lean=6, feet=None, head=(4, 34, 0),
-     handL=(0.30, 0.12, -0.32), handR=(0.30, -0.12, -0.32), wL=0.0, wR=0.0, jumpcut=True)
+     handL=(0.30, 0.12, -0.32), handR=(0.30, -0.12, -0.32), wL=1.0, wR=1.0, jumpcut=True)
 kid.key(T9 + 0.25, head_p=0, head_y=36)
 kid.key(22.3, side=16, head_r=-14, head_y=26, head_p=6, lean=8)
 kid.key(23.1, side=19, head_r=-18, head_y=18, head_p=10)
@@ -293,10 +300,12 @@ for k, tt in enumerate(np.arange(T9, DUR + 0.2, 0.15)):
         kid.T["fpitch" + sd].key(tt, 20.0)
 
 # ------------------------------------------------------------------ commuters (YEAR 23)
-c1.feet_at(0.0, 2.2, 0.80, 0.0)
-c2.feet_at(0.0, 6.6, 0.40, 180.0)
-c1.walk(7.70, 11.0, [(2.2, 0.80), (6.8, 0.80)], first="R", lean=4.0, arm_swing=22.0)
-c2.walk(7.66, 10.9, [(6.6, 0.40), (1.9, 0.40)], first="L", lean=5.0, arm_swing=20.0)
+c1.feet_at(0.0, 2.2, 0.87, 0.0)
+c2.feet_at(0.0, 5.9, 0.30, 180.0)
+c1.walk(7.70, 11.0, [(2.2, 0.87), (6.4, 0.87)], first="R", lean=4.0, arm_swing=22.0)
+c2.walk(7.66, 10.9, [(5.9, 0.30), (1.7, 0.30)], first="L", lean=5.0, arm_swing=20.0)
+for _c in (c1, c2):
+    set_track(_c, "handL", 0, 12, 1, 0.21); set_track(_c, "handR", 0, 12, 1, -0.21)
 c1.key(7.7, head_y=0, head_p=-4); c1.key(8.8, head_y=6, head_p=0)
 c2.key(7.7, head_y=0, head_p=8); c2.key(9.0, head_y=-4, head_p=10)
 
@@ -339,6 +348,7 @@ cane_taps = [e[1] for e in he.events if e[0] == "step" and e[2] == "R" and T5 <=
 # ------------------------------------------------------------------ folded scarf: carry / place / pick up
 def hang_pose(r, i):
     d = C.unit3(r["handR"][i] - r["elbowR"][i])
+    d = C.unit3(0.38 * d + np.array([0, 0, -1.0]))                # cloth: hangs mostly straight down from the hand
     c = r["handR"][i] + d * 0.15
     q = PV.frames_to_quats(d[None], r["lb"][i][None])[0]
     return c, q
@@ -354,8 +364,8 @@ place_win = [(a, b) for (a, b) in (PL1, PL49)]
 def place_pose(r, i, a, b):
     w = float(A.ease((ts[i] - a) / (b - a)))
     c0, q0 = hang_pose(r, i)
-    c = c0 * (1 - w) + SEATC * w
-    q = PV.quat_slerp([q0], [Q_SEAT], [w])[0]
+    c = c0 * (1 - w) + SEATC * w + np.array([0, 0, 0.13 * math.sin(math.pi * w ** 0.75)])   # swings up and over
+    q = PV.quat_slerp([q0], [Q_SEAT], [min(1.0, w * 2.0)])[0]
     grip = GRIP_HANG * (1 - w) + GRIP_LIE * w
     return c, q, c + PV.quat_rotate(q[None], grip[None])[0]
 
@@ -395,15 +405,110 @@ for i, (gl, gr) in kid_grip.items():
     kid.T["handLw"].key(ts[i], KO.v3(gl))
     kid.T["handRw"].key(ts[i], KO.v3(gr))
 
-# ------------------------------------------------------------------ pass 2: his hand on her head
+# ------------------------------------------------------------------ pass 2: hands on thighs, his hand on her head
+def thigh_pt(r, i, sd, u=0.70, lift=A.R_TH + A.R_HAND - 0.004):
+    """a hand resting on top of the thigh (virtual/world of r)."""
+    a, b = r["hip" + sd][i], r["knee" + sd][i]
+    d = (b - a) / np.linalg.norm(b - a)
+    up = np.array([0, 0, 1.0]) - d * d[2]
+    return a + (b - a) * u + up / np.linalg.norm(up) * lift + r["lb"][i] * (0.012 if sd == "L" else -0.012)
+
+
+RK_HEAD = A.HEAD_R * KS
+he.key(TS0, wL=0.0)
+he.key(TS0 + 0.36, wL=1.0)
+he.key(T4 - DT, wL=1.0)
+he.key(T4, wL=1.0)
+he.key(T5 - DT, wL=1.0)
+LIFT_OFF = 18.3
+rest_end = he.T["handRw"].at(LIFT_OFF)
+for ps in range(2):                                              # converge: targets follow the re-solved body
+    res, rk_v = eval_all()
+    rk = KO.world_res(rk_v)
+    rH = res["he"]
+    for i in range(NF):
+        t = ts[i]
+        if TS0 - 0.02 <= t < T5 - 1e-6:
+            he.T["handLw"].key(t, thigh_pt(rH, i, "L"))
+        if t >= T9 - 1e-6:
+            kid.T["handLw"].key(t, thigh_pt(rk_v, i, "L", 0.62))
+            kid.T["handRw"].key(t, thigh_pt(rk_v, i, "R", 0.62))
+        if t >= LIFT_OFF:
+            th = thigh_pt(rH, i, "R")
+            w1 = float(A.ease((t - LIFT_OFF) / 0.65))
+            p = rest_end * (1 - w1) + th * w1 + np.array([0, 0, 0.09 * math.sin(math.pi * w1)])
+            if t >= T9 - 1e-6:
+                # his arm already lies along the bench back behind her; it comes round her, lands
+                # on her far shoulder on the flare beat, then a slow comforting rub
+                rest = np.array([3.73, 2.425, SEAT_Z + 0.355 + A.R_HAND])
+                rub = 0.014 * math.sin(2 * math.pi * (t - HAND_ON[1]) / (4 * BEAT)) * A.sstep((t - HAND_ON[1] - 0.5) / 0.8)
+                sh, el = rk["shoR"][i], rk["elbowR"][i]
+                dn = (el - sh) / np.linalg.norm(el - sh)
+                d = -rk["lb"][i] * 0.62 - rk["fb"][i] * 0.45 + rk["sp"][i] * 0.55
+                hug = sh + dn * (0.030 + rub) + d / np.linalg.norm(d) * (A.R_UA * KS + A.R_HAND - 0.004)
+                w2 = float(A.ease((t - HAND_ON[0]) / (HAND_ON[1] - HAND_ON[0])))
+                p = rest * (1 - w2) + hug * w2 + np.array([-0.03, 0.03, 0.05]) * math.sin(math.pi * w2)
+            he.T["handRw"].key(t, p)
 res, rk_v = eval_all()
 rk = KO.world_res(rk_v)
-RK_HEAD = A.HEAD_R * KS
-for i in range(NF):
-    t = ts[i]
-    if HAND_ON[0] - 0.3 <= t <= DUR:
-        hh = rk["H"][i] + np.array([0.02, 0.0, RK_HEAD + A.R_HAND - 0.006])
-        he.T["handRw"].key(t, hh)
+rH = res["he"]
+
+
+def swivel_elbow(i0, i1, K=48):
+    """right-arm swivel angle per frame that keeps the arm clear of her, of his own
+    head / torso and of the bench back; smooth in time (Viterbi)."""
+    n = i1 - i0
+    S0, H0 = rH["shoR"][i0:i1], rH["handR"][i0:i1]
+    D = H0 - S0; Ln = np.linalg.norm(D, axis=1, keepdims=True); D = D / Ln
+    e1 = C.unit3(np.cross(D, np.tile([0.0, 1.0, 0.0], (n, 1)))); e2 = np.cross(D, e1)
+    cosA = np.clip((A.UA ** 2 + Ln[:, 0] ** 2 - A.FA ** 2) / (2 * A.UA * Ln[:, 0]), -1, 1)
+    sinA = np.sqrt(1 - cosA ** 2)
+    ang = np.linspace(0, 2 * math.pi, K, endpoint=False)
+    pole = e1[:, None] * np.cos(ang)[None, :, None] + e2[:, None] * np.sin(ang)[None, :, None]      # n,K,3
+    E = S0[:, None] + A.UA * (cosA[:, None, None] * D[:, None] + sinA[:, None, None] * pole)
+    caps = [(rk["P"], rk["C"], A.R_TORSO * KS), (rk["H"], rk["H"], RK_HEAD), (rk["C"] - rk["sp"] * 0.02, rk["C"] + rk["sp"] * 0.05, 0.100),
+            (rH["H"], rH["H"], A.HEAD_R), (rH["P"], rH["P"] + (rH["C"] - rH["P"]) * 0.75, A.R_TORSO),
+            (rk["shoL"], rk["elbowL"], A.R_UA * KS), (rk["shoR"], rk["elbowR"], A.R_UA * KS),
+            (rH["hipR"], rH["kneeR"], A.R_TH)]
+    cost = np.zeros((n, K))
+    q_ = np.linspace(0, 1, 9)
+    pts_ = np.concatenate([S0[:, None, None] + (E - S0[:, None])[:, :, None] * q_[None, None, 3:, None],
+                           E[:, :, None] + (H0[:, None] - E)[:, :, None] * q_[None, None, :-1, None]], 2)   # n,K,m,3
+    for a_, b_, r_ in caps:
+        a_, b_ = a_[i0:i1][:, None, None], b_[i0:i1][:, None, None]
+        ab = b_ - a_
+        u = np.clip(((pts_ - a_) * ab).sum(-1) / np.maximum((ab ** 2).sum(-1), 1e-9), 0, 1)
+        dist = np.linalg.norm(pts_ - a_ - ab * u[..., None], axis=-1)
+        pen = np.maximum(r_ + A.R_UA + 0.008 - dist, 0)
+        cost += (pen ** 2).sum(-1) * 4000
+    cost += (np.maximum(pts_[..., 1] - 2.34, 0) * (pts_[..., 2] < SEAT_Z + 0.41)).max(-1) * 50 + np.maximum(pts_[..., 1] - 2.50, 0).max(-1) * 50                                     # bench back
+    down = -pole[..., 2]
+    cost += 0.02 * (1 - down)                                                                   # prefer a relaxed, hanging elbow
+    da = np.abs(ang[:, None] - ang[None]); da = np.minimum(da, 2 * math.pi - da)
+    trans = 1.5 * (da / 0.13) ** 2 * 0.05 + np.where(da > 0.40, 5.0, 0)
+    J = cost[0].copy(); back = np.zeros((n, K), int)
+    for k in range(1, n):
+        M = J[None] + trans
+        back[k] = M.argmin(1); J = M.min(1) + cost[k]
+    path = np.zeros(n, int); path[-1] = J.argmin()
+    for k in range(n - 1, 0, -1):
+        path[k - 1] = back[k, path[k]]
+    a_s = np.unwrap(ang[path])
+    from scipy.ndimage import gaussian_filter1d
+    a_s = gaussian_filter1d(a_s, 3.0, mode="nearest")
+    pl = e1 * np.cos(a_s)[:, None] + e2 * np.sin(a_s)[:, None]
+    fb, lb, sp = rH["fb"][i0:i1], rH["lb"][i0:i1], rH["sp"][i0:i1]
+    return np.stack([(pl * fb).sum(1), (pl * lb).sum(1), (pl * sp).sum(1)], 1), cost[np.arange(n), path]
+
+
+ia, ib = F(T9) - 1, NF
+loc, cst = swivel_elbow(ia, ib)
+tr_ = he.T["elbowR"]
+tr_.k = {t_: v_ for t_, v_ in tr_.k.items() if t_ < T9 - 1e-6}
+he.T["elbowR"].key(T9 - DT, np.array([-0.35, -0.6, -0.7]))
+for j in range(ib - ia):
+    he.T["elbowR"].key(ts[ia + j], loc[j])
+print("arm swivel cost max", round(float(cst.max()), 3), "@f", ia + int(cst.argmax()) + 1)
 res, rk_v = eval_all()
 rk = KO.world_res(rk_v)
 rH = res["he"]
@@ -562,9 +667,9 @@ def mat_keys(body, keys):
         body.key_material(F(t), alive=al, glow=gl, heart=ht)
 
 
-HE_KEYS = [(0.0, (0.88, 0.30, 12.0), False), (T2, (1.0, 0.62, 30.0), True), (T4, (0.96, 0.46, 21.0), True),
-           (T5, (0.90, 0.34, 15.0), True), (13.9, (0.90, 0.34, 15.0), False), (15.5, (0.84, 0.15, 7.0), False),
-           (T7, (0.88, 0.30, 12.0), True), (T10 - DT, (0.88, 0.30, 12.0), False),
+HE_KEYS = [(0.0, (0.96, 0.30, 14.0), False), (T2, (1.0, 0.62, 30.0), True), (T4, (0.96, 0.46, 21.0), True),
+           (T5, (0.97, 0.34, 17.0), True), (13.9, (0.97, 0.34, 17.0), False), (15.5, (0.95, 0.15, 8.0), False),
+           (T7, (0.96, 0.30, 14.0), True), (T10 - DT, (0.96, 0.30, 14.0), False),
            (T10, (1.0, 0.70, 62.0), False), (T10 + 0.6, (1.0, 0.60, 34.0), False), (DUR, (1.0, 0.60, 32.0), False)]
 HE_ST = stepped(HE_KEYS)
 mat_keys(he_b, HE_ST)
@@ -653,18 +758,18 @@ def cam(name, loc, tgt, lens, focus=None, fstop=2.0):
 
 BUS = ["set_ground", "set_bench", "set_shelter", "set_advert"]
 NEAR_STOOP = BUS + ["set_stoop", "set_iron"]
-HOOK_CAM = ((3.72, 0.12, 1.02), (4.02, 2.1, 0.98), 30, 2.2)
+HOOK_CAM = ((3.55, 0.08, 1.04), (4.04, 2.1, 0.99), 30, 2.2)
 SHOT_LIST = [
     ("s01_hook", HOOK_CAM, 1.06, BUS),
-    ("s02_y1", ((2.2, -1.9, 1.45), (2.75, 1.2, 1.12), 24, 4.0), 1.04, NEAR_STOOP),
-    ("s03_y1sit", ((3.35, 0.30, 1.18), (4.05, 2.1, 0.95), 32, 2.4), 1.04, BUS),
-    ("s04_y23", ((3.95, -1.35, 1.12), (4.05, 2.1, 1.0), 35, 2.8), 1.05, BUS),
-    ("s05_y49", ((4.9, -1.1, 1.35), (3.45, 1.2, 1.05), 28, 3.2), 1.04, BUS),
-    ("s06_y49sit", ((5.05, 0.45, 1.2), (4.05, 2.05, 0.95), 34, 2.4), 1.05, BUS),
-    ("s07_y50", ((2.7, -1.7, 1.3), (3.5, 1.6, 1.0), 26, 3.6), 1.04, NEAR_STOOP),
-    ("s08_pick", ((2.75, 1.55, 0.95), (3.9, 2.0, 0.85), 32, 2.2), 1.05, BUS),
-    ("s09_sit", ((3.9, 0.55, 1.0), (4.0, 2.15, 0.98), 34, 2.4), 1.04, BUS),
-    ("s10_flare", ((4.05, 0.95, 1.12), (4.05, 2.15, 1.05), 38, 2.0), 1.06, BUS),
+    ("s02_y1", ((2.6, -2.0, 1.40), (2.95, 1.2, 1.12), 22, 4.0), 1.04, NEAR_STOOP),
+    ("s03_y1sit", ((3.3, -0.25, 1.15), (4.08, 2.0, 1.12), 30, 2.6), 1.04, BUS),
+    ("s04_y23", ((3.95, -1.95, 1.12), (4.05, 2.1, 1.06), 36, 2.8), 1.05, BUS),
+    ("s05_y49", ((4.8, -1.4, 1.35), (3.70, 1.2, 1.06), 23, 3.2), 1.04, BUS),
+    ("s06_y49sit", ((5.1, -0.25, 1.2), (4.10, 1.95, 1.08), 32, 2.6), 1.05, BUS),
+    ("s07_y50", ((3.0, -1.0, 1.08), (3.60, 1.8, 0.98), 30, 3.2), 1.04, NEAR_STOOP),
+    ("s08_pick", ((2.60, 2.00, 1.10), (3.95, 1.92, 0.99), 26, 2.4), 1.05, BUS),
+    ("s09_sit", ((3.55, -0.3, 1.15), (4.02, 2.1, 1.0), 35, 2.4), 1.04, BUS),
+    ("s10_flare", ((4.3, -0.1, 1.08), (4.02, 2.1, 1.12), 38, 2.0), 1.06, BUS),
     ("s11_end", ((HOOK_CAM[0][0], HOOK_CAM[0][1] - 0.35, HOOK_CAM[0][2] + 0.05), HOOK_CAM[1], 28, 2.6), 1.07, BUS),
 ]
 SHOTS = []
@@ -702,6 +807,7 @@ meta = dict(fps=FPS, dur=DUR, nf=NF, sun=[T5 - DT, T7],
                        silence=[[3.3, 5.2], [13.9, 15.55]], groove=beat(33), twist=T_TWIST,
                        cards=[T2, T4, T5, T7], flare=T10))
 json.dump(meta, open(os.path.join(OUT, "shots.json"), "w"), indent=1)
+shutil.copyfile(os.path.join(HERE, "episodes", "v5", "post.json"), os.path.join(OUT, "post.json"))
 np.savez_compressed(os.path.join(OUT, "anim_cache.npz"), ts=ts,
                     **{f"he_{k}": v for k, v in rH.items() if isinstance(v, np.ndarray)},
                     **{f"kid_{k}": v for k, v in rk.items() if isinstance(v, np.ndarray)},

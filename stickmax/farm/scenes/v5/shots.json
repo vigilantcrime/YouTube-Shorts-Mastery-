@@ -1,0 +1,572 @@
+{
+ "fps": 30,
+ "dur": 30.733333333333334,
+ "nf": 922,
+ "sun": [
+  10.633333333333333,
+  15.833333333333334
+ ],
+ "states": [
+  {
+   "name": "s01_hook",
+   "sun": true
+  },
+  {
+   "name": "s02_y1",
+   "sun": false
+  },
+  {
+   "name": "s03_y1sit",
+   "sun": false
+  },
+  {
+   "name": "s04_y23",
+   "sun": true
+  },
+  {
+   "name": "s05_y49",
+   "sun": false
+  },
+  {
+   "name": "s06_y49sit",
+   "sun": false
+  },
+  {
+   "name": "s07_y50",
+   "sun": false
+  },
+  {
+   "name": "s08_pick",
+   "sun": true
+  },
+  {
+   "name": "s09_sit",
+   "sun": true
+  },
+  {
+   "name": "s10_flare",
+   "sun": true
+  },
+  {
+   "name": "s11_end",
+   "sun": true
+  }
+ ],
+ "shots": [
+  {
+   "name": "s01_hook",
+   "t0": 0.0,
+   "cam": "c_s01_hook",
+   "push": 1.06,
+   "receivers": [
+    "set_ground",
+    "set_bench",
+    "set_shelter",
+    "set_advert"
+   ],
+   "t1": 3.1667
+  },
+  {
+   "name": "s02_y1",
+   "t0": 3.1667,
+   "cam": "c_s02_y1",
+   "push": 1.04,
+   "receivers": [
+    "set_ground",
+    "set_bench",
+    "set_shelter",
+    "set_advert",
+    "set_stoop",
+    "set_iron"
+   ],
+   "t1": 5.5
+  },
+  {
+   "name": "s03_y1sit",
+   "t0": 5.5,
+   "cam": "c_s03_y1sit",
+   "push": 1.04,
+   "receivers": [
+    "set_ground",
+    "set_bench",
+    "set_shelter",
+    "set_advert"
+   ],
+   "t1": 7.8667
+  },
+  {
+   "name": "s04_y23",
+   "t0": 7.8667,
+   "cam": "c_s04_y23",
+   "push": 1.05,
+   "receivers": [
+    "set_ground",
+    "set_bench",
+    "set_shelter",
+    "set_advert"
+   ],
+   "t1": 10.6667
+  },
+  {
+   "name": "s05_y49",
+   "t0": 10.6667,
+   "cam": "c_s05_y49",
+   "push": 1.04,
+   "receivers": [
+    "set_ground",
+    "set_bench",
+    "set_shelter",
+    "set_advert"
+   ],
+   "t1": 13.0
+  },
+  {
+   "name": "s06_y49sit",
+   "t0": 13.0,
+   "cam": "c_s06_y49sit",
+   "push": 1.05,
+   "receivers": [
+    "set_ground",
+    "set_bench",
+    "set_shelter",
+    "set_advert"
+   ],
+   "t1": 15.8333
+  },
+  {
+   "name": "s07_y50",
+   "t0": 15.8333,
+   "cam": "c_s07_y50",
+   "push": 1.04,
+   "receivers": [
+    "set_ground",
+    "set_bench",
+    "set_shelter",
+    "set_advert",
+    "set_stoop",
+    "set_iron"
+   ],
+   "t1": 18.6333
+  },
+  {
+   "name": "s08_pick",
+   "t0": 18.6333,
+   "cam": "c_s08_pick",
+   "push": 1.05,
+   "receivers": [
+    "set_ground",
+    "set_bench",
+    "set_shelter",
+    "set_advert"
+   ],
+   "t1": 21.4333
+  },
+  {
+   "name": "s09_sit",
+   "t0": 21.4333,
+   "cam": "c_s09_sit",
+   "push": 1.04,
+   "receivers": [
+    "set_ground",
+    "set_bench",
+    "set_shelter",
+    "set_advert"
+   ],
+   "t1": 23.3333
+  },
+  {
+   "name": "s10_flare",
+   "t0": 23.3333,
+   "cam": "c_s10_flare",
+   "push": 1.06,
+   "receivers": [
+    "set_ground",
+    "set_bench",
+    "set_shelter",
+    "set_advert"
+   ],
+   "t1": 27.0667
+  },
+  {
+   "name": "s11_end",
+   "t0": 27.0667,
+   "cam": "c_s11_end",
+   "push": 1.07,
+   "receivers": [
+    "set_ground",
+    "set_bench",
+    "set_shelter",
+    "set_advert"
+   ],
+   "t1": 30.733333333333334
+  }
+ ],
+ "chars": [
+  "he_cap",
+  "he_faL",
+  "he_faR",
+  "he_footL",
+  "he_footR",
+  "he_handL",
+  "he_handR",
+  "he_head",
+  "he_heart",
+  "he_neck",
+  "he_shL",
+  "he_shR",
+  "he_thL",
+  "he_thR",
+  "he_torso",
+  "he_uaL",
+  "he_uaR",
+  "him_faL",
+  "him_faL.001",
+  "him_faR",
+  "him_faR.001",
+  "him_footL",
+  "him_footL.001",
+  "him_footR",
+  "him_footR.001",
+  "him_handL",
+  "him_handL.001",
+  "him_handR",
+  "him_handR.001",
+  "him_head",
+  "him_head.001",
+  "him_heart",
+  "him_heart.001",
+  "him_neck",
+  "him_neck.001",
+  "him_shL",
+  "him_shL.001",
+  "him_shR",
+  "him_shR.001",
+  "him_thL",
+  "him_thL.001",
+  "him_thR",
+  "him_thR.001",
+  "him_torso",
+  "him_torso.001",
+  "him_uaL",
+  "him_uaL.001",
+  "him_uaR",
+  "him_uaR.001",
+  "she_bun",
+  "she_faL",
+  "she_faR",
+  "she_footL",
+  "she_footR",
+  "she_handL",
+  "she_handR",
+  "she_head",
+  "she_heart",
+  "she_neck",
+  "she_shL",
+  "she_shR",
+  "she_thL",
+  "she_thR",
+  "she_torso",
+  "she_uaL",
+  "she_uaR",
+  "he_cane",
+  "he_canetop",
+  "scarf_fold",
+  "scarf_tails",
+  "scarf_wrap"
+ ],
+ "glow": [
+  "glow_he",
+  "heartL_he",
+  "glow_she",
+  "heartL_she"
+ ],
+ "events": [
+  [
+   "he",
+   "cloth",
+   0.9,
+   "R"
+  ],
+  [
+   "he",
+   "cloth",
+   2.5,
+   "R"
+  ],
+  [
+   "he",
+   "step",
+   3.6799266379310343,
+   "R"
+  ],
+  [
+   "he",
+   "step",
+   4.1831249999999995,
+   "L"
+  ],
+  [
+   "he",
+   "step",
+   4.636875,
+   "R"
+  ],
+  [
+   "he",
+   "step",
+   5.096162655279502,
+   "L"
+  ],
+  [
+   "he",
+   "step",
+   5.5600000000000005,
+   "R"
+  ],
+  [
+   "he",
+   "cloth",
+   6.680000000000001,
+   "R"
+  ],
+  [
+   "he",
+   "cloth",
+   7.500000000000001,
+   "R"
+  ],
+  [
+   "c2",
+   "step",
+   8.14572,
+   "L"
+  ],
+  [
+   "c1",
+   "step",
+   8.194853448275863,
+   "R"
+  ],
+  [
+   "c2",
+   "step",
+   8.585714285714285,
+   "R"
+  ],
+  [
+   "c1",
+   "step",
+   8.642857142857142,
+   "L"
+  ],
+  [
+   "he",
+   "cloth",
+   8.766666666666666,
+   "R"
+  ],
+  [
+   "c2",
+   "step",
+   8.932857142857143,
+   "L"
+  ],
+  [
+   "c1",
+   "step",
+   8.996428571428572,
+   "R"
+  ],
+  [
+   "c2",
+   "step",
+   9.280000000000001,
+   "R"
+  ],
+  [
+   "c1",
+   "step",
+   9.35,
+   "L"
+  ],
+  [
+   "c2",
+   "step",
+   9.627142857142857,
+   "L"
+  ],
+  [
+   "c1",
+   "step",
+   9.70357142857143,
+   "R"
+  ],
+  [
+   "c2",
+   "step",
+   9.974285714285715,
+   "R"
+  ],
+  [
+   "c1",
+   "step",
+   10.057142857142857,
+   "L"
+  ],
+  [
+   "c2",
+   "step",
+   10.369949954504095,
+   "L"
+  ],
+  [
+   "c1",
+   "step",
+   10.460073953823954,
+   "R"
+  ],
+  [
+   "he",
+   "step",
+   11.15227885802469,
+   "R"
+  ],
+  [
+   "he",
+   "cane",
+   11.15227885802469,
+   "L"
+  ],
+  [
+   "he",
+   "step",
+   11.5925,
+   "L"
+  ],
+  [
+   "he",
+   "step",
+   11.975,
+   "R"
+  ],
+  [
+   "he",
+   "cane",
+   11.975,
+   "L"
+  ],
+  [
+   "he",
+   "step",
+   12.3575,
+   "L"
+  ],
+  [
+   "he",
+   "step",
+   12.756434027777777,
+   "R"
+  ],
+  [
+   "he",
+   "cane",
+   12.756434027777777,
+   "L"
+  ],
+  [
+   "he",
+   "step",
+   13.19,
+   "L"
+  ],
+  [
+   "he",
+   "cloth",
+   14.909999999999998,
+   "R"
+  ],
+  [
+   "he",
+   "cloth",
+   15.799999999999999,
+   "R"
+  ],
+  [
+   "she",
+   "step",
+   16.258718659420293,
+   "L"
+  ],
+  [
+   "she",
+   "step",
+   16.624166666666667,
+   "R"
+  ],
+  [
+   "she",
+   "step",
+   16.941666666666666,
+   "L"
+  ],
+  [
+   "she",
+   "step",
+   17.259166666666665,
+   "R"
+  ],
+  [
+   "she",
+   "step",
+   17.590334201388888,
+   "L"
+  ],
+  [
+   "she",
+   "step",
+   17.9,
+   "R"
+  ],
+  [
+   "she",
+   "cloth",
+   19.25,
+   "R"
+  ],
+  [
+   "she",
+   "cloth",
+   21.483333333333334,
+   "R"
+  ]
+ ],
+ "music": {
+  "offset": 96.0,
+  "bpm": 128.0,
+  "phase": 0.258,
+  "beat0": 0.35174999999999557,
+  "silence": [
+   [
+    3.3,
+    5.2
+   ],
+   [
+    13.9,
+    15.55
+   ]
+  ],
+  "groove": 15.820499999999996,
+  "twist": [
+   23.320499999999996,
+   24.257999999999996,
+   25.195499999999996
+  ],
+  "cards": [
+   3.1666666666666665,
+   7.866666666666666,
+   10.666666666666666,
+   15.833333333333334
+  ],
+  "flare": 23.333333333333332
+ }
+}

@@ -250,7 +250,9 @@ class Overlays:
             if a <= 0:
                 continue
             # dim the frame toward deep navy
-            dim = 0.72 * a
+            # (light overall so the world keeps its colour, denser band behind the words)
+            yy = (np.arange(out.shape[0], dtype=np.float32) / out.shape[0] - 0.445) / 0.13
+            dim = ((0.26 + 0.34 * np.exp(-yy ** 2)) * a)[:, None, None]
             out *= (1 - dim)
             out += dim * np.array((0.012, 0.018, 0.045), np.float32)
 
