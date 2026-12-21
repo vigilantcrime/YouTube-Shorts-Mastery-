@@ -1,0 +1,217 @@
+"""Cycles render of a baked episode with the hybrid differential method.
+
+usage: python render_ep.py <blend> [--shots s01_wide,s02_her] [--frames 1,50] [--step N]
+                           [--spp 16] [--plate-spp 128] [--res 720x1280]
+
+Per shot:   plate(s) + ground-only pass(es), one per light state
+Per frame:  R1 (characters + receivers) inside an automatic border, border QA,
+            composite -> <dir>/lin/<frame>.exr  (linear, half float)
+"""
+import sys, os, json, time, math, argparse
+import numpy as np
+import bpy
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import set3d as S, render3d as R
+
+ap = argparse.ArgumentParser()
+ap.add_argument("blend")
+ap.add_argument("--shots", default="")
+ap.add_argument("--frames", default="")
+ap.add_argument("--step", type=int, default=1)
+ap.add_argument("--spp", type=int, default=16)
+ap.add_argument("--plate-spp", type=int, default=128)
+ap.add_argument("--res", default="720x1280")
+ap.add_argument("--force", action="store_true")
+args = ap.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:])
+
+D = os.path.dirname(os.path.abspath(args.blend))
+meta = json.load(open(os.path.join(D, "shots.json")))
+fps = meta["fps"]
+bpy.ops.wm.open_mainfile(filepath=os.path.abspath(args.blend))
+sc = bpy.context.scene
+sc.timeline_markers.clear()
+print("light-linked glow lights:", R.link_glow_lights())
+W, H = map(int, args.res.split("x"))
+S.render_setup((W, H), spp=args.spp)
+sc.cycles.adaptive_threshold = 0.03
+sc.cycles.transparent_max_bounces = 4; sc.cycles.transmission_bounces = 4; sc.cycles.max_bounces = 5
+sc.cycles.use_denoising = True
+sc.cycles.denoising_input_passes = 'RGB_ALBEDO_NORMAL'
+TMP = os.path.join(D, "passes"); LIN = os.path.join(D, "lin")
+os.makedirs(TMP, exist_ok=True); os.makedirs(LIN, exist_ok=True)
+
+ob = bpy.data.objects
+chars = [o for o in sc.objects if o.type == 'MESH' and o.name.split("_")[0] in ("he", "she", "him", "scarf")]
+char_names = [o.name for o in chars]
+glow = [ob[n] for n in meta["glow"]]
+casters_all = [o for o in sc.objects if o.type == 'MESH' and (o.name.startswith("set_wall") or
+               o.name in ("set_trim", "set_frame", "set_door", "set_room", "set_bulb"))]
+def shadow_proxy():
+    """One box per house block standing in for the detailed facades in the
+    per-frame passes (shadow rays only)."""
+    import bmesh
+    if "proxy_bldg" in ob:
+        return ob["proxy_bldg"]
+    me = bpy.data.meshes.new("proxy_bldg"); bm = bmesh.new()
+    top = S.FLOOR0 + S.NFLOOR * S.FH + 0.6
+    m = bmesh.ops.create_cube(bm, size=1.0)
+    bmesh.ops.scale(bm, vec=(140.0, 16.0, top), verts=bm.verts)
+    bmesh.ops.translate(bm, vec=(0.0, S.YF + 8.0 + 0.02, top / 2), verts=bm.verts)
+    bm.to_mesh(me); bm.free()
+    o = bpy.data.objects.new("proxy_bldg", me)
+    sc.collection.objects.link(o)
+    return o
+
+
+PROXY = shadow_proxy()
+NEAR_SETS = {
+    "bus": ["set_ground", "set_bench", "set_shelter"],      # set_glass = house windows only
+    "stoop": ["set_ground", "set_stoop", "set_iron"],
+}
+
+
+def receivers_for(shot):
+    # which set pieces the characters touch / light in this shot.
+    # An episode can list them per shot in shots.json: "receivers": ["set_ground", ...]
+    if shot.get("receivers"):
+        return [ob[n] for n in shot["receivers"] if n in ob]
+    if shot["name"].startswith(("s08", "s09b")):
+        return [ob[n] for n in NEAR_SETS["stoop"]]
+    if shot["name"].startswith("s09"):
+        return [ob[n] for n in NEAR_SETS["bus"] + ["set_stoop", "set_iron"]]
+    return [ob[n] for n in NEAR_SETS["bus"]]
+
+
+# ---------------------------------------------------------------- light state per frame
+sun = ob.get("sun")
+def _fcurves(ad):
+    """All F-curves of an animation_data (Blender 5 layered actions)."""
+    if not ad or not ad.action:
+        return []
+    out = []
+    for layer in ad.action.layers:
+        for strip in layer.strips:
+            for cb in strip.channelbags:
+                out.extend(cb.fcurves)
+    return out
+
+
+def _sun_max():
+    if not sun:
+        return 1.0
+    ad = sun.data.animation_data
+    vals = [k.co[1] for fc in _fcurves(ad) for k in fc.keyframe_points]
+    return max(vals + [float(sun.data.energy), 1e-6])
+SUN_MAX = _sun_max()
+def sun_w(f):
+    sc.frame_set(f)
+    return float(sun.data.energy) / SUN_MAX if sun else 0.0
+
+
+def glow_energy(f):
+    sc.frame_set(f)
+    return {o.name: float(o.data.energy) for o in glow}
+
+
+def write_exr(path, rgb):
+    import OpenEXR
+    rgb = rgb.astype(np.float16)
+    hdr = {"compression": OpenEXR.ZIP_COMPRESSION, "type": OpenEXR.scanlineimage}
+    ch = {"R": rgb[..., 0].copy(), "G": rgb[..., 1].copy(), "B": rgb[..., 2].copy()}
+    with OpenEXR.File(hdr, ch) as f:
+        f.write(path)
+
+
+def plate_set(shot, receivers, frame, tag, force=False):
+    occ = [o for o in (ob.get("set_lamp"),) if o is not None and o not in receivers]
+    # stoops / railings stay real shadow casters near the characters; facades -> proxy
+    cast = [o for o in (ob.get("set_stoop"), ob.get("set_iron")) if o is not None and o not in receivers]
+    ps = R.Passes(sc, chars, receivers, occ, extra_lights=glow, casters=cast, proxies=[PROXY])
+    pp = os.path.join(TMP, f"{shot['name']}_{tag}_plate.exr")
+    gp = os.path.join(TMP, f"{shot['name']}_{tag}_g0.exr")
+    if force or not os.path.exists(pp):
+        t = time.time(); ps.plate(pp, args.plate_spp, frame); print(f"  plate {tag} {time.time()-t:.0f}s", flush=True)
+    if force or not os.path.exists(gp):
+        t = time.time(); ps.g0(gp, max(32, args.spp * 2), frame); print(f"  g0    {tag} {time.time()-t:.0f}s", flush=True)
+    p, _, _ = R.combined(pp); g, _, _ = R.combined(gp)
+    return ps, p[..., :3], g[..., :3]
+
+
+only = set(args.shots.split(",")) if args.shots else None
+fr_lim = tuple(map(int, args.frames.split(","))) if args.frames else None
+log = []
+T0 = time.time()
+for shot in meta["shots"]:
+    if only and shot["name"] not in only:
+        continue
+    cam = ob[shot["cam"]]
+    sc.camera = cam
+    fa, fb = int(round(shot["t0"] * fps)) + 1, int(round(shot["t1"] * fps))
+    if fr_lim:
+        fa, fb = max(fa, fr_lim[0]), min(fb, fr_lim[1])
+        if fa > fb:
+            continue
+    print(f"== {shot['name']} frames {fa}-{fb}", flush=True)
+    rec = receivers_for(shot)
+    ws = [sun_w(f) for f in range(fa, fb + 1)]
+    states = [("A", fa, 0.0)]
+    if max(ws) - min(ws) > 0.01:
+        f0 = int(round(meta["sun"][0] * fps)) + 1
+        f1 = int(round(meta["sun"][1] * fps)) + 1
+        states = [("storm", f0, sun_w(f0)), ("sun", f1, sun_w(f1))]
+    passes = {}
+    for tag, f, w in states:
+        ps, p, g = plate_set(shot, rec, f, tag, args.force)
+        passes[tag] = (p, g, w)
+    for f in range(fa, fb + 1, args.step):
+        out = os.path.join(LIN, f"{f:04d}.exr")
+        if os.path.exists(out) and not args.force:
+            continue
+        t = time.time()
+        # plate / g0 for this frame's light state (light is additive -> blend)
+        if len(states) == 1:
+            p, g, _ = passes["A"]
+        else:
+            w = sun_w(f)
+            (pa, ga, wa), (pb, gb, wb) = passes["storm"], passes["sun"]
+            u = float(np.clip((w - wa) / max(wb - wa, 1e-6), 0, 1))
+            p, g = pa * (1 - u) + pb * u, ga * (1 - u) + gb * u
+        en = glow_energy(f)
+        sc.frame_set(f)
+        dg = bpy.context.evaluated_depsgraph_get()
+        spill = []
+        for o in glow:
+            if en[o.name] > 0.5:
+                rad = 1.3 if o.name.startswith("glow_") else 0.5
+                spill.append((o.evaluated_get(dg).matrix_world.translation.copy(), rad))
+        vis = [o for o in chars if not o.hide_render]
+        pad = 48
+        for attempt in range(3):
+            b = R.char_border(sc, vis, frame=f, pad_px=pad, spill=spill)
+            if b is not None and (b[1] - b[0]) * (b[3] - b[2]) > 0.62:
+                b = None                               # nearly full frame anyway
+            rp = os.path.join(TMP, "r1.exr")
+            ps.r1(rp, f, args.spp, b if b is not None else (0, 1, 0, 1))
+            img, a, valid = R.composite(p, g, rp, char_names, border=b)
+            if b is None:
+                break
+            # border QA: character coverage must not touch an inner border edge
+            x0, x1, y0, y1 = b
+            c0, c1 = int(round(x0 * W)), int(round(x1 * W))
+            r0, r1 = int(round((1 - y1) * H)), int(round((1 - y0) * H))
+            touch = 0.0
+            if c0 > 0: touch = max(touch, a[r0:r1, c0:c0 + 3].max())
+            if c1 < W: touch = max(touch, a[r0:r1, c1 - 3:c1].max())
+            if r0 > 0: touch = max(touch, a[r0:r0 + 3, c0:c1].max())
+            if r1 < H: touch = max(touch, a[r1 - 3:r1, c0:c1].max())
+            if touch < 0.01:
+                break
+            print(f"   f{f}: character touches border edge ({touch:.2f}) -> re-render with more padding", flush=True)
+            pad *= 2
+        write_exr(out, img)
+        dt = time.time() - t
+        area = 1.0 if b is None else (b[1] - b[0]) * (b[3] - b[2])
+        log.append(dict(f=f, s=dt, area=area))
+        print(f"   f{f} {dt:.1f}s border {area:.2f}", flush=True)
+json.dump(log, open(os.path.join(D, f"render_log_{int(T0)}.json"), "w"))
+print(f"done in {time.time() - T0:.0f}s")

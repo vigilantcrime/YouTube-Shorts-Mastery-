@@ -1,0 +1,5 @@
+/home/user/YouTube-Shorts-Mastery-/stickmax/audio/analyze.py:17: FutureWarning: recurrence_matrix() keyword argument 'sym' has been renamed to 'mutual' in version 1.1.0.
+	This alias will be removed in version 2.0.0.
+  R = librosa.segment.recurrence_matrix(S, width=3, mode='affinity', sym=True)
+dur 900.9806802721089
+bounds [0.0, 11.0, 41.9, 47.9, 77.9, 79.9, 109.8, 121.8, 189.7, 191.7, 221.7, 233.6, 301.5, 303.5, 333.5, 345.5, 376.4, 382.4, 412.4, 414.4, 444.3, 457.3, 494.2, 524.2, 526.2, 556.1, 568.1, 636.0, 638.0, 668.0, 679.9, 747.8, 748.8, 778.8, 791.8, 822.7, 828.7, 858.7, 860.7, 890.6]

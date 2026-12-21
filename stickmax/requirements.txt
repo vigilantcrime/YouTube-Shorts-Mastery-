@@ -1,0 +1,9 @@
+bpy==5.3.1
+numpy
+scipy
+opencv-python-headless
+OpenEXR
+pillow
+librosa
+soundfile
+pyloudnorm

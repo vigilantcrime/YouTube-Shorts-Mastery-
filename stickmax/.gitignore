@@ -1,0 +1,7 @@
+# renders, caches and large media stay out of git
+out/
+audio_src/
+audio/*.wav
+audio/*.png
+__pycache__/
+*.blend1

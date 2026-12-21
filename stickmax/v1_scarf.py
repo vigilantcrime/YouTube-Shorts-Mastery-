@@ -1,0 +1,439 @@
+"""Video 1 - THE SCARF.  Builds the scene, animates everything, bakes it into
+a .blend and writes shots.json for the renderer.
+
+usage: python v1_scarf.py [preview]
+"""
+import sys, os, json, math, time
+import numpy as np
+import bpy
+from mathutils import Vector
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from bl import *
+import set3d as S, anim as A, char3d as C
+
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "out", "v1")
+os.makedirs(OUT, exist_ok=True)
+FPS = A.FPS
+DUR = 31.0
+ts = np.arange(0, DUR, 1 / FPS)
+NF = len(ts)
+frames = np.arange(NF) + 1
+g = S.SW
+
+# ------------------------------------------------------------------ layout
+BX, BY = 4.0, 2.6 - 0.45 + 1.2 - 1.2      # bench centre (bus stop at x=4, y=1.2)
+BY = 1.2 + 1.4 - 0.45
+SEAT_Z = g + 0.40 + 0.02             # bus-stop bench seat top
+SHE_X, HE_X = BX - 0.45, BX + 0.45
+PEL_Y = BY + 0.03
+PEL_H = SEAT_Z + 0.085 - g          # pelvis height over ground when seated
+FEET_Y = BY - 0.47
+YAW = -90.0                          # facing the street (-y)
+HIM_X, HIM_Y = -2.1, 1.15
+
+T_SUN0, T_SUN1 = 16.0, 19.0          # storm -> sunrise
+T_LOOP_LIFT0, T_LOOP_LIFT1 = 8.5, 10.3
+T_PLACE0, T_PLACE1 = 12.25, 13.15
+T_IGNITE = 13.15
+
+# ------------------------------------------------------------------ music sync (Electro Souls, 128 BPM)
+GRID = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "audio", "grid.json")))
+BEAT = 60.0 / GRID["bpm"]
+SONG_LAST_HIT = GRID["phase"] + 144 * BEAT      # end of the snare roll, then silence
+SONG_DROP = GRID["phase"] + 152 * BEAT          # the drop (beat 152)
+T_SILENCE = 24.75                               # hands about to meet
+MUSIC_OFF = SONG_LAST_HIT - T_SILENCE           # song time (rel. loop start) at video t = 0
+T_DROP = SONG_DROP - MUSIC_OFF                  # ~28.5 s
+T_STUT = [GRID["phase"] + k * BEAT - MUSIC_OFF for k in (149, 150, 151)]
+
+
+def on_beat(t):
+    """snap a video time to the nearest beat of the song"""
+    b0 = (GRID["phase"] - MUSIC_OFF) % BEAT
+    return b0 + round((t - b0) / BEAT) * BEAT
+
+
+def seated(ch, t, x, lean=10.0, hands="knees"):
+    ch.key(t, root=[x, PEL_Y], yaw=YAW, hip_h=PEL_H, lean=lean, side=0, twist=0, hip_off=[0, 0, 0])
+    ch.feet_at(t, x, FEET_Y, YAW, width=0.11)
+    if hands == "knees":
+        ch.key(t, handL=[0.36, 0.15, -0.36], handR=[0.36, -0.15, -0.36], wL=0, wR=0)
+    elif hands == "hug":
+        ch.key(t, handL=[0.13, -0.10, -0.17], handR=[0.15, 0.12, -0.21], wL=0, wR=0,
+               elbowL=[0.2, 0.7, -0.6], elbowR=[0.2, -0.7, -0.6])
+
+
+# ------------------------------------------------------------------ characters
+she = A.Character("she", SHE_X, PEL_Y, YAW, ground=g, dur=DUR)
+he = A.Character("he", HE_X, PEL_Y, YAW, ground=g, dur=DUR)
+him = A.Character("him", HIM_X, HIM_Y, 0.0, ground=g, dur=DUR)
+
+# --- SHE: cold, hugging herself, head down
+seated(she, 0.0, SHE_X, lean=16, hands="hug")
+she.key(0.0, head_p=24, head_y=6)
+seated(she, 11.0, SHE_X, lean=16, hands="hug")
+she.key(11.0, head_p=24, head_y=6)
+A.add_shiver(she, 0.0, 13.3, amp=1.0, seed=3)
+# warmth arrives: uncurl, lift head, look at him
+she.key(11.9, head_p=24, head_y=6)
+she.key(12.5, head_p=4, head_y=-34, lean=12)
+she.key(13.4, head_p=0, head_y=-30, lean=10)
+she.key(14.2, head_p=-2, head_y=34, head_r=-10, lean=6,
+        handL=[0.30, 0.14, -0.36], handR=[0.30, -0.14, -0.36], elbowL=[-0.35, 0.6, -0.7], elbowR=[-0.35, -0.6, -0.7])
+she.key(15.2, head_p=0, head_y=34, head_r=-12)
+she.key(16.4, head_y=20, head_r=-4, head_p=2)
+# stands up (feet planted), turns to the left, looks towards him
+she.key(17.0, lean=12, root=[SHE_X, PEL_Y], hip_h=PEL_H)
+she.key(17.45, lean=36, root=[SHE_X, PEL_Y - 0.22], hip_h=PEL_H + 0.06, head_p=-8,
+        handL=[0.30, 0.18, -0.30], handR=[0.30, -0.18, -0.30])
+she.key(18.05, lean=6, root=[SHE_X, FEET_Y + 0.02], hip_h=A.STAND_H, head_p=0, head_y=0,
+        handL=[0.02, 0.17, -0.56], handR=[0.02, -0.17, -0.56])
+she.key(18.6, head_y=45)
+she.hold(18.05, 18.6, "root", "hip_h", "lean")
+# out through the open front of the shelter (side glass at x = BX-1.6), then left to him
+she.walk(19.4, 24.4, [(SHE_X, FEET_Y + 0.02), (SHE_X - 0.2, 1.08), (SHE_X - 1.2, 0.86),
+                      (HIM_X + 2.2, 0.95), (HIM_X + 0.78, HIM_Y + 0.02)],
+         first="L", end_yaw=180.0, lift=0.10)
+she.key(19.4, head_y=0)
+she.key(25.2, head_y=-8, head_r=8, head_p=4)
+she.key(26.4, head_y=-12, head_r=10, head_p=6)
+
+# --- HE: warm, looks at her, gives the scarf
+seated(he, 0.0, HE_X, lean=8, hands="knees")
+he.key(0.0, head_y=0, head_p=4)
+he.key(1.6, head_y=0, head_p=4)
+he.key(2.4, head_y=-48, head_p=8)          # looks at her (she is on his right... -> negative yaw)
+he.key(5.9, head_y=-50, head_p=8)
+he.key(6.9, head_y=-12, head_p=34)         # looks down at his scarf
+he.key(7.6, head_y=-10, head_p=30, handL=[0.36, 0.15, -0.36], handR=[0.36, -0.15, -0.36])
+# hands go to the loop (world grips are keyed from the loop path below)
+he.key(8.2, handL=[0.36, 0.15, -0.36], handR=[0.36, -0.15, -0.36], head_p=26, lean=8)
+he.key(8.9, head_p=44, head_y=-4, lean=22)
+he.key(9.5, head_p=46, head_y=-4, lean=26)
+he.key(10.0, head_p=8, head_y=-20, lean=12)
+he.key(10.3, head_y=-30, head_p=4, lean=8)
+# stands up with the loop in his hands (feet planted)
+he.key(10.5, lean=8, root=[HE_X, PEL_Y], hip_h=PEL_H, twist=0)
+he.key(10.95, lean=34, root=[HE_X, PEL_Y - 0.22], hip_h=PEL_H + 0.06)
+he.key(11.4, lean=4, root=[HE_X, FEET_Y + 0.02], hip_h=A.STAND_H)
+# one step to stand in front of her, facing her
+STEP_X, STEP_Y = SHE_X + 0.44, FEET_Y + 0.02
+FACE = math.degrees(math.atan2(PEL_Y - STEP_Y, SHE_X - STEP_X))
+he.walk(11.45, 12.25, [(HE_X, FEET_Y + 0.02), (STEP_X, STEP_Y)], first="R", end_yaw=FACE,
+        lift=0.07, arm_swing=0.0, settle=0.2)
+he.key(12.3, lean=16, head_p=24, head_y=0)
+he.key(12.75, lean=28, head_p=30)
+he.key(13.05, lean=24, head_p=28)
+he.key(13.5, lean=5, head_p=12)
+# steps back to the bench facing her, then sits down again
+# body turned toward the street while stepping back (knees bend away from the
+# bench), head stays on her
+he.walk(13.7, 14.6, [(STEP_X, STEP_Y), (HE_X, FEET_Y + 0.02)], first="L", face=-165.0, end_yaw=YAW,
+        lift=0.06, arm_swing=6.0, settle=0.2)
+he.key(13.7, head_y=0, head_p=12)
+he.key(14.15, head_y=-48, head_p=8)
+he.key(14.65, lean=4, root=[HE_X, FEET_Y + 0.02], hip_h=A.STAND_H, head_y=-30, head_p=6)
+he.key(15.05, lean=30, root=[HE_X, PEL_Y - 0.22], hip_h=PEL_H + 0.06)
+he.key(15.5, lean=8, root=[HE_X, PEL_Y], hip_h=PEL_H, head_y=-44, head_p=4, head_r=6,
+       handL=[0.36, 0.15, -0.36], handR=[0.36, -0.15, -0.36], wL=0, wR=0)
+he.key(16.5, head_y=-44, head_p=4)
+he.key(18.2, head_y=-30, head_p=-10)       # watches her stand
+he.key(20.5, head_y=-64, head_p=0)
+he.key(24.8, head_y=-84, head_p=2)
+he.key(26.2, head_y=-84, head_p=4)
+he.key(T_STUT[0], head_y=-80, head_p=6)
+he.key(T_DROP - 0.12, head_y=-34, head_p=20, lean=13)   # turns away on the stutter...
+he.key(T_DROP + 0.45, head_y=-10, head_p=32, lean=19)   # ...head drops on the drop
+he.key(31.0, head_y=-8, head_p=35, lean=20)
+A.add_shiver(he, 27.0, 31.0, amp=0.55, seed=12)
+
+# --- HIM: waits under the lamp, waves, puts an arm around her
+him.key(0.0, head_y=0)
+him.feet_at(0.0, HIM_X, HIM_Y, 0.0, width=0.11)
+him.key(19.0, head_y=8, head_p=-2)
+him.key(19.6, handR=[0.02, -0.17, -0.56])
+him.key(20.1, handR=[0.18, -0.42, 0.42], elbowR=[0.0, -0.6, -0.8])
+for k, tt in enumerate(np.arange(20.3, 21.7, 0.35)):
+    him.key(tt, handR=[0.16, -0.40 + (0.08 if k % 2 else -0.06), 0.43])
+him.key(22.0, handR=[0.02, -0.17, -0.56], elbowR=[-0.35, -0.6, -0.7])
+
+# ------------------------------------------------------------------ evaluate pass 1
+res = {c.name: c.evaluate(ts) for c in (she, he, him)}
+
+
+def neck_frame(r, i):
+    return r["C"][i] + r["sp"][i] * 0.065, r["fb"][i], r["sp"][i]
+
+
+# ------------------------------------------------------------------ scarf loop path
+pos = np.zeros((NF, 3)); fwd = np.zeros((NF, 3)); up = np.zeros((NF, 3)); loose = np.zeros(NF)
+rH, rS = res["he"], res["she"]
+Z = np.array([0, 0, 1.0])
+
+
+def carry(i):
+    return rH["C"][i] + rH["fb"][i] * 0.34 - rH["sp"][i] * 0.08
+
+
+def slerpv(a, b, w):
+    v = a * (1 - w) + b * w
+    return v / np.linalg.norm(v)
+
+
+for i in range(NF):
+    t = ts[i]
+    if t < T_LOOP_LIFT0:
+        p, f_, u_ = neck_frame(rH, i); lo = 0.0
+    elif t < T_LOOP_LIFT1:
+        u = (t - T_LOOP_LIFT0) / (T_LOOP_LIFT1 - T_LOOP_LIFT0)
+        p0, f0, u0 = neck_frame(rH, i)
+        hdir = rH["hf"][i] * 0.75 + rH["hu"][i] * 0.66
+        top = rH["H"][i] + hdir / np.linalg.norm(hdir) * (A.HEAD_R + 0.12)
+        c = carry(i)
+        if u < 0.6:
+            w = A.ease(u / 0.6); p = p0 * (1 - w) + top * w
+            # arc outward a little so the loop clears the face
+            p = p + rH["fb"][i] * 0.10 * math.sin(math.pi * w)
+            u_ = u0
+        else:
+            w = A.ease((u - 0.6) / 0.4); p = top * (1 - w) + c * w
+            u_ = slerpv(u0, Z, w)
+        f_ = rH["fb"][i]
+        lo = A.sstep(u / 0.3)
+    elif t < T_PLACE0:
+        p = carry(i); f_ = rH["fb"][i]; u_ = Z; lo = 1.0
+    elif t < T_PLACE1:
+        u = (t - T_PLACE0) / (T_PLACE1 - T_PLACE0)
+        c = carry(i)
+        above = rS["H"][i] + Z * (A.HEAD_R + 0.07)
+        p1, f1, u1 = neck_frame(rS, i)
+        if u < 0.45:
+            w = A.ease(u / 0.45); p = c * (1 - w) + above * w
+        else:
+            w = A.ease((u - 0.45) / 0.55); p = above * (1 - w) + p1 * w
+        wf = A.sstep((u - 0.3) / 0.7)
+        f_ = slerpv(rH["fb"][i], f1, wf)
+        u_ = slerpv(Z, u1, A.sstep((u - 0.6) / 0.4))
+        lo = 1.0 - A.sstep((u - 0.7) / 0.3)
+    else:
+        p, f_, u_ = neck_frame(rS, i); lo = 0.0
+    f_ = f_ - np.dot(f_, u_) * u_
+    pos[i], fwd[i], up[i], loose[i] = p, f_ / np.linalg.norm(f_), u_, lo
+
+# HE's hands hold the loop on its left/right (seen from him)
+R_loop = C.Scarf.R0 + (C.Scarf.R1 - C.Scarf.R0) * loose
+grip0, grip1 = T_LOOP_LIFT0 - 0.1, T_PLACE1 + 0.05
+for i in range(NF):
+    t = ts[i]
+    if grip0 - 0.3 <= t <= grip1 + 0.4:
+        lb = rH["lb"][i] - np.dot(rH["lb"][i], up[i]) * up[i]
+        lb /= np.linalg.norm(lb)
+        rr = R_loop[i] + 0.055
+        he.T["handLw"].key(t, pos[i] + lb * rr)
+        he.T["handRw"].key(t, pos[i] - lb * rr)
+he.key(grip0 - 0.3, wL=0, wR=0)
+he.key(grip0, wL=1, wR=1)
+he.key(grip1, wL=1, wR=1)
+he.key(grip1 + 0.4, wL=0, wR=0, handL=[0.02, 0.17, -0.56], handR=[0.02, -0.17, -0.56])
+he.key(8.3, elbowL=[-0.2, 0.9, -0.4], elbowR=[-0.2, -0.9, -0.4])
+he.key(13.6, elbowL=[-0.35, 0.6, -0.7], elbowR=[-0.35, -0.6, -0.7])
+
+# she arrives; his left hand takes her right hand
+rS, rM = res["she"], res["him"]
+T_HOLD = 24.9
+for i in range(NF):
+    t = ts[i]
+    if t >= T_HOLD - 0.6:
+        m = (rS["shoR"][i] + rM["shoL"][i]) / 2 + np.array([0, 0, -0.36])
+        m = m + (rS["lb"][i] * -0.04)
+        him.T["handLw"].key(t, m + np.array([0.03, 0, 0]))
+        she.T["handRw"].key(t, m - np.array([0.03, 0, 0]))
+him.key(T_HOLD - 0.9, wL=0, handL=[0.02, 0.17, -0.56])
+him.key(T_HOLD - 0.2, wL=1)
+she.key(T_HOLD - 0.6, wR=0)
+she.key(T_HOLD, wR=1)
+him.key(T_HOLD, head_y=0, head_p=4)
+him.key(26.0, head_y=4, head_p=6, head_r=-4)
+res = {c.name: c.evaluate(ts) for c in (she, he, him)}
+
+report = []
+for c in (she, he, him):
+    report += A.qa(c, res[c.name], ts)
+print("QA:", "\n".join(report) if report else "clean")
+
+# ------------------------------------------------------------------ build scene
+reset()
+sb, objs = S.build_street(bus_stop_x=4.0, x_offset=4.0)
+world = S.sky("blend")
+moon = S.moon(strength=0.45, color=(0.42, 0.62, 1.0))
+sc = S.render_setup(spp=16)
+sc.render.fps = FPS
+sc.frame_start, sc.frame_end = 1, NF
+
+bodies = {
+    "she": C.Body("she", bun=True),
+    "he": C.Body("he"),
+    "him": C.Body("him", cap=True),
+}
+for nm, b in bodies.items():
+    b.bake(res[nm], frames)
+
+scarf = C.Scarf("scarf")
+
+
+def anchors(i):
+    p, f_, u_ = pos[i], fwd[i], up[i]
+    s = np.cross(u_, f_)
+    r = C.Scarf.R0 + (C.Scarf.R1 - C.Scarf.R0) * loose[i] + 0.04
+    a = p + f_ * r - u_ * 0.03
+    return [a + s * 0.035, a - s * 0.035]
+
+
+def colliders(i):
+    out = []
+    for nm in ("he", "she"):
+        r = res[nm]
+        out.append((r["P"][i], r["C"][i], A.R_TORSO + 0.028))
+        out.append((r["C"][i], r["H"][i], A.R_NECK + 0.03))
+    return out
+
+
+def wind(t):
+    storm = 1 - A.sstep((t - T_SUN0) / (T_SUN1 - T_SUN0))
+    return np.array([1.4 + 1.2 * storm, -0.6, 0.0]) * (0.8 + 0.4 * math.sin(t * 0.9))
+
+
+t0 = time.time()
+tails = C.sim_tails(anchors, None, ts, wind, colliders)
+print("scarf sim", round(time.time() - t0, 1))
+scarf.bake(frames, pos, fwd, up, loose, tails)
+
+# ------------------------------------------------------------------ materials over time
+def F(t):
+    return int(round(t * FPS)) + 1
+
+
+b = bodies
+b["he"].key_material(F(0), alive=1.0, glow=0.55, heart=28.0)
+b["he"].key_material(F(12.0), alive=1.0, glow=0.55, heart=28.0)
+b["he"].key_material(F(13.5), alive=0.92, glow=0.35, heart=18.0)
+b["he"].key_material(F(23.0), alive=0.9, glow=0.3, heart=14.0)
+b["he"].key_material(F(T_HOLD), alive=0.88, glow=0.28, heart=12.0)
+b["he"].key_material(F(T_DROP - 0.1), alive=0.55, glow=0.08, heart=5.0)
+b["he"].key_material(F(T_DROP), alive=0.5, glow=0.06, heart=46.0)      # last flare
+b["he"].key_material(F(T_DROP + 0.17), alive=0.3, glow=0.0, heart=0.0)  # black
+b["he"].key_material(F(31), alive=0.12, glow=0.0, heart=0.0)
+b["she"].key_material(F(0), alive=0.0, glow=0.0, heart=0.0)
+b["she"].key_material(F(T_IGNITE), alive=0.0, glow=0.0, heart=0.0)
+b["she"].key_material(F(T_IGNITE + 0.35), alive=0.15, glow=0.08, heart=34.0)
+b["she"].key_material(F(T_IGNITE + 1.4), alive=1.0, glow=0.55, heart=30.0)
+b["him"].key_material(F(0), alive=1.0, glow=0.5, heart=26.0)
+
+# glow lights (real light spill on the wet ground)
+glow_lights = []
+for nm, keys in (("he", [(0, 30), (12.0, 30), (13.5, 18), (23, 15), (T_HOLD, 14), (T_DROP - 0.1, 5), (T_DROP + 0.17, 0)]),
+                 ("she", [(0, 0), (T_IGNITE, 0), (T_IGNITE + 1.4, 30)]),
+                 ("him", [(0, 26)])):
+    ld = bpy.data.lights.new("glow_" + nm, "POINT")
+    ld.color = (1.0, 0.80, 0.56)
+    ld.shadow_soft_size = 0.25
+    lo = bpy.data.objects.new("glow_" + nm, ld)
+    collection("Char_" + nm).objects.link(lo)
+    r = res[nm]
+    gpos = r["P"] + r["sp"] * 0.35 + r["fb"] * 0.25
+    C.key_object(lo, frames, gpos, np.tile([1.0, 0, 0, 0], (NF, 1)))
+    for tt, e in keys:
+        ld.energy = e
+        ld.keyframe_insert("energy", frame=F(tt))
+    glow_lights.append(lo)
+    # heart light (red)
+    hd = bpy.data.lights.new("heartL_" + nm, "POINT")
+    hd.color = (1.0, 0.08, 0.1)
+    hd.shadow_soft_size = 0.05
+    ho = bpy.data.objects.new("heartL_" + nm, hd)
+    collection("Char_" + nm).objects.link(ho)
+    hpos = r["P"] + r["sp"] * (A.LS * 0.7) + r["fb"] * 0.2
+    C.key_object(ho, frames, hpos, np.tile([1.0, 0, 0, 0], (NF, 1)))
+    hk = {"he": [(0, 6), (12, 6), (13.5, 3.5), (23, 3), (T_HOLD, 2.6), (T_DROP - 0.1, 1.2), (T_DROP, 9.0), (T_DROP + 0.17, 0)], "she": [(0, 0), (T_IGNITE, 0), (T_IGNITE + 0.35, 7), (T_IGNITE + 1.4, 6)],
+          "him": [(0, 5)]}[nm]
+    for tt, e in hk:
+        hd.energy = e
+        hd.keyframe_insert("energy", frame=F(tt))
+    glow_lights.append(ho)
+
+# ------------------------------------------------------------------ lighting over time (storm -> sunrise)
+L = [o for o in bpy.data.collections["SetLights"].objects if o.type == 'LIGHT' and o.name != "moon"]
+for o in L:
+    e = o.data.energy
+    o.data.keyframe_insert("energy", frame=F(T_SUN0))
+    o.data.energy = e * 0.35
+    o.data.keyframe_insert("energy", frame=F(T_SUN1))
+sun = bpy.data.lights.new("sun", "SUN"); sun.color = (1.0, 0.62, 0.35); sun.angle = math.radians(2.5)
+sun_o = bpy.data.objects.new("sun", sun); sun_o.rotation_euler = (math.radians(80), 0, math.radians(-120))
+collection("SetLights").objects.link(sun_o)
+sun.energy = 0.0; sun.keyframe_insert("energy", frame=F(T_SUN0))
+sun.energy = 2.2; sun.keyframe_insert("energy", frame=F(T_SUN1))
+moon.data.keyframe_insert("energy", frame=F(T_SUN0))
+moon.data.energy = 0.0; moon.data.keyframe_insert("energy", frame=F(T_SUN1))
+S.key_sunmix(world, F(T_SUN0), F(T_SUN1))
+
+# ------------------------------------------------------------------ cameras / shots
+def cam(name, loc, tgt, lens, focus=None, fstop=2.0):
+    cd = bpy.data.cameras.new(name)
+    cd.lens = lens
+    co = bpy.data.objects.new(name, cd)
+    sc.collection.objects.link(co)
+    co.location = loc
+    look_at(co, tgt)
+    cd.dof.use_dof = True
+    cd.dof.focus_distance = focus if focus else (Vector(tgt) - Vector(loc)).length
+    cd.dof.aperture_fstop = fstop
+    cd.clip_start = 0.05
+    return co
+
+
+def chest(nm, t):
+    i = min(int(t * FPS), NF - 1)
+    return tuple(res[nm]["C"][i])
+
+
+SHOT_LIST = [
+    # name, t0, camera, lens, f-stop, push (2D zoom 1->x)
+    ("s01_wide", 0.0, ("c01", (4.2, -5.2, 1.35), (4.0, 2.2, 1.25), 26, 4.0), 1.06),
+    ("s02_her", 3.3, ("c02", (2.7, -0.3, 0.95), (SHE_X, PEL_Y, 1.05), 48, 2.0), 1.05),
+    ("s03_him", 5.8, ("c03", (5.5, -0.2, 1.05), (HE_X, PEL_Y, 1.08), 48, 2.0), 1.05),
+    ("s04_lift", 8.3, ("c04", (4.9, 0.25, 1.35), (HE_X, PEL_Y, 1.42), 40, 2.2), 1.04),
+    ("s05_place", 10.4, ("c05", (BX - 0.1, -0.9, 1.25), (BX, PEL_Y, 1.2), 34, 2.4), 1.05),
+    ("s06_glow", 13.4, ("c06", (3.05, 0.55, 1.15), (SHE_X, PEL_Y, 1.25), 55, 1.8), 1.05),
+    ("s07_dawn", 16.0, ("c07", (3.6, -5.4, 1.5), (3.6, 2.0, 1.3), 26, 4.0), 1.05),
+    ("s08_him", 19.4, ("c08", (-0.4, -1.9, 1.3), (HIM_X, HIM_Y, 1.25), 42, 2.2), 1.04),
+    ("s09_leave", 21.8, ("c09", (1.1, -6.6, 1.55), (1.0, 1.6, 1.0), 22, 5.0), 1.04),
+    # the silence: her hand finds his
+    ("s09b_hold", T_SILENCE - 0.15, ("c09b", (-1.72, -1.65, 1.22), (-1.72, 1.16, 1.0), 40, 2.4), 1.05),
+    # first stutter hit: cut to him alone
+    ("s10_alone", T_STUT[0], ("c10", (HE_X + 0.25, -1.2, 1.05), (HE_X, PEL_Y, 1.0), 40, 2.0), 1.10),
+]
+SHOTS = []
+for k, (nm, t0, (cn, loc, tgt, lens, fs), push) in enumerate(SHOT_LIST):
+    t0 = 0.0 if k == 0 else (t0 if nm in ("s10_alone",) else on_beat(t0))
+    SHOTS.append(dict(name=nm, t0=round(t0, 4), cam=cam(cn, loc, tgt, lens, fstop=fs), push=push))
+for k in range(len(SHOTS)):
+    SHOTS[k]["t1"] = SHOTS[k + 1]["t0"] if k + 1 < len(SHOTS) else DUR
+print("cuts:", [(x["name"], round(x["t0"], 2)) for x in SHOTS])
+
+# keep the .blend usable: bind cameras with markers
+for s in SHOTS:
+    m = sc.timeline_markers.new(s["name"], frame=F(s["t0"]))
+    m.camera = s["cam"]
+sc.camera = SHOTS[0]["cam"]
+
+bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, "v1_scarf.blend"))
+meta = dict(fps=FPS, dur=DUR, nf=NF, sun=[T_SUN0, T_SUN1],
+            shots=[{k: (v.name if k == "cam" else v) for k, v in s.items()} for s in SHOTS],
+            chars=sorted(o.name for nm in bodies for o in bodies[nm].objs.values()) + sorted(o.name for o in scarf.objects()),
+            glow=[o.name for o in glow_lights],
+            events=[(c.name,) + e for c in (she, he, him) for e in c.events],
+            music=dict(offset=MUSIC_OFF, bpm=GRID["bpm"], phase=GRID["phase"], drop=T_DROP,
+                       silence=T_SILENCE, stutter=T_STUT, hold=T_HOLD))
+json.dump(meta, open(os.path.join(OUT, "shots.json"), "w"), indent=1)
+print("saved", NF, "frames")
