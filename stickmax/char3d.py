@@ -327,6 +327,14 @@ def mats_to_quats(M):
     return q
 
 
+def ensure_fcurve(act, datablock, path, index=0):
+    """Use the newer layered-action API, with Blender 4.3 legacy support."""
+    if hasattr(act, "fcurve_ensure_for_datablock"):
+        return act.fcurve_ensure_for_datablock(datablock, path, index=index)
+    curve = act.fcurves.find(path, index=index)
+    return curve if curve is not None else act.fcurves.new(path, index=index)
+
+
 def key_object(ob, frames, loc, quat):
     ob.animation_data_create()
     act = ob.animation_data.action
@@ -336,7 +344,7 @@ def key_object(ob, frames, loc, quat):
     frames = np.asarray(frames, float)
     for path, data, nc in (("location", loc, 3), ("rotation_quaternion", quat, 4)):
         for i in range(nc):
-            fc = act.fcurve_ensure_for_datablock(ob, path, index=i)
+            fc = ensure_fcurve(act, ob, path, index=i)
             kp = fc.keyframe_points
             if len(kp):
                 kp.clear()
@@ -470,7 +478,7 @@ class Scarf:
         self.loop.data.shape_keys.animation_data_create()
         act = bpy.data.actions.new(self.name + "_sk")
         self.loop.data.shape_keys.animation_data.action = act
-        fc = act.fcurve_ensure_for_datablock(self.loop.data.shape_keys, 'key_blocks["loose"].value', index=0)
+        fc = ensure_fcurve(act, self.loop.data.shape_keys, 'key_blocks["loose"].value', index=0)
         co = np.empty(2 * len(frames), np.float32)
         co[0::2] = frames
         co[1::2] = loose
