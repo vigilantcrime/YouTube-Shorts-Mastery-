@@ -1,0 +1,14 @@
+{
+  "title": "THE SCARF | StickMax",
+  "watermark": "@thestickmaxtv",
+  "exposure": 0.30,
+  "bloom": 0.25,
+  "lightning": [1.1, 7.2],
+  "rain": [[0, 1], [16, 1], [19, 0]],
+  "captions": [
+    {"t0": 0.2, "t1": 3.2, "text": "She was freezing.", "style": "regular", "pos": "top", "line": 0},
+    {"t0": 8.3, "t1": 11.9, "text": "He gave her his warmth.", "style": "regular", "pos": "top", "line": 0},
+    {"t0": 22.0, "t1": 24.4, "text": "But when the storm passed…", "style": "italic", "pos": "top", "line": 0}
+  ],
+  "twist": {"words": ["He", "was", "still", "cold."], "beats": "stutter+drop", "t1": 31, "style": "gold"}
+}
