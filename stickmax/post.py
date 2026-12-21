@@ -45,6 +45,7 @@ import numpy as np, cv2
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import post_overlay as PO
+from frame_ranges import shot_frames
 
 OW, OH = 1080, 1920
 WW, WH = 720, 1280            # working resolution (render size)
@@ -71,6 +72,7 @@ def srgb_oetf(x):
 
 
 def srgb_eotf(v):
+    v = np.clip(v, 0.0, 1.0)
     return np.where(v <= 0.04045, v / 12.92, ((v + 0.055) / 1.055) ** 2.4)
 
 
@@ -390,6 +392,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("dir")
     ap.add_argument("--frames")
+    ap.add_argument("--shots", help="Comma-separated contiguous shot names")
+    ap.add_argument("--segment", help="Exact output path for a video-only segment")
     ap.add_argument("--preview")
     ap.add_argument("--no-mux", action="store_true")
     ap.add_argument("--no-video", action="store_true")
@@ -406,17 +410,35 @@ def main():
     if a.concat:
         return concat(d, a)
     ep = Episode(d, a.preview)
-    f0, f1 = (1, ep.nf) if not a.frames else tuple(int(v) for v in a.frames.split(","))
-    frames = list(range(f0, f1 + 1))
+    if a.frames and a.shots:
+        ap.error("--frames and --shots are mutually exclusive")
+    if a.segment and (a.out or a.no_video):
+        ap.error("--segment cannot be combined with --out or --no-video")
+    try:
+        frames = shot_frames(ep.meta, a.shots or "")
+        if a.frames:
+            f0, f1 = map(int, a.frames.split(","))
+            if not (1 <= f0 <= f1 <= ep.nf):
+                raise ValueError("Frame range is outside the episode")
+            frames = list(range(f0, f1 + 1))
+        f0, f1 = frames[0], frames[-1]
+    except (ValueError, KeyError) as exc:
+        ap.error(str(exc))
+    if not ep.avail:
+        ap.error("No source frames found")
+    if not a.preview:
+        missing = [f for f in frames if f not in ep.avail]
+        if missing:
+            ap.error(f"Missing {len(missing)} source frames (first: {missing[0]}); render these before finishing")
     full = (f0 == 1 and f1 == ep.nf)
     stills = a.stills or len(frames) <= 12
     sdir = os.path.join(d, "post_stills")
     if stills:
         os.makedirs(sdir, exist_ok=True)
-    outp = os.path.join(d, a.out) if a.out else os.path.join(d, "final.mp4" if full else f"final_f{f0}-{f1}.mp4")
+    outp = os.path.abspath(a.segment) if a.segment else os.path.join(d, a.out or ("final.mp4" if full else f"final_f{f0}-{f1}.mp4"))
+    os.makedirs(os.path.dirname(outp), exist_ok=True)
     ff = None
-    if a.segment:
-        outp = os.path.abspath(a.segment)
+    if a.segment and not outp.lower().endswith(".mp4"):
         cmd = ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
                "-s", f"{OW}x{OH}", "-r", str(ep.fps), "-i", "-",
                "-c:v", "libx264", "-preset", "veryfast", "-crf", "8", "-pix_fmt", "yuv444p", "-threads", "2", outp]
@@ -425,12 +447,16 @@ def main():
         cmd = ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
                "-s", f"{OW}x{OH}", "-r", str(ep.fps), "-i", "-"]
         mix = os.path.join(d, "mix.wav")
-        mux = (not a.no_mux) and os.path.exists(mix)
+        if not a.no_mux and not a.segment and not os.path.exists(mix):
+            ap.error("mix.wav missing; build the soundtrack or pass --no-mux explicitly")
+        mux = not a.no_mux and not a.segment
         if mux:
             cmd += ["-ss", f"{(f0 - 1) / ep.fps:.4f}", "-t", f"{len(frames) / ep.fps:.4f}", "-i", mix,
                     "-map", "0:v", "-map", "1:a", "-c:a", "aac", "-b:a", "320k"]
         cmd += ["-c:v", "libx264", "-profile:v", "high", "-preset", a.preset, "-tune", "film", "-crf", str(a.crf),
-                "-pix_fmt", "yuv420p", "-threads", "2", "-movflags", "+faststart"]
+                "-pix_fmt", "yuv420p", "-threads", "2"]
+        if outp.lower().endswith(".mp4"):
+            cmd += ["-movflags", "+faststart"]
         if ep.post.get("title"):
             cmd += ["-metadata", f"title={ep.post['title']}"]
         cmd += [outp]
@@ -458,7 +484,9 @@ def main():
     if a.jobs > 1:
         pool.close(); pool.join()
     if ff is not None:
-        ff.stdin.close(); ff.wait()
+        ff.stdin.close()
+        if ff.wait() != 0:
+            raise RuntimeError(f"ffmpeg failed writing {outp}")
     if sheet and not a.segment:
         ks = sorted(sheet)
         cols = 8

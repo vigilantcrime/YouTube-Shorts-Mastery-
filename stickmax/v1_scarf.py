@@ -3,7 +3,7 @@ a .blend and writes shots.json for the renderer.
 
 usage: python v1_scarf.py [preview]
 """
-import sys, os, json, math, time
+import sys, os, json, math, time, shutil
 import numpy as np
 import bpy
 from mathutils import Vector
@@ -590,4 +590,8 @@ meta = dict(fps=FPS, dur=DUR, nf=NF, sun=[T_SUN0, T_SUN1],
             music=dict(offset=MUSIC_OFF, bpm=GRID["bpm"], phase=GRID["phase"], drop=T_DROP,
                        silence=T_SILENCE, stutter=T_STUT, hold=T_HOLD))
 json.dump(meta, open(os.path.join(OUT, "shots.json"), "w"), indent=1)
+post_source = os.path.join(os.path.dirname(os.path.abspath(__file__)), "episodes", "v1", "post.json")
+post_target = os.path.join(OUT, "post.json")
+if not os.path.exists(post_target):
+    shutil.copyfile(post_source, post_target)
 print("saved", NF, "frames")

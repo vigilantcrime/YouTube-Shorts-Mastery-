@@ -5,12 +5,17 @@ usage: python audio/mix.py out/v1        (reads shots.json + post.json)
 writes  <dir>/mix.wav  (48 kHz, -11 LUFS integrated, -1.0 dBTP ceiling)
         <dir>/sfx_only.wav  (for the 'Add sound' route in the YouTube app)
 """
-import sys, os, json, math
+import sys, os, json, math, argparse
 import numpy as np, soundfile as sf, pyloudnorm as pyln
 from scipy.signal import butter, sosfilt, resample_poly
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-D = sys.argv[1]
+parser = argparse.ArgumentParser()
+parser.add_argument("episode_dir")
+parser.add_argument("--music", default=os.path.join(HERE, "..", "audio_src", "song.wav"))
+parser.add_argument("--sfx-only", action="store_true", help="Use original sound effects without external music")
+args = parser.parse_args()
+D = args.episode_dir
 meta = json.load(open(os.path.join(D, "shots.json")))
 post = json.load(open(os.path.join(D, "post.json")))
 SR = 48000
@@ -33,14 +38,27 @@ def place(bus, sig, t, g=1.0, pan=0.0):
     bus[i:i + len(seg)] += seg
 
 # ------------------------------------------------------------------ music
-src, ssr = sf.read(os.path.join(HERE, "..", "audio_src", "song.wav"), always_2d=True)
 mo = meta["music"]["offset"]
-a = int(round((LOOP0 + mo) * ssr)); b = a + int(math.ceil(DUR * ssr)) + ssr
-mus = resample_poly(src[a:b], 160, 147, axis=0)[:N].astype(np.float64)     # 44.1k -> 48k
-fade = np.ones(N)
-fi = int(0.006 * SR); fade[:fi] = np.linspace(0, 1, fi)                  # de-click only: hook starts hot
-fo = int(0.35 * SR); fade[-fo:] = np.linspace(1, 0, fo) ** 1.5
-mus *= fade[:, None]
+if args.sfx_only:
+    mus = np.zeros((N, 2), dtype=np.float64)
+else:
+    if not os.path.isfile(args.music):
+        parser.error("Music source missing. Provide a cleared track with --music or use --sfx-only explicitly.")
+    src, ssr = sf.read(args.music, always_2d=True)
+    if src.shape[1] == 1:
+        src = np.repeat(src, 2, axis=1)
+    if src.shape[1] != 2:
+        parser.error("Music must be mono or stereo")
+    a = int(round((LOOP0 + mo) * ssr))
+    b = a + int(math.ceil(DUR * ssr)) + ssr
+    if a < 0 or len(src) - a < math.ceil(DUR * ssr):
+        parser.error("Music is too short for the episode's beat-grid offset")
+    divisor = math.gcd(SR, ssr)
+    mus = resample_poly(src[a:b], SR // divisor, ssr // divisor, axis=0)[:N].astype(np.float64)
+    fade = np.ones(N)
+    fi = int(0.006 * SR); fade[:fi] = np.linspace(0, 1, fi)
+    fo = int(0.35 * SR); fade[-fo:] = np.linspace(1, 0, fo) ** 1.5
+    mus *= fade[:, None]
 
 # ------------------------------------------------------------------ sound design
 sfx = np.zeros((N, 2))

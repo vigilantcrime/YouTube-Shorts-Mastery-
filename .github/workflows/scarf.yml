@@ -1,0 +1,79 @@
+name: StickMax - The Scarf
+on:
+  push:
+    branches: [claude/happy-heisenberg-g65qem]
+  workflow_dispatch:
+permissions:
+  contents: read
+defaults:
+  run:
+    working-directory: stickmax
+jobs:
+  render:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[render-scarf]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    strategy:
+      matrix:
+        part: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14]
+    env:
+      PART: ${{ matrix.part }}
+      OPENBLAS_NUM_THREADS: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg libegl1 libgl1 libxkbcommon0 libsm6 libxi6 libxxf86vm1 libxrender1 libxfixes3
+          python -m pip install -r requirements.txt
+          python -m unittest discover -s tests
+          python v1_scarf.py
+          if [[ "$PART" == 0 ]]; then
+            python audio/mix.py out/v1 --sfx-only
+            python -c "import soundfile as sf, numpy as np; y,sr=sf.read('out/v1/mix.wav'); assert abs(len(y)/sr-31)<0.05 and np.isfinite(y).all() and np.max(np.abs(y))>0.01"
+            cp out/v1/mix.wav .
+          fi
+      - run: |
+          frames="$((PART*62+1)),$((PART*62+62))"
+          python -u render_ep.py out/v1/v1_scarf.blend --frames "$frames" --res 1080x1920 --spp 16
+          python post.py out/v1 --frames "$frames" --no-mux --segment "$PART.mp4" --crf 15
+          test "$(ffprobe -v error -select_streams v:0 -show_entries stream=nb_frames -of csv=p=0 "$PART.mp4")" = 62
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shot-${{ matrix.part }}
+          retention-days: 2
+          path: |
+            stickmax/*.mp4
+            stickmax/mix.wav
+  finish:
+    needs: render
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: shot-*
+          merge-multiple: true
+          path: stickmax
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg
+          for i in {0..14}; do echo "file '$i.mp4'"; done > list.txt
+          ffmpeg -v error -f concat -i list.txt -i mix.wav -map 0:v -map 1:a -c:v copy -c:a aac -b:a 320k -movflags +faststart The_Scarf.mp4
+          ffprobe -v error -show_streams -of json The_Scarf.mp4 > streams.json
+          python3 - <<'PY'
+          import json
+          video, audio = json.load(open('streams.json'))['streams']
+          assert (video['width'],video['height'],video['nb_frames'],video['r_frame_rate']) == (1080,1920,'930','30/1')
+          assert audio['codec_name']=='aac'
+          assert all(abs(float(s['duration'])-31)<0.05 for s in (video,audio))
+          PY
+          ffmpeg -v error -xerror -i The_Scarf.mp4 -f null -
+      - uses: actions/upload-artifact@v4
+        with:
+          name: StickMax-The-Scarf
+          path: stickmax/The_Scarf.mp4
+          if-no-files-found: error

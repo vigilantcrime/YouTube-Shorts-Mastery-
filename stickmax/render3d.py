@@ -34,7 +34,8 @@ class Passes:
         vl.use_pass_cryptomatte_object = True
         vl.pass_cryptomatte_depth = 4
         s = sc.render.image_settings
-        s.media_type = 'MULTI_LAYER_IMAGE'
+        if hasattr(s, 'media_type'):
+            s.media_type = 'MULTI_LAYER_IMAGE'
         s.file_format = 'OPEN_EXR_MULTILAYER'
         s.color_depth = '16'
         s.exr_codec = 'ZIP'
