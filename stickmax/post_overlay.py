@@ -434,7 +434,7 @@ class Overlays:
         rgb = GOLD if style == "gold" else WHITE
         size = int(tw.get("size", 96))
         f = font("italic", size, 500 if style == "gold" else 700)
-        maxw = OW * 0.78
+        maxw = OW * float(tw.get("w", 0.78))
         sp = f.getlength(" ")
         # balanced width: shrink while the number of lines stays the same
         def nlines(mw):
@@ -464,8 +464,8 @@ class Overlays:
             cur.append((w, ww)); curw = curw + (sp if len(cur) > 1 else 0) + ww
         if cur:
             lines.append(cur)
-        cx = OW * 0.47
-        y0 = OH * 0.62 - (len(lines) - 1) * size * 0.62
+        cx = OW * float(tw.get("x", 0.47))
+        y0 = OH * float(tw.get("y", 0.62)) - (len(lines) - 1) * size * 0.62   # block centre, frame fraction
         items = []
         k = 0
         for li, ln in enumerate(lines):
