@@ -136,6 +136,7 @@ def materials():
     principled("pole", LIN((60, 40, 110)), rough=0.3, metal=0.6, coat=0.5); principled("cable", LIN((210, 130, 60)), rough=0.4, coat=0.3)
     S3.mat_emit("win_w", LIN((255, 186, 104)), 2.6); S3.mat_emit("win_c", LIN((90, 200, 255)), 2.0); S3.mat_emit("win_p", LIN((255, 90, 170)), 2.0)
     principled("wall", LIN((132, 44, 74)), rough=0.55, coat=0.3); principled("trim", LIN((226, 128, 84)), rough=0.4, coat=0.5); principled("win_d", LIN((30, 34, 150)), rough=0.22, coat=0.3)
+    principled("hair", LIN((226, 34, 48)), rough=0.5, coat=0.4, emit=LIN((226, 34, 48)), es=0.12)          # a bun in the scarf's red: a dark one looks like a bite out of the head at night
     principled("wood", LIN((168, 92, 48)), rough=0.5, coat=0.5); principled("cash", LIN((60, 200, 110)), rough=0.6, emit=LIN((60, 220, 120)), es=0.5)
 
 
