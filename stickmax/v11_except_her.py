@@ -35,7 +35,7 @@ brink["P"][:, 2] -= K((20.6, 0.05), (20.75, 0.18), (T_THROW + 0.12, 0.0), (21.8,
 grip0 = np.array([EDGE - 0.055, YS, 0.03])
 sl = 4.9 * 0.55 * np.clip(ts - T_SLIP, 0, T_SAVE - T_SLIP) ** 2
 hold = grip0 + np.stack([K((T_SLIP, 0.0), (T_SAVE, -0.10), (25.0, -0.10), (T_UP, 0.0)), np.zeros(NF), -sl + K((T_SAVE, 0.0), (T_SAVE + 0.2, -0.03), (24.9, 0.0), (T_UP, 0.21))], -1)
-one = hang(hold, 0, "R", sway=[(T_GRAB, 26), (T_GRAB + 0.35, -16), (23.75, 9), (24.1, -5), (24.6, -12), (25.05, 8), (25.5, 0)], kick=[(22.9, 0.3), (23.6, 0.14), (24.6, 0.16), (25.4, 0.05)], rate=1.07, handL=[(23.0, (0.32, 0.2, 0.36)), (23.6, (0.1, 0.3, -0.3)), (T_SAVE + 0.1, (0.1, 0.3, -0.3)), (24.8, (0.34, 0.12, 0.44))])
+one = hang(hold, 0, "R", sway=[(T_GRAB, 26), (T_GRAB + 0.35, -16), (23.75, 9), (24.1, -5), (24.6, -12), (25.05, 8), (25.5, 0)], kick=[(22.9, 0.3), (23.6, 0.14), (24.6, 0.16), (25.4, 0.05)], rate=1.07, handL=[(23.0, (0.32, 0.2, 0.36)), (23.6, (0.1, 0.3, -0.3)), (T_SAVE + 0.1, (0.1, 0.3, -0.3)), (24.8, (0.05, 0.26, 0.50))])
 two = hang(grip0, 0, None, half=0.16, kick=0.05); up = mantle(grip0, 0, T_UP + 0.05, 1.3)
 jump = air(arc(T_LEAP, brink["P"][int(T_LEAP * FPS)], T_GRAB, one["P"], 0.62), 0, legs=([(22.3, (0.1, -0.8)), (22.6, (0.48, -0.42)), (22.95, (0.25, -0.62))], [(22.3, (-0.1, -0.8)), (22.6, (-0.44, -0.55)), (22.95, (-0.1, -0.7))]), lean=[(22.3, 34), (22.9, 20)], handL=(0.42, 0.14, 0.34), handR=[(22.3, (0.34, -0.16, 0.24)), (22.6, (0.44, -0.08, 0.34))])
 XE = grip0[0] + 0.42
@@ -131,6 +131,7 @@ for k in range(-6, 48):
         S.events.append(("crack", rel, 0.6))
 S.events += [("step", hb(k), 0.45) for k in list(range(1, 17)) + list(range(18, 33)) + list(range(34, 47)) + list(range(62, 73)) + list(range(74, 89))] + [("whoosh", t, 0.8) for t in (hb(2), hb(16), hb(24), hb(32), hb(72), hb(79), T_THROW, T_LEAP)] + [("land", t, 0.8) for t in (hb(4), hb(18), hb(26), hb(34), hb(74), hb(81), T_LAND)]
 S.events += [("snap", T_LEAP + 0.1, 1.0), ("grab", T_GRAB, 1.0), ("slip", T_SLIP, 0.8), ("grab", T_SAVE, 1.0), ("ignite", T_SAVE, 1.0)]
+S.clear("ex_her", [f"road{int(-EDGE) - 1 + 6:02d}"], (-1, 0, 0), [(T_GRAB - 0.1, 25.45, 1), (25.4, 26.1, 0)])
 S.check(inside=[("ex_her", 0, DUR), ("ex_kid", 10.6, DUR), ("ex_c0", 21.2, DUR)])
 if "--sheet" in sys.argv:
     k = sys.argv.index("--sheet"); S.sheet(sys.argv[k + 1], np.arange(*map(float, sys.argv[k + 2:k + 5]))); sys.exit()

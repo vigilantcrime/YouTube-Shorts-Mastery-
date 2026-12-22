@@ -332,6 +332,17 @@ class Actor:
         return self.res[k]
 
 
+def splice(a, b, f):
+    """from picture f on, actor a is the figure b: a clean change of pose on a camera cut"""
+    j = lambda u, v: np.concatenate([u[:f], v[f:]]) if isinstance(u, np.ndarray) and len(u) == NF else u
+    a.own = {k: ({q: j(w, b.own[k][q]) for q, w in v.items()} if k == "T" else j(v, b.own[k])) for k, v in a.own.items()}
+    a.res = {k: j(v, b.res[k]) for k, v in a.res.items()}; clip = a.clip.copy()
+    for k in clip:
+        clip[k] = j(clip[k], b.clip[k])
+    a.clip = clip
+    return a
+
+
 class Piece:
     """rigid part.  boxes: [(centre, size, material)] in its own space"""
     def __init__(self, name, boxes, home, rel=None, v=(0, 0, 0), axis=(0, 1, 0), spin=0.0, vis=(0, DUR), shake=0.35, path=None, rot0=None, bevel=0.02, rock=0, g=9.8, base=0.0):
@@ -442,6 +453,40 @@ class Scene:
         self.report = R
         print("QA:", "\n".join(R) if R else "clean")
         return R
+
+    def clear(self, name, piece, d, spans, cap=0.42, gap=0.012):
+        """keeps a hanging figure outside a prop that does not move: head, trunk and (if asked) legs are
+        pushed along d (a unit axis) and the arms follow.  spans: [(t0, t1, legs)]"""
+        from scipy.ndimage import maximum_filter1d
+        ac = self.a(name); d = np.asarray(d, float); ax = int(np.abs(d).argmax()); sg = d[ax]; o = [i for i in range(3) if i != ax]
+        boxes = [(np.asarray(c, float), np.asarray(s, float) / 2) for p in self.pieces if p.name in piece for c, s, m in p.boxes]
+        home = [p.loc for p in self.pieces if p.name in piece for _ in p.boxes]; vis = [p for p in self.pieces if p.name in piece for _ in p.boxes]
+        seg = [("H", "H", A.HEAD_R, 0), ("P", "C", A.R_TORSO, 0)] + [(a + q, b + q, r, 1) for q in "LR" for a, b, r in (("hip", "knee", A.R_TH), ("knee", "ankle", A.R_SH))]
+        total = np.zeros(NF)
+        for it in range(3):
+            need = np.zeros(NF)
+            for a, b_, r, leg in seg:
+                on = np.any([(ts >= t0) & (ts <= t1) & bool(not leg or lg) for t0, t1, lg in spans], axis=0)
+                for k in ([0] if a == b_ else np.linspace(0, 1, 9)):
+                    x = ac[a] * (1 - k) + ac[b_] * k; rr = (r + gap) * ac.s
+                    for (c, h), L, p in zip(boxes, home, vis):
+                        q = x - L - c; w2 = sum(np.maximum(np.abs(q[:, i]) - h[i], 0) ** 2 for i in o); reach = np.sqrt(np.maximum(rr * rr - w2, 0))
+                        push = np.where((reach > 0) & on & (ts >= p.vis[0]) & (ts <= (p.vis[1] if p.rel is None else p.rel)), h[ax] + reach - sg * q[:, ax], 0)
+                        need = np.maximum(need, push * (push > 0))
+            if need.max() < 0.004:
+                break
+            need = np.minimum(need, cap); w = np.maximum(gaussian_filter1d(maximum_filter1d(need, 9), 2.6), 0); total += w
+            for k in ("P", "footL", "footR"):
+                ac.clip[k] = ac.clip[k] + d * (w * (1 - ac.clip["gr"]))[:, None]
+            ac.solve(); up = np.zeros(NF)                       # the arms still reach: hang a little higher
+            for q in "LR":
+                v = ac.clip["hand" + q + "w"] - ac["sho" + q]; far = np.hypot(v[:, 0], v[:, 1]); L = 0.985 * ARM * ac.s
+                up = np.maximum(up, (v[:, 2] - np.sqrt(np.maximum(L * L - far ** 2, 0.01))) * (ac.clip["w" + q] > 0.95) * (v[:, 2] > 0) * (total > 0.01))
+            up = gaussian_filter1d(maximum_filter1d(np.clip(up, 0, 0.3), 5), 1.6)
+            for k in ("P", "footL", "footR"):
+                ac.clip[k] = ac.clip[k] + Z * (up * (1 - ac.clip["gr"]))[:, None]
+            ac.solve()
+        return total
 
     # -------------------------------------------------------------- motion check without rendering
     def sheet(self, path, times, cols=8, w=270):

@@ -109,6 +109,7 @@ S.bulbs = [(EDGE + [0.9 + 2.5 * u, 0.80, 2.85 - 1.1 * u * (1 - u)], c) for u, c 
 cx = np.array([hp(t) for t in ts]); path = np.stack([(cx + 0.5) * RUN, 0 * cx, cx * RISE], -1)
 path = gaussian_filter1d(path, 9, axis=0, mode="nearest")
 S.off = path + K((0, (0, 0, 0)), (3, (0.0, 0, 0.0)), (15, (-0.15, 0, 0.75)), (19.5, (0.1, 0, 0.7)), (21.5, (0.55, 0, 0.25)), (24, (0.55, 0, -0.35)), (26.5, (0.55, 0, -0.30)), (28.5, (0.6, 0, 0.15)))
+S.clear("he_max", ["landing"], (-1, 0, 0), [(T_BREAK + 0.15, 26.7, 1), (26.6, 27.4, 0)])
 S.check(inside=[("he_max", 0, DUR), ("he_kid", 4.0, 21.5), ("he_ana", 8.0, 21.0), ("he_ben", 11.8, 20.5), ("he_cal", 15.6, 20.0), ("he_kid", 24.2, DUR)])
 if "--sheet" in sys.argv:
     q = sys.argv.index("--sheet"); S.sheet(sys.argv[q + 1], np.arange(*map(float, sys.argv[q + 2:q + 5]))); sys.exit()

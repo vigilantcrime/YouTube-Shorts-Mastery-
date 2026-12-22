@@ -29,3 +29,13 @@ def test_a_piece_falls_only_after_its_release():
 def test_the_aim_of_the_camera_is_the_middle_of_the_picture():
     q = Cam((0, -10, 2), (0, 0, 0), 50).px(np.zeros(3))
     assert np.allclose(q[:2], (540, 960))
+
+
+def test_a_hanging_head_stays_outside_the_ledge():
+    from trial import Scene, Actor, A
+    g = np.array([0.95, 0.0, 0.03]); S = Scene("t", [(0.0, Cam((0, -10, 2), (0, 0, 0), 50), 1.0)])
+    S.add(Actor("a", hang(g, 0, None))); S.add(Piece("wall", [((2.0, 0, -5.0), (2.0, 2.0, 10.0), "wall")], (0, 0, 0)))
+    assert S.a("a")["H"][:, 0].max() + A.HEAD_R > 1.0
+    S.clear("a", ["wall"], (-1, 0, 0), [(0, 30, 1)])
+    assert S.a("a")["H"][:, 0].max() + A.HEAD_R < 1.005
+    assert max(np.linalg.norm(S.a("a")["hand" + q] - S.a("a").clip["hand" + q + "w"], axis=1).max() for q in "LR") < 0.03
