@@ -488,7 +488,8 @@ class Overlays:
             if a <= 0:
                 continue
             u = (t - it["t"]) * self.fps
-            sc = 1.32 - 0.32 * ease_out(u / 8.0)
+            pop = getattr(self, "pop", 0.32)               # how much bigger a word lands
+            sc = 1 + pop * (1 - ease_out(u / 8.0))
             blit(out, it["L"], it["x"], it["y"], a, scale=sc)
             fl = max(0.0, 1 - u / 12.0)
             if fl > 0:

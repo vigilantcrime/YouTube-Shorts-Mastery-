@@ -17,7 +17,7 @@ RED = (0.95, 0.13, 0.16)
 
 # ---------------------------------------------------------------- what each video gets
 CUTS = {                                             # whole bars that go, in seconds of the full version
-    "v1": [(4.59375, 8.34375), (17.71875, 19.59375), (25.21875, 27.09375)],
+    "v1": [(4.59375, 8.34375), (11.625, 13.5), (17.71875, 19.59375), (25.21875, 27.09375)],
     "v4": [(21.6642, 25.4142)],
 }
 TITLE = {"v1": "She was cold. I gave her my scarf.", "v2": "He made everyone glow. Nobody asked how he was.",
@@ -35,7 +35,7 @@ TEXT = {
         captions=[dict(t0=-0.4, t1=3.27, text="He had 5 friends.", style="regular", line=0),
                   dict(t0=0.82, t1=3.27, text="Then it rained.", style="bolditalic", line=1),
                   dict(t0=25.05, t1=26.61, text="Send this to your one.", style="italic", line=2)],
-        twist=dict(words=["One", "came", "back."], times=[23.79, 24.26, 24.73], style="gold", y=0.166, size=104, x=0.5)),
+        twist=dict(words=["One", "came", "back."], times=[23.79, 24.26, 24.73], style="gold", y=0.178, size=104, x=0.5)),
 }
 # speech bubbles of video 3: who, words, time, centre of the bubble
 SAY = [
@@ -91,7 +91,13 @@ class Draw:
         self.dur, self.nf, self.shots = m["dur"], m["nf"], m["shots"]
         t = TEXT.get(ep)
         self.ov = PO.Overlays(dict(t, watermark=WM), m, FPS, self.dur) if t else None
+        if self.ov:
+            self.ov.pop = 0.08                 # words side by side: a bigger pop touches the word before
         self.cache = {}
+        self.first = None                      # videos 1, 2, 4: the first line is there from the very first frame
+        if ep in ("v1", "v2", "v4"):
+            q = json.load(open(os.path.join(HERE, "out", ep, "post.json")))
+            self.first = q["captions"][0]; self.base = PO.Overlays(q, m, FPS, self.dur)
 
     def L(self, k, fn):
         if k not in self.cache:
@@ -103,12 +109,16 @@ class Draw:
 
     def __call__(self, out, f):
         t = (f - 1) / FPS
+        if self.first and t < self.first["t0"] + 8 / FPS:
+            self.opening(out, t)
+        if self.ep == "v1" and t > 27.0:
+            self.ending1(out, t)
         if self.ov and (self.ep != "v3" or CLEAN3(t)):
-            PO.LINE_Y["top"] = (392, 484, 460) if self.ep == "v3" else (318, 410, 415)
+            PO.LINE_Y["top"] = (392, 484, 460) if self.ep == "v3" else (318, 410, 438)
             tb = 23.6 if self.ep == "v6" else 24.8
             if t > tb:                 # a soft dark band so the gold words read over the lit windows
                 yy = np.arange(OH, dtype=np.float32)
-                band = (0.62 if self.ep == "v6" else 0.5) * min((t - tb) / 0.25, 1) * np.exp(-((yy - (325 if self.ep == "v6" else 330)) / (120 if self.ep == "v6" else 165)) ** 4)
+                band = (0.62 if self.ep == "v6" else 0.5) * min((t - tb) / 0.25, 1) * np.exp(-((yy - (348 if self.ep == "v6" else 330)) / (120 if self.ep == "v6" else 165)) ** 4)
                 out *= (1 - band)[:, None, None]; out += band[:, None, None] * np.array((0.03, 0.015, 0.05), np.float32)
             self.ov.captions(out, t); self.ov.twist_draw(out, t); self.ov.counter_draw(out, t)
             if self.ep == "v6":
@@ -123,6 +133,46 @@ class Draw:
             self.say(out, t, f)
         if self.ep == "v6":
             self.friends(out, t)
+
+    def ending1(self, out, t):
+        """video 1: the last words sit on his pale body: a soft shade under them, and his blue is a true blue"""
+        w = min(max((t - 28.45) / 0.55, 0), 1); w = w * w * (3 - 2 * w)
+        if w > 0:                              # only his body is both bright and as blue as it is red here
+            lo = cv2.GaussianBlur(out, (0, 0), 1.6); mx, mn = lo.max(2), lo.min(2)
+            k = np.clip(((lo[..., 2] - lo[..., 0]) / np.maximum(mx, 1e-3) + 0.36) / 0.14, 0, 1)
+            k *= np.clip((0.66 - (mx - mn) / np.maximum(mx, 1e-3)) / 0.10, 0, 1) * np.clip((mx - 0.17) / 0.08, 0, 1)
+            k = cv2.GaussianBlur(k, (0, 0), 1.5)[..., None] * w
+            g = (out @ np.array((0.30, 0.45, 0.25), np.float32))[..., None]
+            blue = g * np.array((0.44, 0.66, 1.62), np.float32) + np.maximum(g - 0.42, 0) * np.array((1.3, 1.1, 0.4), np.float32)
+            out += k * 0.8 * (blue - out)
+        tw = self.base.twist; items = [i for i in tw["items"] if t >= i["t"]]
+        if not items:
+            return
+        sh = np.zeros(out.shape[:2], np.float32)
+        for it in items:
+            L = it["L"]; h, wd = L.a.shape; X, Y = int(round(it["x"] - L.ax)), int(round(it["y"] - L.ay))
+            sh[Y:Y + h, X:X + wd] = np.maximum(sh[Y:Y + h, X:X + wd], L.a * self.base.env(t, it["t"], tw["t1"], fin=4, fout=8))
+        sm = cv2.resize(sh, (OW // 4, OH // 4), interpolation=cv2.INTER_AREA)
+        sm = np.clip(cv2.GaussianBlur(cv2.dilate(sm, np.ones((9, 9), np.uint8)), (0, 0), 9) * 1.1, 0, 1)
+        out *= 1 - 0.62 * cv2.resize(sm, (OW, OH), interpolation=cv2.INTER_LINEAR)[..., None]
+        self.base.twist_draw(out, t)
+
+    def opening(self, out, t):
+        c = self.first; a = self.base.env(t, c["t0"], c["t1"])
+        if a >= 0.999:
+            return
+        kind, size, wt, rgb, glow = PO.STYLES[c["style"]]
+        L = self.L("first", lambda: PO.text_layer(c["text"], PO.fit_font(kind, size, wt, c["text"], OW * 0.84), rgb, glow=glow))
+        x, y = OW * 0.5, PO.LINE_Y["top"][0]
+        h, w = L.a.shape; X, Y = int(round(x - L.ax)), int(round(y - L.ay)); pad = 20
+        if a <= 0.002:                         # the picture behind the words, before they start to fade in
+            self.clean = out[Y:Y + h + pad, X:X + w].copy()
+        else:                                  # and back again where the half-faded line stands
+            y0 = int(round(y + (1 - PO.ease_out((t - c["t0"]) * FPS / 10.0)) * 18 - L.ay)) - Y
+            k = np.zeros((h + pad, w), np.float32); k[y0:y0 + h] = L.a[:h + pad - y0]
+            k = np.clip(cv2.GaussianBlur(cv2.dilate(k, np.ones((5, 5), np.uint8)), (0, 0), 2) * 6, 0, 1)[..., None]
+            r = out[Y:Y + h + pad, X:X + w]; out[Y:Y + h + pad, X:X + w] = r * (1 - k) + self.clean * k
+        blit(out, L, x, y, 1.0)
 
     # ------------------------------------------------ video 2: his light runs out
     def light(self, out, t, f):
@@ -221,9 +271,9 @@ class Draw:
         n = 1 if real else left
         rm = self.L(("fr", W), lambda: rounded_mask(W, H, 52))
         reg = out[y0:y0 + H, x0:x0 + W]
-        glass = cv2.GaussianBlur(reg, (0, 0), 16) * 0.38 + np.array((0.02, 0.02, 0.07), np.float32)
+        glass = cv2.GaussianBlur(reg, (0, 0), 16) * 0.16 + np.array((0.025, 0.025, 0.10), np.float32)
         reg[:] = reg * (1 - rm[..., None]) + glass * rm[..., None]
-        edge = np.clip(rm - cv2.erode(rm, np.ones((5, 5), np.uint8)), 0, 1)[..., None] * 0.55
+        edge = np.clip(rm - cv2.erode(rm, np.ones((5, 5), np.uint8), borderType=cv2.BORDER_CONSTANT, borderValue=0), 0, 1)[..., None] * 0.55
         reg[:] = reg * (1 - edge) + edge * np.array(GOLD if real else (0.9, 0.9, 0.95), np.float32)
         word = "REAL ONE" if real else ("FRIEND" if n == 1 else "FRIENDS")
         last = max([a + 0.25 for a in LEAVES if a + 0.25 <= t] + ([IGN6] if real else []), default=-9)
@@ -241,7 +291,7 @@ class Draw:
             z = 1.0
             if (not alive or (real and j == 0)) and 0 <= t - tk < 0.4:
                 z = 1 + 0.55 * math.sin((t - tk) / 0.4 * math.pi)
-            col = np.array(RED if alive else (0.27, 0.27, 0.40), np.float32)
+            col = np.array(RED if alive else (0.22, 0.32, 0.78), np.float32)
             rgb = hm[..., None] * col; al = hm.copy()
             if alive:
                 gl = cv2.GaussianBlur(hm, (0, 0), 6) * 0.55
@@ -251,6 +301,28 @@ class Draw:
 
 def clips(d):
     return sorted((int(os.path.basename(x)[:4]), x) for x in glob.glob(os.path.join(d, "[0-9][0-9][0-9][0-9].mkv")))
+
+
+def sound(ep, full, dur, wav):
+    """the finished mix without the bars that go: exact beats, joined 25 ms before the beat so no drum is cut or doubled"""
+    import soundfile as sf
+    y, sr = sf.read(os.path.join(HERE, "out", ep, "mix.wav"), always_2d=True)
+    y = y[:int(full * sr)]; x = int(0.010 * sr); out = None; t0 = 0.0
+    parts = []
+    for a, b in CUTS.get(ep, []):
+        parts.append((t0, a - 0.025)); t0 = b - 0.025
+    parts.append((t0, len(y) / sr))
+    for a, b in parts:
+        p, q = int(round(a * sr)), min(int(round(b * sr)), len(y))
+        if out is None:
+            out = y[p:min(q + x, len(y))].copy(); continue
+        piece = y[p - x:min(q + x, len(y))]; r = np.linspace(0, 1, 2 * x)[:, None]
+        out = np.concatenate([out[:-2 * x], out[-2 * x:] * np.cos(r * math.pi / 2) + piece[:2 * x] * np.sin(r * math.pi / 2), piece[2 * x:]])
+    n = int(round(dur * sr)); out = out[:n]
+    if len(out) < n:
+        out = np.concatenate([out, np.zeros((n - len(out), 2))])
+    k = int(0.03 * sr); out[-k:] *= np.linspace(1, 0, k)[:, None]
+    sf.write(wav, out, sr, subtype="PCM_24")
 
 
 def main():
@@ -282,21 +354,13 @@ def main():
         n = int(sys.argv[sys.argv.index("--cols") + 1]) if "--cols" in sys.argv else 7
         T += [np.zeros_like(T[0])] * ((-len(T)) % n)
         cv2.imwrite(outp, np.vstack([np.hstack(T[i:i + n]) for i in range(0, len(T), n)]), [1, 90]); return
-    # ---- sound: the same bars go, 24 ms equal-power joins on the beat
-    import soundfile as sf
-    y, sr = sf.read(os.path.join(HERE, "out", ep, "mix.wav"), always_2d=True)
-    y = y[:int(D.nf / FPS * sr)]
-    x = int(0.012 * sr); out_a = None
-    for a, b in segs:
-        p, q = int(round(a * sr)), min(int(round(b * sr)), len(y))
-        if out_a is None:
-            out_a = y[p:min(q + x, len(y))].copy()
-        else:
-            piece = y[p - x:min(q + x, len(y))].copy(); r = np.linspace(0, 1, 2 * x)[:, None]
-            tail = out_a[-2 * x:]
-            out_a = np.concatenate([out_a[:-2 * x], tail * np.cos(r * math.pi / 2) + piece[:2 * x] * np.sin(r * math.pi / 2), piece[2 * x:]])
     nkeep = int((~drop[1:D.nf + 1]).sum())
-    wav = outp + ".wav"; sf.write(wav, out_a[:int(round(nkeep / FPS * sr))], sr, subtype="PCM_24")
+    wav = outp + ".wav"; sound(ep, D.nf / FPS, nkeep / FPS, wav)
+    if "--sound" in sys.argv:                        # only swap the sound of an export that exists
+        tmp = outp + ".tmp.mp4"
+        sp.run(["ffmpeg", "-y", "-loglevel", "error", "-i", outp, "-i", wav, "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "320k",
+                "-movflags", "+faststart", "-map_metadata", "0", tmp], check=True)
+        os.replace(tmp, outp); os.remove(wav); print("new sound in", outp); return
     lst = outp + ".txt"; open(lst, "w").write("".join(f"file '{os.path.abspath(c)}'\n" for _, c in C))
     rd = sp.Popen(["ffmpeg", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", lst, "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], stdout=sp.PIPE, bufsize=OW * OH * 3)
     dur = nkeep / FPS
@@ -311,7 +375,7 @@ def main():
         if drop[f] or f + 1 in twice:
             continue
         im = np.frombuffer(b, np.uint8).reshape(OH, OW, 3)
-        if D.ov or ep in ("v2", "v3", "v6"):
+        if D.ov or ep in ("v2", "v3", "v6") or (D.first and f < 40) or (ep == "v1" and f > 27 * FPS):
             fl = im.astype(np.float32) / 255
             D(fl, f); im = (np.clip(fl, 0, 1) * 255 + 0.5).astype(np.uint8)
         for _ in range(2 if f in twice else 1):
