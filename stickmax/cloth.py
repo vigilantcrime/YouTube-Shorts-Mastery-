@@ -219,6 +219,21 @@ def simulate(ts, X0, coll, pins, springs, wind, seg, r_node=0.012, sub=10, iters
     return out, hint
 
 
+def smooth_time(X, sigma, pins=(), falloff=5.0):
+    """Zero-lag temporal smoothing of a strand; pinned nodes stay exactly in the
+    hand and the correction fades out along the cloth."""
+    from scipy.ndimage import gaussian_filter1d
+    Y = gaussian_filter1d(X, sigma, axis=0, mode="nearest")
+    j = np.arange(X.shape[1])
+    if pins:
+        W = np.stack([np.exp(-((j - k) / falloff) ** 2) for k, _, _ in pins])            # (P, N)
+        W = W / np.maximum(W.sum(0), 1.0)
+        for (k, h, w), wj in zip(pins, W):
+            e = (h - Y[:, k]) * np.asarray(w)[:, None]
+            Y = Y + e[:, None] * wj[None, :, None]
+    return Y
+
+
 # ------------------------------------------------------------------ ribbon skin
 def catmull(P, up):
     """Upsample a polyline (F, N, 3) by `up` with uniform Catmull-Rom."""
@@ -257,44 +272,60 @@ def _closest_out(P, sph, cap):
     return np.concatenate(nl, 1), np.concatenate(dl, 1)
 
 
-def band_frames(C, coll_fn, n_init, reach=0.07, temporal=1.0, contact=5.0, smooth=2.0):
+def band_frames(C, coll_fn, n_init, reach=0.07, temporal=0.6, contact=3.0, smooth=14.0, t_sigma=1.6):
     """Temporally coherent band normals for centre lines C (F, M, 3).
-    coll_fn(f) -> (spheres (S,4), capsules (K,7)) of the bodies the band can
-    lie on (surface radii).  Returns unit normals (F, M, 3)."""
+    The band's roll is one angle per ring in a parallel-transport frame; a
+    tridiagonal solve balances smoothness along the band, last frame's roll and
+    lying flat on the body (contact is unsigned), so it can never flip or pinch.
+    coll_fn(f) -> (spheres (S,4), capsules (K,7)).  Returns (F, M, 3)."""
+    from scipy.linalg import solveh_banded
     from scipy.ndimage import gaussian_filter1d
     F, M, _ = C.shape
     out = np.zeros_like(C)
     prev = unit(n_init.copy())
+    mid = M // 2
+    Ts = unit(np.gradient(C, axis=1))
     for f in range(F):
-        P = C[f]
-        T = np.gradient(P, axis=0)
-        T = unit(T)
+        P, T = C[f], Ts[f]
+        # parallel transport from the middle outwards
+        U = np.zeros((M, 3))
+        u = prev[mid] - T[mid] * (prev[mid] @ T[mid])
+        U[mid] = u / max(np.linalg.norm(u), 1e-9)
+        for rng_, d in ((range(mid + 1, M), -1), (range(mid - 1, -1, -1), 1)):
+            for k in rng_:
+                a, b = T[k + d], T[k]
+                v = a + b
+                q = U[k + d]
+                q = q - v * (2 * (q @ v) / max(v @ v, 1e-9)) if v @ v > 1e-6 else q
+                q = q - b * (q @ b)
+                # reflection through the bisector flips handedness twice: transport = R_b R_v
+                q = -q if q @ U[k + d] < 0 else q
+                U[k] = q / max(np.linalg.norm(q), 1e-9)
+        B = np.cross(T, U)
+        thp = np.unwrap(np.arctan2((prev * B).sum(1), (prev * U).sum(1)))
+        thp -= 2 * np.pi * np.round(thp[mid] / (2 * np.pi))
         sph, cap = coll_fn(f)
         nc, dc = _closest_out(P, sph, cap)
         w = np.clip(1 - dc / reach, 0, 1) ** 2
-        # unsigned contact normal, aligned with last frame's normal
-        sgn = np.sign((nc * prev[:, None]).sum(-1))
-        sgn[sgn == 0] = 1
-        ncon = (nc * (w * sgn)[..., None]).sum(1)
-        wc = np.linalg.norm(ncon, axis=1, keepdims=True)
-        n = prev * temporal + ncon * contact
-        n = n - (n * T).sum(1, keepdims=True) * T
-        n = unit(n)
-        # sign continuity along the strand, from the middle out
-        mid = M // 2
-        for j in range(mid + 1, M):
-            if np.dot(n[j], n[j - 1]) < 0:
-                n[j] = -n[j]
-        for j in range(mid - 1, -1, -1):
-            if np.dot(n[j], n[j + 1]) < 0:
-                n[j] = -n[j]
-        if np.dot(n[mid], prev[mid]) < 0:
-            n = -n
-        n = gaussian_filter1d(n, smooth, axis=0, mode="nearest")
-        n = n - (n * T).sum(1, keepdims=True) * T
-        n = unit(n)
+        nref = U * np.cos(thp)[:, None] + B * np.sin(thp)[:, None]
+        sgn = np.where((nc * nref[:, None]).sum(-1) < 0, -1.0, 1.0)
+        nco = (nc * (w * sgn)[..., None]).sum(1)
+        cu, cb = (nco * U).sum(1), (nco * B).sum(1)
+        wc = np.minimum(np.hypot(cu, cb), 1.0) * contact
+        thc = np.arctan2(cb, cu)
+        thc = thc + 2 * np.pi * np.round((thp - thc) / (2 * np.pi))
+        diag = temporal + wc
+        rhs = temporal * thp + wc * thc
+        ab = np.zeros((2, M))
+        ab[1] = diag + smooth * np.r_[1, np.full(M - 2, 2.0), 1]
+        ab[0, 1:] = -smooth
+        th = solveh_banded(ab, rhs)
+        n = U * np.cos(th)[:, None] + B * np.sin(th)[:, None]
         out[f] = n
         prev = n
+    if t_sigma and F > 3:
+        out = gaussian_filter1d(out, t_sigma, axis=0, mode="nearest")
+        out = unit(out - (out * Ts).sum(-1, keepdims=True) * Ts)
     return out
 
 

@@ -42,7 +42,7 @@ def fr(t):
 
 T_SIL = tb(94)          # 14.531  music falls silent  -> he stops
 T_GROOVE = tb(96)       # 15.469  groove slams back   -> umbrella over him
-T_IGNITE = tb(98)       # 16.406  his heart ignites
+T_IGNITE = tb(100)      # 17.344  his heart ignites (on the bar after the groove slams back)
 T_GAP = tb(111)         # 22.500  one-beat kick gap   -> heart flare + twist
 DUR = round(tb(126) + 0.1, 3)  # 29.63 (low end drops out at beat 126)
 ts = np.arange(0, DUR, 1 / FPS)
@@ -51,7 +51,7 @@ frames = np.arange(NF) + 1
 T_SUN0, T_SUN1 = 23.0, 27.5
 
 # day cards on bar downbeats (bars start at beat 64 + 4n)
-CUT = {k: fr(tb(k)) for k in (68, 72, 76, 80, 84, 88, 92, 96, 100, 104, 111, 116)}
+CUT = {k: fr(tb(k)) for k in (68, 72, 76, 80, 84, 88, 92, 96, 100, 104, 108, 111, 116)}
 DAY = [("DAY 1", 0.0), ("DAY 12", CUT[72]), ("DAY 47", CUT[80]), ("DAY 99", CUT[88]), ("DAY 100", CUT[92])]
 
 # ------------------------------------------------------------------ layout (x_offset 0)
@@ -154,8 +154,8 @@ POSE = {   # lean, head_p, head_r, hands ('knees' = resting on the knees, 'hug' 
     99: (37.0, 40.0, 7.0, "hug"),
 }
 day_t = {1: 0.0, 12: CUT[72], 47: CUT[80], 99: CUT[88]}
-T_REL0 = tb(98) + 0.3          # after the first heartbeat his arms let go of himself
-T_REL1 = T_REL0 + 1.1
+T_REL0 = T_GROOVE + 1.05          # the rain stops on him: his arms let go of himself, so the heart is open when it lights
+T_REL1 = T_IGNITE + 0.12
 HANDMODE = []    # (t0, t1, mode) world-target ranges computed after pass 1
 for i, d in enumerate((1, 12, 47, 99)):
     t0 = day_t[d]
@@ -174,18 +174,17 @@ for i, d in enumerate((1, 12, 47, 99)):
 HANDMODE.append((T_REL0, DUR))
 he.key(T_REL1, wL=1.0, wR=1.0, elbowL=[-0.35, 0.6, -0.7], elbowR=[-0.35, -0.6, -0.7])
 # DAY 1: a tiny turn as the warm light passes
-he.key(2.6, head_p=22.0, head_y=-8.0)
-he.key(3.6, head_p=25.0, head_y=1.0)
+he.key(2.75, head_p=20.0, head_y=-14.0)      # lifts his eyes after the warm light ... it is gone
+he.key(3.95, head_p=25.0, head_y=1.0)
 # DAY 100: under the umbrella he lifts his head and looks up at him
 T_LOOKUP = T_GROOVE + 0.45
 he.key(T_GROOVE + 0.35, lean=37.0, head_p=40.0, head_y=2.0, head_r=7.0)
-he.key(T_LOOKUP + 0.5, lean=31.0, head_p=16.0, head_y=8.0, head_r=2.0)
+he.key(T_LOOKUP + 0.75, lean=31.0, head_p=16.0, head_y=8.0, head_r=2.0)
 he.key(T_IGNITE + 0.45, lean=24.0, head_p=-12.0, head_y=22.0, head_r=-3.0)
-he.key(17.6, lean=20.0, head_p=-14.0, head_y=24.0, head_r=-3.0)
+he.key(19.15, lean=20.0, head_p=-14.0, head_y=24.0, head_r=-3.0)
 # follows him as he sits down beside him (to his left = +x)
-he.key(18.5, lean=17.0, head_p=-6.0, head_y=30.0)
-he.key(19.5, lean=14.0, head_p=2.0, head_y=38.0, head_r=-5.0)
-he.key(21.2, lean=12.0, head_p=4.0, head_y=36.0, head_r=-6.0)
+he.key(20.05, lean=17.0, head_p=-6.0, head_y=30.0)
+he.key(21.05, lean=14.0, head_p=2.0, head_y=38.0, head_r=-5.0)
 he.key(T_GAP, lean=10.0, head_p=2.0, head_y=30.0, head_r=-4.0)
 he.key(24.2, lean=9.0, head_p=-4.0, head_y=6.0, head_r=0.0)      # both watch the sun come up
 he.key(DUR, lean=9.0, head_p=-5.0, head_y=4.0, head_r=3.0)
@@ -196,13 +195,13 @@ A.add_shiver(he, 0.0, fr(T_GROOVE + 1.2), amp=0.8, seed=31)
 VIS = {"him": [(0.0, CUT[72]), (CUT[80], CUT[88]), (CUT[92], DUR + 1)],
        "she": [(CUT[72], CUT[80]), (CUT[88], CUT[92])]}
 
-pass_walk(pa, -1.6, 5.4, 3.05, S_X, first="R")          # day 1: glances at him
+pass_walk(pa, -1.6, 5.4, 2.1, S_X, v=1.0, first="R")          # day 1: glances at him
 hold_umbrella(pa, -1.6, 5.4)
-pass_walk(pb, 2.6, 9.0, 5.45, S_X, first="L")           # day 12: a quick glance
+pass_walk(pb, 2.6, 9.0, 5.7, S_X, first="L")           # day 12: a quick glance
 hold_umbrella(pb, 2.6, 9.0)
 pass_walk(pa, 5.95, 11.75, 9.0, S_X, v=1.32, first="R")  # day 47: doesn't look
 hold_umbrella(pa, 5.95, 11.75)
-pass_walk(pb, 9.7, 16.5, 12.95, S_X, v=1.25, dips=((12.95, 0.45, 0.5),), first="L")   # day 99: slows, looks, walks on
+pass_walk(pb, 9.7, 16.5, 13.05, S_X, v=1.25, dips=((13.05, 0.45, 0.5),), first="L")   # day 99: slows, looks, walks on
 hold_umbrella(pb, 9.7, 16.5)
 
 # day 100: walks past ... and stops in the silence
@@ -218,45 +217,56 @@ pa.walk(T100, T_SIL + 0.2, [(xs100, W_Y), (X_STOP, W_Y)], first="R", speed_curve
 widen_hands(pa, T100, T_SIL + 0.6, "L")
 hold_umbrella(pa, T100, T_SIL + 0.2)
 # the silence: he stands still, then looks back over his right shoulder at the stoop
-T_LOOKBACK = T_SIL + 0.25
+T_LOOKBACK = T_SIL + 0.0
 pa.key(T_LOOKBACK, head_y=0.0, head_p=2.0, twist=0.0)
-pa.key(T_LOOKBACK + 0.45, head_y=-60.0, head_p=6.0, twist=-10.0)
-pa.key(T_GROOVE - 0.12, head_y=-68.0, head_p=8.0, twist=-12.0)
+pa.key(T_LOOKBACK + 0.28, head_y=-58.0, head_p=7.0, twist=-10.0)
+pa.key(T_GROOVE - 0.35, head_y=-64.0, head_p=8.0, twist=-12.0)
 # groove: he turns back, walks to the stoop and faces him from the front-left
 SIT_HEAD0 = np.array([S_X, 1.80, 1.22])
 STAND_P = (S_X + 0.52, 1.30)
 FACE_SIT = math.degrees(math.atan2(SIT_HEAD0[1] - STAND_P[1], SIT_HEAD0[0] - STAND_P[0]))
-pa.walk(T_GROOVE - 0.1, T_GROOVE + 1.0, [(X_STOP, W_Y), (X_STOP + 0.6, W_Y + 0.02), STAND_P],
+T_TURN0, T_TURN1 = T_GROOVE - 0.35, T_GROOVE + 1.15
+pa.walk(T_TURN0, T_TURN1, [(X_STOP, W_Y), (X_STOP + 0.6, W_Y + 0.02), STAND_P],
         first="R", end_yaw=FACE_SIT, lift=0.08, arm_swing=0.0, settle=0.25, lean=4.0)
-widen_hands(pa, T_GROOVE - 0.1, T_GROOVE + 1.3, "L")
-hold_umbrella(pa, T_GROOVE - 0.1, T_GROOVE + 1.0)
-pa.T["handL"].clear(T_GROOVE - 0.05, T_GROOVE + 0.9)
-pa.key(T_GROOVE + 0.3, handL=[0.03, HANG + 0.08, -0.53])       # free arm swings clear of the quick turn step
-pa.key(T_GROOVE + 0.95, handL=[0.03, HANG, -0.55])
-pa.T["twist"].clear(T_GROOVE - 0.1, T_GROOVE + 0.6)
-pa.key(T_GROOVE - 0.1, twist=-12.0)
-pa.key(T_GROOVE + 0.55, twist=0.0)
-pa.key(T_GROOVE + 0.2, head_y=-24.0, head_p=10.0)
-pa.key(T_GROOVE + 1.0, head_y=0.0, head_p=26.0, twist=0.0)     # looks down at him
+widen_hands(pa, T_TURN0, T_TURN1 + 0.3, "L")
+hold_umbrella(pa, T_TURN0, T_TURN1)
+# a real turn (about 0.7 s, past the stoop side) instead of flipping to the walking direction
+pa.T["yaw"].clear(T_TURN0 - 0.001, T_TURN1 + 0.3)
+pa.key(T_TURN0, yaw=180.0)
+pa.key(T_TURN0 + 0.72, yaw=28.0)
+pa.key(T_TURN0 + 0.95, yaw=42.0)
+pa.key(T_TURN1 + 0.12, yaw=FACE_SIT)
+pa.key(T_TURN1 + 0.4, yaw=FACE_SIT)
+pa.T["handL"].clear(T_TURN0 + 0.05, T_TURN1 - 0.1)
+pa.key(T_TURN0 + 0.4, handL=[0.03, HANG + 0.08, -0.53])       # free arm swings clear of the quick turn step
+pa.key(T_TURN1 - 0.05, handL=[0.03, HANG, -0.55])
+pa.T["twist"].clear(T_TURN0, T_TURN0 + 0.7)
+pa.key(T_TURN0, twist=-12.0)
+pa.key(T_TURN0 + 0.65, twist=0.0)
+pa.key(T_TURN0 + 0.72, head_y=42.0, head_p=10.0)               # his eyes stay on him through the turn
+pa.key(T_TURN0 + 1.05, head_y=26.0, head_p=16.0)
+pa.key(T_TURN1 + 0.1, head_y=0.0, head_p=26.0, twist=0.0)     # looks down at him
 pa.key(T_IGNITE + 0.6, head_y=0.0, head_p=24.0)
-pa.key(17.55, head_y=2.0, head_p=22.0, lean=6.0)
+pa.key(19.10, head_y=2.0, head_p=22.0, lean=6.0)
 # shifts to the seat beside him (body still towards him), turns and sits, umbrella kept over him
 SIT_STAND = (P_X, FEET_Y)
-pa.walk(17.6, 18.55, [STAND_P, SIT_STAND], first="R", face=FACE_SIT, end_yaw=YAW, lift=0.07, arm_swing=0.0,
+pa.walk(19.15, 20.10, [STAND_P, SIT_STAND], first="R", face=FACE_SIT, end_yaw=YAW, lift=0.07, arm_swing=0.0,
         settle=0.2, lean=4.0)
-widen_hands(pa, 17.6, 18.8, "L")
-pa.key(17.9, head_y=10.0, head_p=18.0)
-pa.key(18.75, lean=6.0, root=[P_X, SIT_STAND[1]], hip_h=A.STAND_H, head_y=-38.0, head_p=10.0)
-pa.key(19.15, lean=30.0, root=[P_X, PEL_Y - 0.24], hip_h=PEL_H + 0.07, head_y=-34.0, head_p=4.0)
-pa.key(19.6, lean=12.0, root=[P_X, PEL_Y], hip_h=PEL_H, head_y=-40.0, head_p=4.0, head_r=6.0)
-pa.key(21.2, lean=11.0, head_y=-36.0, head_p=3.0, head_r=5.0)
+widen_hands(pa, 19.15, 20.35, "L")
+pa.T["handL"].clear(19.16, 20.29)
+pa.key(19.5, handL=[0.03, HANG + 0.05, -0.54])
+pa.key(19.45, head_y=10.0, head_p=18.0)
+pa.key(20.30, lean=6.0, root=[P_X, SIT_STAND[1]], hip_h=A.STAND_H, head_y=-38.0, head_p=10.0)
+pa.key(20.70, lean=30.0, root=[P_X, PEL_Y - 0.24], hip_h=PEL_H + 0.07, head_y=-34.0, head_p=4.0)
+pa.key(21.15, lean=12.0, root=[P_X, PEL_Y], hip_h=PEL_H, head_y=-40.0, head_p=4.0, head_r=6.0)
 pa.key(T_GAP, lean=10.0, head_y=-30.0, head_p=2.0)
 pa.key(24.2, lean=9.0, head_y=-4.0, head_p=-4.0, head_r=-2.0)
 pa.key(DUR, lean=9.0, head_y=-6.0, head_p=-4.0, head_r=-3.0)
 pa.key(DUR, root=[P_X, PEL_Y], hip_h=PEL_H)
-pa.key(18.75, handL=[0.02, HANG, -0.56], wL=0.0)
-pa.key(19.02, handL=[0.27, HANG + 0.05, -0.33], wL=0.0)      # the free hand comes forward onto the knee
-pa.key(19.6, handL=[0.36, 0.16, -0.36], wL=1.0)
+pa.key(20.30, handL=[0.02, HANG, -0.56], wL=0.0)
+pa.key(20.57, handL=[0.27, HANG + 0.05, -0.33], wL=0.0)      # the free hand comes forward onto the knee
+pa.key(20.88, handL=[0.35, 0.25, -0.17])
+pa.key(21.15, handL=[0.36, 0.17, -0.27], wL=1.0)
 pa.key(DUR, wL=1.0)
 
 # glances (head yaw towards the sitter's head)
@@ -271,11 +281,11 @@ def glance(ch, t_on, t_hold, t_off, amount=1.0, pitch=8.0):
     ch.key(t_off, head_y=0.0, head_p=2.0)
 
 
-glance(pa, 2.2, 2.95, 3.55)                       # day 1: curious look
-glance(pb, 4.95, 5.4, 5.85, amount=0.8)           # day 12: quick glance
+glance(pa, 0.8, 1.5, 2.6)                       # day 1: curious look
+glance(pb, 4.8, 5.3, 5.95, amount=0.9)           # day 12: quick glance
 pa.key(7.5, head_y=0.0, head_p=10.0)              # day 47: eyes down, doesn't look
 pa.key(11.5, head_y=0.0, head_p=10.0)
-glance(pb, 12.2, 12.95, 13.5, amount=1.0, pitch=4.0)   # day 99: looks... and still walks on
+glance(pb, 12.1, 12.85, 13.55, amount=1.0, pitch=4.0)   # day 99: looks... and still walks on
 
 # ------------------------------------------------------------------ evaluate pass 1 -> world hand targets
 res = {c.name: c.evaluate(ts) for c in (he, pa, pb)}
@@ -302,8 +312,8 @@ for (t0, t1) in HANDMODE:
 
 # ---------------- DAY 100 umbrella in world space: held out over him, then shared
 rA = res["him"]
-T_OVER0 = T_GROOVE + 0.45
-T_OVER1 = T_GROOVE + 1.15
+T_OVER0 = T_GROOVE + 0.70
+T_OVER1 = T_GROOVE + 1.35
 fs_ = np.array([math.cos(math.radians(FACE_SIT)), math.sin(math.radians(FACE_SIT)), 0.0])
 rs_ = np.array([fs_[1], -fs_[0], 0.0])
 OVER_SIT = np.array([STAND_P[0], STAND_P[1], g + A.STAND_H + A.LS - 0.06]) + rs_ * A.SHO_W + fs_ * 0.40 + [0, 0, 0.10]
@@ -315,26 +325,26 @@ for i in range(NF):
     if t < T_OVER1:
         w = A.ease((t - (T_OVER0 - 0.45)) / (T_OVER1 - (T_OVER0 - 0.45)))
         p = rA["handR"][i] * (1 - w) + OVER_SIT * w
-    elif t < 17.6:
+    elif t < 19.15:
         p = OVER_SIT + np.array([0.0, 0.0, 0.012 * math.sin((t - T_OVER1) * 2.1)])
-    elif t < 19.6:
-        w = A.ease((t - 17.6) / (19.6 - 17.6))
+    elif t < 21.15:
+        w = A.ease((t - 19.15) / (21.15 - 19.15))
         p = OVER_SIT * (1 - w) + OVER_BOTH * w + np.array([0.0, 0.0, 0.05 * math.sin(math.pi * w)])
     else:
-        p = OVER_BOTH + np.array([0.0, 0.0, 0.008 * math.sin((t - 19.6) * 1.7)])
+        p = OVER_BOTH + np.array([0.0, 0.0, 0.008 * math.sin((t - 21.15) * 1.7)])
     pa.T["handRw"].key(t, p)
 pa.T["wR"].clear(T_OVER0 - 0.44, DUR + 2)
 pa.key(T_OVER0 - 0.45, wR=0.0)
 pa.key(T_OVER1, wR=1.0)
 pa.key(DUR, wR=1.0)
 pa.key(T_OVER1, elbowR=[-0.1, -0.8, -0.6])
-pa.key(19.6, elbowR=[0.1, -0.85, -0.5])
+pa.key(21.15, elbowR=[0.1, -0.85, -0.5])
 
 res = {c.name: c.evaluate(ts) for c in (he, pa, pb)}
 rA = res["him"]
 for i in range(NF):
     t = ts[i]
-    if t >= 19.0 - 1e-6:
+    if t >= 20.55 - 1e-6:
         pa.T["handLw"].key(t, knee_hand(rA, i, "L"))
 res = {c.name: c.evaluate(ts) for c in (he, pa, pb)}
 
@@ -348,8 +358,8 @@ uA.tilt.key(T_OVER0 - 0.45, [9.0, 0.0])
 uA.tilt.key(T_OVER1, [0.0, 0.0])
 uA.wtilt.key(T_OVER0 - 0.45, [0.0, 0.0])
 uA.wtilt.key(T_OVER1, [-9.0, 11.0])       # leans the canopy towards him
-uA.wtilt.key(17.6, [-9.0, 11.0])
-uA.wtilt.key(19.6, [-8.0, 3.0])          # seated: canopy over both, more of it over him
+uA.wtilt.key(19.15, [-9.0, 11.0])
+uA.wtilt.key(21.15, [-8.0, 3.0])          # seated: canopy over both, more of it over him
 uA.wtilt.key(DUR, [-11.0, 4.0])
 
 report = []
@@ -517,7 +527,7 @@ bodies = {
 for nm, b in bodies.items():
     b.bake(res[nm], frames)
 umbs = {}
-for nm, rig, tag in (("him", uA, "umbA"), ("she", uB, "umbB")):
+for nm, rig, tag in (("him", uA, "him_umb"), ("she", uB, "she_umb")):
     ob = U.build_umbrella(tag, collection("Char_" + nm))
     rig.bake(ob, res[nm], ts, frames)
     umbs[nm] = ob
@@ -535,21 +545,46 @@ def vis_keys(nm):
     return [(f, v) for f, v in keys if f >= 1]
 
 
+def park_hidden(ob, vk, visible):
+    """Hide a rig without keying hide_render (keyed hide_render overrides the renderer's own hiding of
+    characters in the background plate and leaves a ghost).  Hidden frames: 1/10000 scale, tucked inside
+    the sitter's torso, so nothing shows, nothing casts a shadow and the crop border stays tight."""
+    act = ob.animation_data.action
+    rh_ = res["he"]
+    spot = rh_["P"] + rh_["sp"] * 0.2
+    hid = ~visible
+    for i in range(3):
+        fc = C.ensure_fcurve(act, ob, "location", index=i)
+        co = np.empty(2 * len(fc.keyframe_points), np.float32)
+        fc.keyframe_points.foreach_get("co", co)
+        assert len(co) == 2 * NF
+        co[1::2][hid] = spot[hid, i]
+        fc.keyframe_points.foreach_set("co", co)
+        fc.update()
+    for f, v in vk:
+        ob.scale = (1, 1, 1) if v else (1e-4, 1e-4, 1e-4)
+        ob.keyframe_insert("scale", frame=f)
+    for i in range(3):
+        for k in C.ensure_fcurve(act, ob, "scale", index=i).keyframe_points:
+            k.interpolation = 'CONSTANT'
+
+
 for nm in ("him", "she"):
     vk = vis_keys(nm)
-    bodies[nm].set_visible(list(bodies[nm].objs), vk)
-    ob = umbs[nm]
+    visible = np.zeros(NF, bool)
     for f, v in vk:
-        ob.hide_render = not v; ob.keyframe_insert("hide_render", frame=f)
-        ob.hide_viewport = not v; ob.keyframe_insert("hide_viewport", frame=f)
+        visible[frames >= f] = v
+    for ob in list(bodies[nm].objs.values()) + [umbs[nm]]:
+        park_hidden(ob, vk, visible)
 
 # ------------------------------------------------------------------ materials over time
 b = bodies
-b["he"].key_material(F(0), alive=0.0, glow=0.0, heart=0.0)
-b["he"].key_material(F(T_IGNITE), alive=0.0, glow=0.0, heart=0.0)
-b["he"].key_material(F(T_IGNITE + 0.3), alive=0.12, glow=0.06, heart=36.0)     # first beat of the heart
-b["he"].key_material(F(T_IGNITE + 2.2), alive=0.62, glow=0.28, heart=26.0)
-b["he"].key_material(F(20.5), alive=1.0, glow=0.5, heart=26.0)
+b["he"].key_material(F(0), alive=0.04, glow=0.0, heart=0.0)
+b["he"].key_material(F(T_IGNITE), alive=0.04, glow=0.0, heart=0.0)
+b["he"].key_material(F(T_IGNITE + 0.3), alive=0.05, glow=0.04, heart=40.0)     # first beat of the heart
+b["he"].key_material(F(CUT[104]) - 1, alive=0.10, glow=0.08, heart=30.0)
+b["he"].key_material(F(CUT[104]), alive=0.85, glow=0.36, heart=26.0)      # the warmth arrives across the cut (no lilac in-betweens)
+b["he"].key_material(F(21.4), alive=1.0, glow=0.5, heart=26.0)
 b["he"].key_material(F(T_GAP - 0.05), alive=1.0, glow=0.5, heart=26.0)
 b["he"].key_material(F(T_GAP + 0.12), alive=1.0, glow=0.62, heart=48.0)        # flare on the gap
 b["he"].key_material(F(T_GAP + 0.7), alive=1.0, glow=0.52, heart=28.0)
@@ -580,7 +615,7 @@ def energy_vis(ld, keys, nm):
         ld.keyframe_insert("energy", frame=f)
 
 
-for nm, keys, hkeys in (("he", [(0, 0), (T_IGNITE, 0), (T_IGNITE + 2.2, 14), (20.5, 26), (DUR, 26)],
+for nm, keys, hkeys in (("he", [(0, 0), (T_IGNITE, 0), (CUT[104] - 1 / FPS, 3), (CUT[104], 16), (21.4, 26), (DUR, 26)],
                          [(0, 0), (T_IGNITE, 0), (T_IGNITE + 0.3, 7), (T_IGNITE + 2.2, 5), (T_GAP, 5), (T_GAP + 0.12, 9), (T_GAP + 0.7, 5.5), (DUR, 5.5)]),
                         ("him", [(0, 26), (DUR, 26)], [(0, 5), (DUR, 5)]),
                         ("she", [(0, 26), (DUR, 26)], [(0, 5), (DUR, 5)])):
@@ -661,4 +696,7 @@ meta = dict(fps=FPS, dur=DUR, nf=NF, sun=[T_SUN0, T_SUN1],
             days=[{"text": d, "t": t} for d, t in DAY],
             umbrella={"A": umbs["him"].name, "B": umbs["she"].name, "over": [T_OVER1, DUR]})
 json.dump(meta, open(os.path.join(OUT, "shots.json"), "w"), indent=1)
+# captions / cards / grade cues live in git (episodes/v3) and are published next to the blend
+import shutil
+shutil.copyfile(os.path.join(HERE, "episodes", "v3", "post.json"), os.path.join(OUT, "post.json"))
 print("saved", NF, "frames", DUR, "s")

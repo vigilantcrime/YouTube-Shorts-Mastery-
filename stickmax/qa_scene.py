@@ -3,7 +3,9 @@ is reduced to sample spheres along its capsule axis, then per shot / frame:
   1. OCCLUSION  - a visible sample hidden from the shot camera by set geometry
   2. COLLISION  - a sample sphere penetrating set geometry (walls, posts, glass,
                   stoops, bench, lamps)
-  3. FRAMING    - a head circle cut by the frame edge
+  3. FRAMING    - a head closer to the frame edge than 0.3 x its radius (cap / bun
+                  included, after the 2D push crop)
+A simulated cloth scarf is sampled ring by ring along its evaluated mesh.
 usage: python qa_scene.py <blend> [step]
 """
 import sys, os, json, bpy, numpy as np
@@ -58,16 +60,48 @@ for o in sc.objects:
     cn = o.name.split("_")[0]
     if cn not in ("he", "she", "him", "scarf"):
         continue
+    if o.name == "scarf_cloth":
+        continue
     parts[o.name] = local_samples(o)
+CLOTH = bpy.data.objects.get("scarf_cloth")
+
+
+def cloth_samples():
+    """(centre, half thickness) per ring of the cloth, plus its two long edges"""
+    oe = CLOTH.evaluated_get(bpy.context.evaluated_depsgraph_get())
+    kb = CLOTH.data.shape_keys
+    co = np.empty(len(CLOTH.data.vertices) * 3)
+    t = kb.eval_time
+    ks = kb.key_blocks
+    fr = np.array([k.frame for k in ks]) if not hasattr(cloth_samples, "fr") else cloth_samples.fr
+    cloth_samples.fr = fr
+    ks[int(np.abs(fr - t).argmin())].data.foreach_get("co", co)
+    n = len(co) // 36
+    V = co[:n * 36].reshape(n, 12, 3)
+    return np.concatenate([V.mean(1), V[:, 0], V[:, 6]], 0)
+
 print("parts", len(parts), "set objects", len(bvh))
 
 occl, coll, cut = {}, {}, {}
+seen = {}                                 # (shot, char) -> visible samples
 for s in meta["shots"]:
     cam = bpy.data.objects[s["cam"]]
     fa, fb = int(round(s["t0"] * fps)) + 1, int(round(s["t1"] * fps))
     for f in list(range(fa, fb + 1, step)) + [fb]:
         sc.frame_set(f)
         co = cam.matrix_world.translation
+        if CLOTH is not None and not CLOTH.hide_render:
+            for p in cloth_samples():
+                for nm, t in bvh.items():
+                    lo, hi = aabb[nm]
+                    if np.any(p < lo) or np.any(p > hi):
+                        continue
+                    h = t.find_nearest(Vector(p))
+                    if h[0] is None or nm in SEE_THROUGH and h[3] > 0.02:
+                        continue
+                    dep = -(Vector(p) - h[0]).dot(h[1])
+                    if TOL < dep < 0.08:              # behind the nearest face
+                        coll.setdefault(("scarf", "cloth", nm), []).append((f, round(dep, 3)))
         for name, smp in parts.items():
             ob = bpy.data.objects[name]
             if ob.hide_render:
@@ -104,6 +138,8 @@ for s in meta["shots"]:
                     if h[0] is not None:
                         occl.setdefault((s["name"], cn, pn, nm), []).append(f)
                         break
+                else:
+                    seen[(s["name"], cn)] = seen.get((s["name"], cn), 0) + 1
             if pn == "head":
                 P = mw @ smp[0][0]; R = smp[0][1] * sx
                 v = w2c(sc, cam, P)
@@ -111,24 +147,30 @@ for s in meta["shots"]:
                     vf = cam.data.view_frame(scene=sc)       # honours sensor fit + aspect
                     hw = max(abs(c.x) for c in vf) / abs(vf[0].z)
                     hh = max(abs(c.y) for c in vf) / abs(vf[0].z)
-                    fx = R / (v.z * 2 * hw)
-                    fy = R / (v.z * 2 * hh)
-                    inside = 0 < v.x < 1 and 0 < v.y < 1
-                    if (v.x - fx < 0 < v.x + fx) or (v.x - fx < 1 < v.x + fx) or \
-                       (v.y - fy < 0 < v.y + fy) or (v.y - fy < 1 < v.y + fy):
-                        cut.setdefault((s["name"], cn), []).append(f)
+                    u = (f - fa) / max(fb - fa, 1)
+                    zm = 1 + (float(s.get("push", 1.0)) - 1) * u     # post's 2D push crops the frame
+                    vx, vy = 0.5 + (v.x - 0.5) * zm, 0.5 + (v.y - 0.5) * zm
+                    ux, uy = zm / (v.z * 2 * hw), zm / (v.z * 2 * hh)
+                    if vx + R * ux > 0 and vx - R * ux < 1 and vy + R * uy > 0 and vy - R * uy < 1:
+                        side = R * 1.3 + (0.07 if cn == "she" else 0.02 if cn == "him" else 0.0)
+                        top = R * 1.3 + (0.07 if cn == "she" else 0.095 if cn == "him" else 0.0)
+                        if vx - side * ux < 0 or vx + side * ux > 1 or vy - R * uy < 0 or vy + top * uy > 1:
+                            cut.setdefault((s["name"], cn), []).append(f)
 
 def rng(fr):
     fr = [x if isinstance(x, int) else x[0] for x in fr]
     return f"f{min(fr)}-{max(fr)} x{len(fr)}"
 
+# somebody who is never visible in a shot at all is simply not in it
+for k in [k for k in occl if seen.get((k[0], k[1]), 0) == 0]:
+    occl.pop(k)
 print("\n== OCCLUSION (body hidden from camera by set) ==")
 for k, fr in sorted(occl.items()):
     print("  %-10s %-5s %-12s by %-18s %s" % (k[0], k[1], k[2], k[3], rng(fr)))
 print("\n== COLLISION (penetration > %.1f cm) ==" % (TOL * 100))
 for k, fr in sorted(coll.items()):
     print("  %-5s %-12s into %-18s %s  max %.1f cm" % (k[0], k[1], k[2], rng(fr), 100 * max(x[1] for x in fr)))
-print("\n== HEAD CUT BY FRAME EDGE ==")
+print("\n== HEAD WITHOUT HEADROOM ==")
 for k, fr in sorted(cut.items()):
     print("  %-10s %-5s %s" % (k[0], k[1], rng(fr)))
 n = len(occl) + len(coll) + len(cut)

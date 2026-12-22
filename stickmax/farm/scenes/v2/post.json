@@ -1,0 +1,20 @@
+{
+  "title": "Check on your strong friend",
+  "watermark": "@TheStickMaxTV",
+  "bloom": 0.28,
+  "lightning": [22.5],
+  "shake": [26.25],
+  "rain": [[0, 0.65], [14.0, 0.65], [16.4, 0.9], [22.5, 1.0], [26.2, 1.0], [27.6, 0.65], [30, 0.65]],
+  "captions": [
+    {"t0": 0.0, "t1": 3.66, "text": "He made everyone glow.", "style": "regular", "pos": "top", "line": 0},
+    {"t0": 0.47, "t1": 3.66, "text": "Nobody asked how he was.", "style": "bolditalic", "pos": "top", "line": 1},
+    {"t0": 16.41, "t1": 20.9, "text": "Even the brightest light", "style": "regular", "pos": "top", "line": 0},
+    {"t0": 17.81, "t1": 20.9, "text": "gets tired.", "style": "bolditalic", "pos": "top", "line": 1}
+  ],
+  "counter": [
+    {"t0": 3.75, "t1": 9.375, "label": "HEARTS LIT", "value": "1"},
+    {"t0": 9.375, "t1": 13.125, "label": "HEARTS LIT", "value": "2"},
+    {"t0": 13.125, "t1": 15.94, "label": "HEARTS LIT", "value": "3"}
+  ],
+  "twist": {"words": ["Check on", "your strong", "friend."], "times": [27.188, 27.656, 28.125], "t1": 30.0, "style": "gold", "size": 80}
+}

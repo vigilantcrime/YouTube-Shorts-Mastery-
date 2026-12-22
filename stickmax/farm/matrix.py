@@ -31,7 +31,8 @@ for e in q["episodes"]:
     for a, c in rng:
         inc.append(dict(ep=e["ep"], build=e["build"], blend=e["blend"], f0=int(a), f1=int(c),
                         seg=f"{e['ep']}_seg_{int(a):04d}.mkv", res=e.get("res", q["res"]),
-                        spp=int(e.get("spp", q["spp"])), plate_spp=int(q.get("plate_spp", 96))))
+                        spp=int(e.get("spp", q["spp"])), plate_spp=int(q.get("plate_spp", 96)),
+                        char_scale=float(q.get("char_scale", 1.0))))
 assert OK.match(q["release"]) and 0 < len(inc) <= 256
 print("matrix=" + json.dumps({"include": inc}))
 print("release=" + q["release"])

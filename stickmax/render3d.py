@@ -19,6 +19,26 @@ from bpy_extras.object_utils import world_to_camera_view
 CAM_VIS = ("visible_diffuse", "visible_glossy", "visible_transmission", "visible_shadow", "visible_volume_scatter")
 
 
+def _clear_glass():
+    m = bpy.data.materials.get("glass_clear")
+    if m is None:
+        m = bpy.data.materials.new("glass_clear")
+        m.use_nodes = True
+        nt = m.node_tree; nt.nodes.clear()
+        t = nt.nodes.new("ShaderNodeBsdfTransparent"); o = nt.nodes.new("ShaderNodeOutputMaterial")
+        nt.links.new(t.outputs[0], o.inputs[0])
+        m.use_fake_user = True
+    return m
+
+
+def _hide_curves(o):
+    ad = o.animation_data
+    if not ad or not ad.action:
+        return []
+    return [fc for la in ad.action.layers for st in la.strips for cb in st.channelbags
+            for fc in cb.fcurves if fc.data_path == "hide_render"]
+
+
 class Passes:
     def __init__(self, sc, chars, ground, occluders=(), extra_lights=(), casters=(), proxies=()):
         self.sc = sc
@@ -61,7 +81,11 @@ class Passes:
             for a in CAM_VIS:
                 setattr(o, a, mode == "plate" or a == "visible_shadow")
         for o in self.chars:
-            o.hide_render = mode != "r1"   # animated hide keys are respected via keyed values
+            # keyed visibility only applies to the character pass: rendering re-evaluates
+            # the keys, which would bake a see-through ghost into the background plate
+            for fc in _hide_curves(o):
+                fc.mute = mode != "r1"
+            o.hide_render = mode != "r1"
         for o in self.proxies:
             o.hide_render = mode == "plate"
             o.is_holdout = False
@@ -70,6 +94,16 @@ class Passes:
                 setattr(o, a, a == "visible_shadow")
         for l in self.extra:      # character glow lights move: only in the per-frame pass
             l.hide_render = mode != "r1"
+        # Glass lives in the plate only.  In the character passes it is perfectly clear:
+        # otherwise a figure seen through (or mirrored in) a pane is added on top of the
+        # street like a see-through ghost instead of covering it.
+        clear = _clear_glass()
+        for o in self.ground + self.occ:
+            for sl in o.material_slots:
+                if mode == "plate" and sl.material is clear:
+                    sl.material = bpy.data.materials["glass"]
+                elif mode != "plate" and sl.material and sl.material.name == "glass":
+                    sl.material = clear
         self.sc.render.film_transparent = False
 
     def plate(self, path, spp=96, frame=1):
@@ -236,8 +270,27 @@ def composite(p, g, r1_p, char_names, border=None, shrink=0.004, feather_px=36):
     d = r[..., :3] - g
     mag = np.abs(d)
     d = np.sign(d) * np.maximum(mag - shrink, 0) * fe[..., None]
+    if p.shape[:2] != (H, W):
+        # characters rendered smaller than the plate: out = L + (1 - A) * plate is linear,
+        # so the character layer L and its matte A can be enlarged on their own while the
+        # set keeps its native resolution
+        v = valid[..., None]
+        L = _enlarge(np.where(v, a * r[..., :3] + (1 - a) * d, 0), p.shape[:2])
+        A = np.clip(_enlarge(np.where(valid, a[..., 0], 0), p.shape[:2]), 0, 1)[..., None]
+        return np.maximum(L + (1 - A) * p, 0), a[..., 0], valid
     out = np.where(valid[..., None], a * r[..., :3] + (1 - a) * (p + d), p)
     return np.maximum(out, 0), a[..., 0], valid
+
+
+def _enlarge(x, hw):
+    """Bicubic, limited to the local value range: crisp edges without ringing halos."""
+    import cv2
+    x = np.ascontiguousarray(x, np.float32)
+    k = np.ones((3, 3), np.uint8)
+    sz = (hw[1], hw[0])
+    lo = cv2.resize(cv2.erode(x, k), sz, interpolation=cv2.INTER_LINEAR)
+    hi = cv2.resize(cv2.dilate(x, k), sz, interpolation=cv2.INTER_LINEAR)
+    return np.clip(cv2.resize(x, sz, interpolation=cv2.INTER_CUBIC), lo, hi)
 
 
 def link_glow_lights(scene=None):

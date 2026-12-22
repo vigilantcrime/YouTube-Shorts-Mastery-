@@ -234,7 +234,7 @@ class Character:
             self.T[nm].key(land_t + 0.05, tgt)
             self.T["fpitch" + sd].key(land_t + 0.05, 0.0)
             cur[sd] = tgt
-            cury[sd] = yawd
+            cury[sd] = float(np.atleast_1d(fy)[-1])      # unwrapped: a planted foot never spins the long way round
             last_land = land_t
         lands = np.array([p[2] for p in plants])
         # pelvis / root / heading / bob / sway
@@ -323,9 +323,40 @@ class Character:
             P = P.copy()
             P[:, 2] -= nd
             res = self._solve(ts, T, P, f, l, u, breath)
+        self._calm_joints(res)
         res["T"] = T
         res["f"], res["l"] = f, l
         return res
+
+    @staticmethod
+    def _calm_joints(res, limit=0.045, sigma=2.2):
+        """Elbows/knees whose swivel snaps (pole vector crossing the limb) are eased
+        round over several frames.  Hands, feet and limb lengths stay exact: the joint
+        only moves on its own circle about the root-tip axis."""
+        from scipy.ndimage import gaussian_filter1d, maximum_filter1d
+        for sd in "LR":
+            for rt, jt, tip, a in (("sho", "elbow", "hand", UA), ("hip", "knee", "ankle", TH)):
+                R0, J, E = res[rt + sd], res[jt + sd].copy(), res[tip + sd]
+                if len(J) < 9:
+                    continue
+                dh = unit(E - R0)
+                along = np.sum((J - R0) * dh, -1, keepdims=True)
+                C0 = R0 + dh * along
+                h = np.linalg.norm(J - C0, axis=-1, keepdims=True)
+                p = unit(J - C0)
+                for _ in range(6):
+                    K = C0 + p * h - R0
+                    acc = np.zeros(len(K)); acc[1:-1] = np.linalg.norm(K[2:] - 2 * K[1:-1] + K[:-2], axis=1)
+                    hot = acc > limit
+                    if not hot.any():
+                        break
+                    w = gaussian_filter1d(maximum_filter1d(hot.astype(float), 9), 1.5)[:, None]
+                    q = gaussian_filter1d(p, sigma, axis=0)
+                    q = q - np.sum(q * dh, -1, keepdims=True) * dh
+                    ok = np.linalg.norm(q, axis=-1, keepdims=True) > 0.05
+                    p = unit(np.where(ok, p * (1 - w) + unit(q) * w, p))
+                    p = unit(p - np.sum(p * dh, -1, keepdims=True) * dh)
+                res[jt + sd] = C0 + p * h
 
     def _solve(self, ts, T, P, f, l, u, breath):
         n = len(ts)
@@ -427,7 +458,7 @@ def look_angles(ch, t, target):
 def add_shiver(ch, t0, t1, amp=1.0, seed=0, ramp=0.4):
     ts = np.arange(t0, t1, 1 / FPS)
     env = amp * np.clip(np.minimum(ts - t0, t1 - ts) / ramp, 0, 1)
-    n1, n2, n3 = (noise1(ts, seed + i, 7.5) for i in range(3))
+    n1, n2, n3 = (noise1(ts, seed + i, 4.6) for i in range(3))   # above ~5 Hz it reads as jitter at 30 fps
     for nm, scale in (("side", 1.6), ("head_r", 2.2)):
         base = ch.T[nm].sample(ts)[:, 0]
         ch.T[nm].dense(ts, base + scale * n1 * env)

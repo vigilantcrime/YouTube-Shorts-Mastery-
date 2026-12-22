@@ -11,7 +11,7 @@ import bpy
 from bl import MB, principled, node_mat, collection
 
 R_CAN = 0.56          # canopy radius at the rib tips (horizontal)
-Z_TOP = 0.86          # canopy apex above the grip
+Z_TOP = 1.10          # canopy apex above the grip
 DROOP = 0.24          # apex -> rib tip drop
 EXP = 1.6             # rib curvature
 NRIB = 8
@@ -53,13 +53,14 @@ def materials():
     if "umb_fabric" not in bpy.data.materials:
         m, nt, out = node_mat("umb_fabric")
         b = nt.nodes.new("ShaderNodeBsdfPrincipled")
-        b.inputs["Base Color"].default_value = (0.42, 0.006, 0.014, 1)   # deep cherry red
+        b.inputs["Base Color"].default_value = (0.80, 0.012, 0.022, 1)   # signal red: the one object to follow
         b.inputs["Roughness"].default_value = 0.42
         b.inputs["Sheen Weight"].default_value = 0.35
         b.inputs["Sheen Tint"].default_value = (1.0, 0.25, 0.25, 1)
         b.inputs["Coat Weight"].default_value = 0.65                   # rain-wet sheen
         b.inputs["Coat Roughness"].default_value = 0.07
-        b.inputs["Subsurface Weight"].default_value = 0.0
+        b.inputs["Emission Color"].default_value = (1.0, 0.012, 0.03, 1)     # stays red at night
+        b.inputs["Emission Strength"].default_value = 0.16
         b.inputs["Transmission Weight"].default_value = 0.12           # lamp light glows through
         # fine fabric weave bump
         tc = nt.nodes.new("ShaderNodeTexCoord")
@@ -126,8 +127,8 @@ def build(prefix="umb", coll=None):
         mb.sphere(tip, 0.0075, "umb_metal", 8, 5)
         # stretcher: runner on the shaft -> rib at s = 0.45
         q = np.array([R_CAN * 0.45 * c, R_CAN * 0.45 * s_, rib_z(0.45) - 0.008])
-        mb.cyl((0, 0, 0.56), q, 0.0024, "umb_dark", 5, caps=False)
-    mb.cyl((0, 0, 0.53), (0, 0, 0.60), 0.012, "umb_dark", 12)                  # runner
+        mb.cyl((0, 0, Z_TOP - 0.30), q, 0.0024, "umb_dark", 5, caps=False)
+    mb.cyl((0, 0, Z_TOP - 0.33), (0, 0, Z_TOP - 0.26), 0.012, "umb_dark", 12)                  # runner
     mb.cyl((0, 0, 0.065), (0, 0, Z_TOP - 0.01), 0.0072, "umb_dark", 10)       # shaft
     mb.cyl((0, 0, Z_TOP - 0.03), (0, 0, Z_TOP + 0.075), 0.007, "umb_metal", 10, r2=0.0022)  # ferrule
     mb.cyl((0, 0, Z_TOP - 0.035), (0, 0, Z_TOP - 0.002), 0.016, "umb_dark", 12)  # top notch cap

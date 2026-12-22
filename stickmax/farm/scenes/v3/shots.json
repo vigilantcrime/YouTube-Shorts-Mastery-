@@ -1,0 +1,481 @@
+{
+ "fps": 30,
+ "dur": 29.631,
+ "nf": 889,
+ "sun": [
+  23.0,
+  27.5
+ ],
+ "shots": [
+  {
+   "name": "s01_day1",
+   "t0": 0.0,
+   "cam": "c01",
+   "push": 1.03,
+   "receivers": [
+    "set_ground",
+    "set_stoop",
+    "set_iron"
+   ],
+   "t1": 2.3333
+  },
+  {
+   "name": "s02_pass",
+   "t0": 2.3333,
+   "cam": "c02",
+   "push": 1.04,
+   "receivers": [
+    "set_ground",
+    "set_stoop",
+    "set_iron"
+   ],
+   "t1": 4.2333
+  },
+  {
+   "name": "s03_walker",
+   "t0": 4.2333,
+   "cam": "c03",
+   "push": 1.02,
+   "receivers": [
+    "set_ground",
+    "set_stoop",
+    "set_iron"
+   ],
+   "t1": 6.1
+  },
+  {
+   "name": "s04_alone",
+   "t0": 6.1,
+   "cam": "c04",
+   "push": 1.06,
+   "receivers": [
+    "set_ground",
+    "set_stoop",
+    "set_iron"
+   ],
+   "t1": 7.9667
+  },
+  {
+   "name": "s05_behind",
+   "t0": 7.9667,
+   "cam": "c05",
+   "push": 1.02,
+   "receivers": [
+    "set_ground",
+    "set_stoop",
+    "set_iron"
+   ],
+   "t1": 9.8333
+  },
+  {
+   "name": "s06_curled",
+   "t0": 9.8333,
+   "cam": "c06",
+   "push": 1.05,
+   "receivers": [
+    "set_ground",
+    "set_stoop",
+    "set_iron"
+   ],
+   "t1": 11.7333
+  },
+  {
+   "name": "s07_day99",
+   "t0": 11.7333,
+   "cam": "c07",
+   "push": 1.03,
+   "receivers": [
+    "set_ground",
+    "set_stoop",
+    "set_iron"
+   ],
+   "t1": 13.6
+  },
+  {
+   "name": "s08_stop",
+   "t0": 13.6,
+   "cam": "c08",
+   "push": 1.04,
+   "receivers": [
+    "set_ground",
+    "set_stoop",
+    "set_iron"
+   ],
+   "t1": 15.4667
+  },
+  {
+   "name": "s09_umbrella",
+   "t0": 15.4667,
+   "cam": "c09",
+   "push": 1.02,
+   "receivers": [
+    "set_ground",
+    "set_stoop",
+    "set_iron"
+   ],
+   "t1": 17.3333
+  },
+  {
+   "name": "s10_ignite",
+   "t0": 17.3333,
+   "cam": "c10",
+   "push": 1.05,
+   "receivers": [
+    "set_ground",
+    "set_stoop",
+    "set_iron"
+   ],
+   "t1": 19.2333
+  },
+  {
+   "name": "s11_sit",
+   "t0": 19.2333,
+   "cam": "c11",
+   "push": 1.04,
+   "receivers": [
+    "set_ground",
+    "set_stoop",
+    "set_iron"
+   ],
+   "t1": 21.1
+  },
+  {
+   "name": "s12_two",
+   "t0": 21.1,
+   "cam": "c12",
+   "push": 1.03,
+   "receivers": [
+    "set_ground",
+    "set_stoop",
+    "set_iron"
+   ],
+   "t1": 22.5
+  },
+  {
+   "name": "s13_twist",
+   "t0": 22.5,
+   "cam": "c13",
+   "push": 1.05,
+   "receivers": [
+    "set_ground",
+    "set_stoop",
+    "set_iron"
+   ],
+   "t1": 24.8333
+  },
+  {
+   "name": "s14_dawn",
+   "t0": 24.8333,
+   "cam": "c14",
+   "push": 1.05,
+   "receivers": [
+    "set_ground",
+    "set_stoop",
+    "set_iron"
+   ],
+   "t1": 29.631
+  }
+ ],
+ "chars": [
+  "he_faL",
+  "he_faR",
+  "he_footL",
+  "he_footR",
+  "he_handL",
+  "he_handR",
+  "he_head",
+  "he_heart",
+  "he_neck",
+  "he_shL",
+  "he_shR",
+  "he_thL",
+  "he_thR",
+  "he_torso",
+  "he_uaL",
+  "he_uaR",
+  "him_cap",
+  "him_faL",
+  "him_faR",
+  "him_footL",
+  "him_footR",
+  "him_handL",
+  "him_handR",
+  "him_head",
+  "him_heart",
+  "him_neck",
+  "him_shL",
+  "him_shR",
+  "him_thL",
+  "him_thR",
+  "him_torso",
+  "him_uaL",
+  "him_uaR",
+  "she_cap",
+  "she_faL",
+  "she_faR",
+  "she_footL",
+  "she_footR",
+  "she_handL",
+  "she_handR",
+  "she_head",
+  "she_heart",
+  "she_neck",
+  "she_shL",
+  "she_shR",
+  "she_thL",
+  "she_thR",
+  "she_torso",
+  "she_uaL",
+  "she_uaR",
+  "him_umb",
+  "she_umb"
+ ],
+ "glow": [
+  "glow_he",
+  "heartL_he",
+  "glow_him",
+  "heartL_him",
+  "glow_she",
+  "heartL_she"
+ ],
+ "events": [
+  [
+   "him",
+   "step",
+   0.3249999999956116,
+   "R"
+  ],
+  [
+   "him",
+   "step",
+   0.9549999999973675,
+   "L"
+  ],
+  [
+   "him",
+   "step",
+   1.5849999999991224,
+   "R"
+  ],
+  [
+   "him",
+   "step",
+   2.215000000000878,
+   "L"
+  ],
+  [
+   "him",
+   "step",
+   2.8450000000026328,
+   "R"
+  ],
+  [
+   "him",
+   "step",
+   3.4750000000043886,
+   "L"
+  ],
+  [
+   "him",
+   "step",
+   4.105000000006143,
+   "R"
+  ],
+  [
+   "him",
+   "step",
+   8.386363636360167,
+   "R"
+  ],
+  [
+   "him",
+   "step",
+   8.850000000000003,
+   "L"
+  ],
+  [
+   "him",
+   "step",
+   9.313636363639839,
+   "R"
+  ],
+  [
+   "him",
+   "step",
+   9.777272727279664,
+   "L"
+  ],
+  [
+   "him",
+   "step",
+   10.24090909091949,
+   "R"
+  ],
+  [
+   "him",
+   "step",
+   10.704545454559318,
+   "L"
+  ],
+  [
+   "him",
+   "step",
+   11.169495182573648,
+   "R"
+  ],
+  [
+   "him",
+   "step",
+   11.575,
+   "L"
+  ],
+  [
+   "him",
+   "step",
+   14.102175031644176,
+   "R"
+  ],
+  [
+   "him",
+   "step",
+   14.581250000000002,
+   "L"
+  ],
+  [
+   "him",
+   "step",
+   15.542500000000004,
+   "R"
+  ],
+  [
+   "him",
+   "step",
+   16.150000000000002,
+   "L"
+  ],
+  [
+   "him",
+   "step",
+   16.493750000000002,
+   "R"
+  ],
+  [
+   "him",
+   "step",
+   19.568,
+   "R"
+  ],
+  [
+   "him",
+   "step",
+   20.0,
+   "L"
+  ],
+  [
+   "she",
+   "step",
+   4.245454545432489,
+   "L"
+  ],
+  [
+   "she",
+   "step",
+   4.763636363621692,
+   "R"
+  ],
+  [
+   "she",
+   "step",
+   5.281818181810893,
+   "L"
+  ],
+  [
+   "she",
+   "step",
+   5.800000000000093,
+   "R"
+  ],
+  [
+   "she",
+   "step",
+   6.318181818189281,
+   "L"
+  ],
+  [
+   "she",
+   "step",
+   6.836363636378437,
+   "R"
+  ],
+  [
+   "she",
+   "step",
+   7.354545454567593,
+   "L"
+  ],
+  [
+   "she",
+   "step",
+   7.87272727275675,
+   "R"
+  ],
+  [
+   "she",
+   "step",
+   11.864176894137637,
+   "R"
+  ],
+  [
+   "she",
+   "step",
+   12.395094527563751,
+   "L"
+  ],
+  [
+   "she",
+   "step",
+   13.140064128256387,
+   "R"
+  ]
+ ],
+ "music": {
+  "offset": 29.78925,
+  "bpm": 128.0,
+  "phase": 0.258,
+  "k0": 63,
+  "silence": 14.531250000000004,
+  "groove": 15.468750000000004,
+  "ignite": 17.343750000000004,
+  "gap": 22.500000000000004
+ },
+ "days": [
+  {
+   "text": "DAY 1",
+   "t": 0.0
+  },
+  {
+   "text": "DAY 12",
+   "t": 4.233333333333333
+  },
+  {
+   "text": "DAY 47",
+   "t": 7.966666666666667
+  },
+  {
+   "text": "DAY 99",
+   "t": 11.733333333333333
+  },
+  {
+   "text": "DAY 100",
+   "t": 13.6
+  }
+ ],
+ "umbrella": {
+  "A": "him_umb",
+  "B": "she_umb",
+  "over": [
+   16.818750000000005,
+   29.631
+  ]
+ }
+}

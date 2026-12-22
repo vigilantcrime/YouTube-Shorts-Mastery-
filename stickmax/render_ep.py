@@ -22,6 +22,8 @@ ap.add_argument("--step", type=int, default=1)
 ap.add_argument("--spp", type=int, default=16)
 ap.add_argument("--plate-spp", type=int, default=128)
 ap.add_argument("--res", default="720x1280")
+ap.add_argument("--char-scale", type=float, default=1.0,
+                help="size of the moving-character passes relative to --res (sets stay at full size)")
 ap.add_argument("--force", action="store_true")
 args = ap.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:])
 
@@ -42,7 +44,9 @@ TMP = os.path.join(D, "passes"); LIN = os.path.join(D, "lin")
 os.makedirs(TMP, exist_ok=True); os.makedirs(LIN, exist_ok=True)
 
 ob = bpy.data.objects
-chars = [o for o in sc.objects if o.type == 'MESH' and o.name.split("_")[0] in ("he", "she", "him", "scarf")]
+_listed = set(meta.get("chars", []))      # moving props outside the naming scheme
+chars = [o for o in sc.objects if o.type == 'MESH' and (o.name in _listed or
+         o.name.split("_")[0] in ("he", "she", "him", "scarf"))]
 char_names = [o.name for o in chars]
 glow = [ob[n] for n in meta["glow"]]
 casters_all = [o for o in sc.objects if o.type == 'MESH' and (o.name.startswith("set_wall") or
@@ -125,6 +129,14 @@ def write_exr(path, rgb):
         f.write(path)
 
 
+def set_res(scale):
+    """1.0: plates.  args.char_scale: G0 and per-frame character passes."""
+    sc.render.resolution_x, sc.render.resolution_y = int(round(W * scale)), int(round(H * scale))
+
+
+CW, CH = int(round(W * args.char_scale)), int(round(H * args.char_scale))
+
+
 def plate_set(shot, receivers, frame, tag, force=False):
     occ = [o for o in (ob.get("set_lamp"),) if o is not None and o not in receivers]
     # stoops / railings stay real shadow casters near the characters; facades -> proxy
@@ -133,9 +145,9 @@ def plate_set(shot, receivers, frame, tag, force=False):
     pp = os.path.join(TMP, f"{shot['name']}_{tag}_plate.exr")
     gp = os.path.join(TMP, f"{shot['name']}_{tag}_g0.exr")
     if force or not os.path.exists(pp):
-        t = time.time(); ps.plate(pp, args.plate_spp, frame); print(f"  plate {tag} {time.time()-t:.0f}s", flush=True)
+        t = time.time(); set_res(1.0); ps.plate(pp, args.plate_spp, frame); print(f"  plate {tag} {time.time()-t:.0f}s", flush=True)
     if force or not os.path.exists(gp):
-        t = time.time(); ps.g0(gp, max(32, args.spp * 2), frame); print(f"  g0    {tag} {time.time()-t:.0f}s", flush=True)
+        t = time.time(); set_res(args.char_scale); ps.g0(gp, max(32, args.spp * 2), frame); print(f"  g0    {tag} {time.time()-t:.0f}s", flush=True)
     p, _, _ = R.combined(pp); g, _, _ = R.combined(gp)
     return ps, p[..., :3], g[..., :3]
 
@@ -176,7 +188,7 @@ for shot in meta["shots"]:
         out = os.path.join(LIN, f"{f:04d}.exr")
         if os.path.exists(out) and not args.force:
             continue
-        t = time.time()
+        t = time.time(); set_res(args.char_scale)
         # plate / g0 for this frame's light state (light is additive -> blend)
         if len(states) == 1:
             p, g, _ = passes["A"]
@@ -195,25 +207,25 @@ for shot in meta["shots"]:
                 spill.append((o.evaluated_get(dg).matrix_world.translation.copy(), rad))
         ps.prep_r1(f)                         # characters visible as in R1 (plate/G0 hid them)
         vis = [o for o in chars if not o.hide_render]
-        pad = int(48 * W / 720)               # same framing at any resolution
+        pad = int(48 * CW / 720)               # same framing at any resolution
         for attempt in range(3):
             b = R.char_border(sc, vis, frame=f, pad_px=pad, spill=spill)
             if b is not None and (b[1] - b[0]) * (b[3] - b[2]) > 0.62:
                 b = None                               # nearly full frame anyway
             rp = os.path.join(TMP, "r1.exr")
             ps.r1(rp, f, args.spp, b if b is not None else (0, 1, 0, 1))
-            img, a, valid = R.composite(p, g, rp, char_names, border=b, feather_px=int(36 * W / 720))
+            img, a, valid = R.composite(p, g, rp, char_names, border=b, feather_px=int(36 * CW / 720))
             if b is None:
                 break
             # border QA: character coverage must not touch an inner border edge
             x0, x1, y0, y1 = b
-            c0, c1 = int(round(x0 * W)), int(round(x1 * W))
-            r0, r1 = int(round((1 - y1) * H)), int(round((1 - y0) * H))
+            c0, c1 = int(round(x0 * CW)), int(round(x1 * CW))
+            r0, r1 = int(round((1 - y1) * CH)), int(round((1 - y0) * CH))
             touch = 0.0
             if c0 > 0: touch = max(touch, a[r0:r1, c0:c0 + 3].max())
-            if c1 < W: touch = max(touch, a[r0:r1, c1 - 3:c1].max())
+            if c1 < CW: touch = max(touch, a[r0:r1, c1 - 3:c1].max())
             if r0 > 0: touch = max(touch, a[r0:r0 + 3, c0:c1].max())
-            if r1 < H: touch = max(touch, a[r1 - 3:r1, c0:c1].max())
+            if r1 < CH: touch = max(touch, a[r1 - 3:r1, c0:c1].max())
             if touch < 0.01:
                 break
             print(f"   f{f}: character touches border edge ({touch:.2f}) -> re-render with more padding", flush=True)

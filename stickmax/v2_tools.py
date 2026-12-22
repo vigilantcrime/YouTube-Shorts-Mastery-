@@ -10,10 +10,15 @@ import sys, os, json, re
 HERE = os.path.dirname(os.path.abspath(__file__))
 tool, blend = sys.argv[1], sys.argv[2]
 meta = json.load(open(os.path.join(os.path.dirname(os.path.abspath(blend)), "shots.json")))
-names = sorted({n.split("_")[0] for n in meta["chars"]} | {"scarf"})
+names = ["max", "ava", "leo", "kai", "scarf"]
 src = open(os.path.join(HERE, tool)).read()
 tup = "(" + ", ".join(repr(n) for n in names) + ")"
 src2, n = re.subn(r'\(\s*"he",\s*"she",\s*"him",\s*"scarf"\s*\)', tup, src)
+if tool == "qa_scene.py":       # original names back, bun / cap headroom for Ava / Leo
+    k = "bpy.ops.wm.open_mainfile(filepath=blend)"
+    assert k in src2
+    src2 = src2.replace(k, k + '\nfor _o in [o for o in bpy.data.objects if o.get("v2name")]: _o.name = _o["v2name"]')
+    src2 = src2.replace('cn == "she"', 'cn == "ava"').replace('cn == "him"', 'cn == "leo"')
 if n == 0 and tool != "preview.py":
     print("WARNING: no hard-coded name tuple found in", tool)
 sys.argv = [os.path.join(HERE, tool)] + sys.argv[2:]

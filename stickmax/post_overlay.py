@@ -251,7 +251,7 @@ class Overlays:
                 continue
             # dim the frame toward deep navy
             # (light overall so the world keeps its colour, denser band behind the words)
-            yy = (np.arange(out.shape[0], dtype=np.float32) / out.shape[0] - 0.445) / 0.13
+            yy = (np.arange(out.shape[0], dtype=np.float32) / out.shape[0] - (c.get("y", 0.245) + 0.017)) / 0.10
             dim = ((0.26 + 0.34 * np.exp(-yy ** 2)) * a)[:, None, None]
             out *= (1 - dim)
             out += dim * np.array((0.012, 0.018, 0.045), np.float32)
@@ -273,7 +273,7 @@ class Overlays:
                 return main, sub, rl
             main, sub, rl = self.L(("card", i), mk)
             u = ease_out((t - c["t0"]) * self.fps / 8.0)
-            yc = OH * 0.43
+            yc = OH * c.get("y", 0.245)                      # over the building, never across a face
             blit(out, main, OW / 2, yc + (1 - u) * 14, a, scale=1.04 - 0.04 * u)
             blit(out, rl, OW / 2, yc + 58, a)
             if sub is not None:

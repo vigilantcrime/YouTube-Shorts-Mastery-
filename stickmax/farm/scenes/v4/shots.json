@@ -1,0 +1,1226 @@
+{
+ "fps": 30,
+ "dur": 30.8,
+ "nf": 924,
+ "sun": [
+  40.8,
+  50.8
+ ],
+ "shots": [
+  {
+   "name": "s01_give",
+   "t0": 0.0,
+   "t1": 1.508,
+   "cam": "c01",
+   "push": 1.06,
+   "receivers": [
+    "set_ground",
+    "set_shelter",
+    "set_bench",
+    "set_lamp",
+    "set_advert"
+   ]
+  },
+  {
+   "name": "s02_drop",
+   "t0": 1.508,
+   "t1": 2.4455,
+   "cam": "c02",
+   "push": 1.06,
+   "receivers": [
+    "set_ground",
+    "set_shelter",
+    "set_bench",
+    "set_lamp",
+    "set_advert"
+   ]
+  },
+  {
+   "name": "s02b_warm",
+   "t0": 2.4455,
+   "t1": 3.383,
+   "cam": "c02b",
+   "push": 1.06,
+   "receivers": [
+    "set_ground",
+    "set_shelter",
+    "set_bench",
+    "set_lamp",
+    "set_advert"
+   ]
+  },
+  {
+   "name": "s03_bus",
+   "t0": 3.383,
+   "t1": 5.7267,
+   "cam": "c03",
+   "push": 1.05,
+   "receivers": [
+    "set_ground",
+    "set_shelter",
+    "set_bench",
+    "set_lamp",
+    "set_advert"
+   ]
+  },
+  {
+   "name": "s04_turn",
+   "t0": 5.7267,
+   "t1": 6.6642,
+   "cam": "c04",
+   "push": 1.04,
+   "receivers": [
+    "set_ground",
+    "set_shelter",
+    "set_bench",
+    "set_lamp",
+    "set_advert"
+   ]
+  },
+  {
+   "name": "s05_cold",
+   "t0": 6.6642,
+   "t1": 7.133,
+   "cam": "c05",
+   "push": 1.08,
+   "receivers": [
+    "set_ground",
+    "set_shelter",
+    "set_bench",
+    "set_lamp",
+    "set_advert"
+   ]
+  },
+  {
+   "name": "s06_pass3",
+   "t0": 7.133,
+   "t1": 9.9455,
+   "cam": "c06",
+   "push": 1.05,
+   "receivers": [
+    "set_ground",
+    "set_shelter",
+    "set_bench",
+    "set_lamp",
+    "set_advert"
+   ]
+  },
+  {
+   "name": "s07_walk",
+   "t0": 9.9455,
+   "t1": 11.3517,
+   "cam": "c07",
+   "push": 1.04,
+   "receivers": [
+    "set_ground",
+    "set_stoop",
+    "set_iron",
+    "set_lamp"
+   ]
+  },
+  {
+   "name": "s08_pass4",
+   "t0": 11.3517,
+   "t1": 13.2267,
+   "cam": "c08",
+   "push": 1.05,
+   "receivers": [
+    "set_ground",
+    "set_stoop",
+    "set_iron",
+    "set_lamp"
+   ]
+  },
+  {
+   "name": "s09_pass5",
+   "t0": 13.2267,
+   "t1": 15.1017,
+   "cam": "c09",
+   "push": 1.05,
+   "receivers": [
+    "set_ground",
+    "set_stoop",
+    "set_iron",
+    "set_lamp"
+   ]
+  },
+  {
+   "name": "s10_alone",
+   "t0": 15.1017,
+   "t1": 17.9142,
+   "cam": "c10",
+   "push": 1.05,
+   "receivers": [
+    "set_ground",
+    "set_bench",
+    "set_stoop",
+    "set_iron",
+    "set_lamp"
+   ]
+  },
+  {
+   "name": "s11_heart",
+   "t0": 17.9142,
+   "t1": 21.6642,
+   "cam": "c11",
+   "push": 1.08,
+   "receivers": [
+    "set_ground",
+    "set_bench",
+    "set_stoop",
+    "set_iron",
+    "set_lamp"
+   ]
+  },
+  {
+   "name": "s12_high",
+   "t0": 21.6642,
+   "t1": 25.4142,
+   "cam": "c12",
+   "push": 1.05,
+   "receivers": [
+    "set_ground",
+    "set_bench",
+    "set_stoop",
+    "set_iron",
+    "set_lamp"
+   ]
+  },
+  {
+   "name": "s13_umb",
+   "t0": 25.4142,
+   "t1": 28.2267,
+   "cam": "c13",
+   "push": 1.06,
+   "receivers": [
+    "set_ground",
+    "set_bench",
+    "set_stoop",
+    "set_iron",
+    "set_lamp"
+   ]
+  },
+  {
+   "name": "s14_reveal",
+   "t0": 28.2267,
+   "t1": 30.8,
+   "cam": "c14",
+   "push": 1.02,
+   "receivers": [
+    "set_ground",
+    "set_bench",
+    "set_stoop",
+    "set_iron",
+    "set_lamp"
+   ]
+  }
+ ],
+ "chars": [
+  "he_ana_bun",
+  "he_ana_faL",
+  "he_ana_faR",
+  "he_ana_footL",
+  "he_ana_footR",
+  "he_ana_handL",
+  "he_ana_handR",
+  "he_ana_head",
+  "he_ana_heart",
+  "he_ana_neck",
+  "he_ana_shL",
+  "he_ana_shR",
+  "he_ana_thL",
+  "he_ana_thR",
+  "he_ana_torso",
+  "he_ana_uaL",
+  "he_ana_uaR",
+  "he_ben_cap",
+  "he_ben_faL",
+  "he_ben_faR",
+  "he_ben_footL",
+  "he_ben_footR",
+  "he_ben_handL",
+  "he_ben_handR",
+  "he_ben_head",
+  "he_ben_heart",
+  "he_ben_neck",
+  "he_ben_shL",
+  "he_ben_shR",
+  "he_ben_thL",
+  "he_ben_thR",
+  "he_ben_torso",
+  "he_ben_uaL",
+  "he_ben_uaR",
+  "he_cal_faL",
+  "he_cal_faR",
+  "he_cal_footL",
+  "he_cal_footR",
+  "he_cal_handL",
+  "he_cal_handR",
+  "he_cal_head",
+  "he_cal_heart",
+  "he_cal_neck",
+  "he_cal_shL",
+  "he_cal_shR",
+  "he_cal_thL",
+  "he_cal_thR",
+  "he_cal_torso",
+  "he_cal_uaL",
+  "he_cal_uaR",
+  "he_dee_bun",
+  "he_dee_faL",
+  "he_dee_faR",
+  "he_dee_footL",
+  "he_dee_footR",
+  "he_dee_handL",
+  "he_dee_handR",
+  "he_dee_head",
+  "he_dee_heart",
+  "he_dee_neck",
+  "he_dee_shL",
+  "he_dee_shR",
+  "he_dee_thL",
+  "he_dee_thR",
+  "he_dee_torso",
+  "he_dee_uaL",
+  "he_dee_uaR",
+  "he_eli_faL",
+  "he_eli_faR",
+  "he_eli_footL",
+  "he_eli_footR",
+  "he_eli_handL",
+  "he_eli_handR",
+  "he_eli_head",
+  "he_eli_heart",
+  "he_eli_neck",
+  "he_eli_shL",
+  "he_eli_shR",
+  "he_eli_thL",
+  "he_eli_thR",
+  "he_eli_torso",
+  "he_eli_uaL",
+  "he_eli_uaR",
+  "he_max_faL",
+  "he_max_faR",
+  "he_max_footL",
+  "he_max_footR",
+  "he_max_handL",
+  "he_max_handR",
+  "he_max_head",
+  "he_max_heart",
+  "he_max_neck",
+  "he_max_shL",
+  "he_max_shR",
+  "he_max_thL",
+  "he_max_thR",
+  "he_max_torso",
+  "he_max_uaL",
+  "he_max_uaR",
+  "scarf_umb_canopy",
+  "scarf_umb_frame",
+  "scarf_umb_handle"
+ ],
+ "glow": [
+  "glow_he_max",
+  "heartL_he_max",
+  "glow_he_ana",
+  "heartL_he_ana",
+  "glow_he_ben",
+  "heartL_he_ben",
+  "glow_he_cal",
+  "heartL_he_cal",
+  "glow_he_dee",
+  "heartL_he_dee",
+  "glow_he_eli",
+  "heartL_he_eli"
+ ],
+ "events": [
+  [
+   "max",
+   "step",
+   1.553235294117647,
+   "L"
+  ],
+  [
+   "max",
+   "step",
+   1.7238235294117648,
+   "R"
+  ],
+  [
+   "max",
+   "step",
+   1.8944117647058822,
+   "L"
+  ],
+  [
+   "max",
+   "step",
+   2.394934274691358,
+   "R"
+  ],
+  [
+   "max",
+   "step",
+   2.826875,
+   "L"
+  ],
+  [
+   "max",
+   "step",
+   3.185625,
+   "R"
+  ],
+  [
+   "max",
+   "step",
+   3.544375,
+   "L"
+  ],
+  [
+   "max",
+   "step",
+   3.9031249999999997,
+   "R"
+  ],
+  [
+   "max",
+   "step",
+   4.292764089209402,
+   "L"
+  ],
+  [
+   "max",
+   "step",
+   4.675,
+   "R"
+  ],
+  [
+   "ana",
+   "step",
+   2.9258823529411764,
+   "R"
+  ],
+  [
+   "ana",
+   "step",
+   3.0905882352941174,
+   "L"
+  ],
+  [
+   "ana",
+   "step",
+   3.2552941176470584,
+   "R"
+  ],
+  [
+   "ana",
+   "step",
+   3.7399999999999998,
+   "R"
+  ],
+  [
+   "ana",
+   "step",
+   4.175,
+   "L"
+  ],
+  [
+   "ana",
+   "step",
+   6.208775,
+   "L"
+  ],
+  [
+   "ana",
+   "step",
+   6.723125,
+   "R"
+  ],
+  [
+   "ana",
+   "step",
+   6.995,
+   "L"
+  ],
+  [
+   "ana",
+   "step",
+   22.455036743095384,
+   "L"
+  ],
+  [
+   "ana",
+   "step",
+   22.961742450759328,
+   "R"
+  ],
+  [
+   "ana",
+   "step",
+   23.369570751265545,
+   "L"
+  ],
+  [
+   "ana",
+   "step",
+   23.777399051771763,
+   "R"
+  ],
+  [
+   "ana",
+   "step",
+   24.185227352277984,
+   "L"
+  ],
+  [
+   "ana",
+   "step",
+   24.5930556527842,
+   "R"
+  ],
+  [
+   "ana",
+   "step",
+   25.04918406934299,
+   "L"
+  ],
+  [
+   "ana",
+   "step",
+   25.504798103543532,
+   "R"
+  ],
+  [
+   "ana",
+   "step",
+   28.196624999999997,
+   "L"
+  ],
+  [
+   "ana",
+   "step",
+   28.621875,
+   "R"
+  ],
+  [
+   "ana",
+   "step",
+   28.8,
+   "L"
+  ],
+  [
+   "ben",
+   "step",
+   5.750462962962962,
+   "R"
+  ],
+  [
+   "ben",
+   "step",
+   5.870833333333333,
+   "L"
+  ],
+  [
+   "ben",
+   "step",
+   5.991203703703703,
+   "R"
+  ],
+  [
+   "ben",
+   "step",
+   6.111574074074074,
+   "L"
+  ],
+  [
+   "ben",
+   "step",
+   6.231944444444444,
+   "R"
+  ],
+  [
+   "ben",
+   "step",
+   6.751018695652173,
+   "L"
+  ],
+  [
+   "ben",
+   "step",
+   7.19,
+   "R"
+  ],
+  [
+   "ben",
+   "step",
+   7.595189082196062,
+   "L"
+  ],
+  [
+   "ben",
+   "step",
+   7.875,
+   "R"
+  ],
+  [
+   "ben",
+   "step",
+   11.81075,
+   "R"
+  ],
+  [
+   "ben",
+   "step",
+   12.25625,
+   "L"
+  ],
+  [
+   "ben",
+   "step",
+   12.475,
+   "R"
+  ],
+  [
+   "ben",
+   "step",
+   21.28923392881388,
+   "L"
+  ],
+  [
+   "ben",
+   "step",
+   21.777252181494134,
+   "R"
+  ],
+  [
+   "ben",
+   "step",
+   22.162086969156892,
+   "L"
+  ],
+  [
+   "ben",
+   "step",
+   22.546921756819646,
+   "R"
+  ],
+  [
+   "ben",
+   "step",
+   22.931756544482404,
+   "L"
+  ],
+  [
+   "ben",
+   "step",
+   23.316591332145162,
+   "R"
+  ],
+  [
+   "ben",
+   "step",
+   23.701426119807916,
+   "L"
+  ],
+  [
+   "ben",
+   "step",
+   24.086260907470674,
+   "R"
+  ],
+  [
+   "ben",
+   "step",
+   24.47109569513343,
+   "L"
+  ],
+  [
+   "ben",
+   "step",
+   24.85593048279619,
+   "R"
+  ],
+  [
+   "ben",
+   "step",
+   25.240765270458944,
+   "L"
+  ],
+  [
+   "ben",
+   "step",
+   25.67959525695568,
+   "R"
+  ],
+  [
+   "ben",
+   "step",
+   26.11801745195308,
+   "L"
+  ],
+  [
+   "ben",
+   "step",
+   28.64,
+   "L"
+  ],
+  [
+   "ben",
+   "step",
+   29.05,
+   "R"
+  ],
+  [
+   "cal",
+   "step",
+   9.40625,
+   "L"
+  ],
+  [
+   "cal",
+   "step",
+   9.53125,
+   "R"
+  ],
+  [
+   "cal",
+   "step",
+   9.65625,
+   "L"
+  ],
+  [
+   "cal",
+   "step",
+   9.78125,
+   "R"
+  ],
+  [
+   "cal",
+   "step",
+   10.238798614130435,
+   "R"
+  ],
+  [
+   "cal",
+   "step",
+   10.6565625,
+   "L"
+  ],
+  [
+   "cal",
+   "step",
+   11.0334375,
+   "R"
+  ],
+  [
+   "cal",
+   "step",
+   11.415062866210937,
+   "L"
+  ],
+  [
+   "cal",
+   "step",
+   11.725,
+   "R"
+  ],
+  [
+   "cal",
+   "step",
+   13.025,
+   "L"
+  ],
+  [
+   "cal",
+   "step",
+   13.125,
+   "R"
+  ],
+  [
+   "cal",
+   "step",
+   13.225,
+   "L"
+  ],
+  [
+   "cal",
+   "step",
+   13.325,
+   "R"
+  ],
+  [
+   "cal",
+   "step",
+   13.625549801974346,
+   "L"
+  ],
+  [
+   "cal",
+   "step",
+   14.00625,
+   "R"
+  ],
+  [
+   "cal",
+   "step",
+   14.175,
+   "L"
+  ],
+  [
+   "cal",
+   "step",
+   20.65252949489099,
+   "L"
+  ],
+  [
+   "cal",
+   "step",
+   21.156270282059264,
+   "R"
+  ],
+  [
+   "cal",
+   "step",
+   21.560450470098772,
+   "L"
+  ],
+  [
+   "cal",
+   "step",
+   21.96463065813828,
+   "R"
+  ],
+  [
+   "cal",
+   "step",
+   22.368810846177787,
+   "L"
+  ],
+  [
+   "cal",
+   "step",
+   22.772991034217295,
+   "R"
+  ],
+  [
+   "cal",
+   "step",
+   23.177171222256806,
+   "L"
+  ],
+  [
+   "cal",
+   "step",
+   23.581351410296314,
+   "R"
+  ],
+  [
+   "cal",
+   "step",
+   23.98553159833582,
+   "L"
+  ],
+  [
+   "cal",
+   "step",
+   24.38971178637533,
+   "R"
+  ],
+  [
+   "cal",
+   "step",
+   24.793891974414837,
+   "L"
+  ],
+  [
+   "cal",
+   "step",
+   25.198072162454345,
+   "R"
+  ],
+  [
+   "cal",
+   "step",
+   25.602252350493853,
+   "L"
+  ],
+  [
+   "cal",
+   "step",
+   26.055599958413215,
+   "R"
+  ],
+  [
+   "cal",
+   "step",
+   26.508522632553117,
+   "L"
+  ],
+  [
+   "cal",
+   "step",
+   28.484,
+   "L"
+  ],
+  [
+   "cal",
+   "step",
+   28.950000000000003,
+   "R"
+  ],
+  [
+   "dee",
+   "step",
+   13.06574074074074,
+   "R"
+  ],
+  [
+   "dee",
+   "step",
+   13.158333333333333,
+   "L"
+  ],
+  [
+   "dee",
+   "step",
+   13.250925925925925,
+   "R"
+  ],
+  [
+   "dee",
+   "step",
+   13.343518518518518,
+   "L"
+  ],
+  [
+   "dee",
+   "step",
+   13.43611111111111,
+   "R"
+  ],
+  [
+   "dee",
+   "step",
+   14.386,
+   "R"
+  ],
+  [
+   "dee",
+   "step",
+   14.65,
+   "L"
+  ],
+  [
+   "dee",
+   "step",
+   20.14810929452628,
+   "L"
+  ],
+  [
+   "dee",
+   "step",
+   20.6466230193585,
+   "R"
+  ],
+  [
+   "dee",
+   "step",
+   21.044371698930835,
+   "L"
+  ],
+  [
+   "dee",
+   "step",
+   21.44212037850317,
+   "R"
+  ],
+  [
+   "dee",
+   "step",
+   21.839869058075504,
+   "L"
+  ],
+  [
+   "dee",
+   "step",
+   22.237617737647838,
+   "R"
+  ],
+  [
+   "dee",
+   "step",
+   22.635366417220173,
+   "L"
+  ],
+  [
+   "dee",
+   "step",
+   23.033115096792507,
+   "R"
+  ],
+  [
+   "dee",
+   "step",
+   23.430863776364838,
+   "L"
+  ],
+  [
+   "dee",
+   "step",
+   23.828612455937172,
+   "R"
+  ],
+  [
+   "dee",
+   "step",
+   24.226361135509507,
+   "L"
+  ],
+  [
+   "dee",
+   "step",
+   24.62410981508184,
+   "R"
+  ],
+  [
+   "dee",
+   "step",
+   25.021858494654175,
+   "L"
+  ],
+  [
+   "dee",
+   "step",
+   25.41960717422651,
+   "R"
+  ],
+  [
+   "dee",
+   "step",
+   25.817355853798844,
+   "L"
+  ],
+  [
+   "dee",
+   "step",
+   26.21510453337118,
+   "R"
+  ],
+  [
+   "dee",
+   "step",
+   26.66349830072034,
+   "L"
+  ],
+  [
+   "dee",
+   "step",
+   27.11172755272968,
+   "R"
+  ],
+  [
+   "dee",
+   "step",
+   28.584,
+   "L"
+  ],
+  [
+   "dee",
+   "step",
+   29.05,
+   "R"
+  ],
+  [
+   "eli",
+   "step",
+   15.343926753246754,
+   "R"
+  ],
+  [
+   "eli",
+   "step",
+   15.900227272727273,
+   "L"
+  ],
+  [
+   "eli",
+   "step",
+   16.367045454545455,
+   "R"
+  ],
+  [
+   "eli",
+   "step",
+   16.83386363636364,
+   "L"
+  ],
+  [
+   "eli",
+   "step",
+   17.30068181818182,
+   "R"
+  ],
+  [
+   "eli",
+   "step",
+   17.767500000000002,
+   "L"
+  ],
+  [
+   "eli",
+   "step",
+   18.234318181818182,
+   "R"
+  ],
+  [
+   "eli",
+   "step",
+   18.701136363636365,
+   "L"
+  ],
+  [
+   "eli",
+   "step",
+   19.167954545454545,
+   "R"
+  ],
+  [
+   "eli",
+   "step",
+   19.634772727272725,
+   "L"
+  ],
+  [
+   "eli",
+   "step",
+   20.10159090909091,
+   "R"
+  ],
+  [
+   "eli",
+   "step",
+   20.568409090909093,
+   "L"
+  ],
+  [
+   "eli",
+   "step",
+   21.035227272727273,
+   "R"
+  ],
+  [
+   "eli",
+   "step",
+   21.502045454545456,
+   "L"
+  ],
+  [
+   "eli",
+   "step",
+   21.96886363636364,
+   "R"
+  ],
+  [
+   "eli",
+   "step",
+   22.43568181818182,
+   "L"
+  ],
+  [
+   "eli",
+   "step",
+   22.902500000000003,
+   "R"
+  ],
+  [
+   "eli",
+   "step",
+   23.369318181818183,
+   "L"
+  ],
+  [
+   "eli",
+   "step",
+   23.836136363636363,
+   "R"
+  ],
+  [
+   "eli",
+   "step",
+   24.302954545454547,
+   "L"
+  ],
+  [
+   "eli",
+   "step",
+   24.76977272727273,
+   "R"
+  ],
+  [
+   "eli",
+   "step",
+   25.27201298701299,
+   "L"
+  ],
+  [
+   "eli",
+   "step",
+   25.770000000000003,
+   "R"
+  ]
+ ],
+ "transfers": [
+  {
+   "grab": 1.0392499999999956,
+   "rel": 1.3,
+   "ign": 2.4454999999999956
+  },
+  {
+   "grab": 4.85,
+   "rel": 5.05,
+   "ign": 5.257999999999996
+  },
+  {
+   "grab": 8.6,
+   "rel": 8.8,
+   "ign": 9.007999999999996
+  },
+  {
+   "grab": 12.35,
+   "rel": 12.55,
+   "ign": 12.757999999999996
+  },
+  {
+   "grab": 13.85,
+   "rel": 14.0,
+   "ign": 14.164249999999996
+  }
+ ],
+ "over": [
+  25.95,
+  26.55
+ ],
+ "music": {
+  "offset": 70.0,
+  "bpm": 128.0,
+  "phase": 0.258,
+  "drop": 1.5079999999999956,
+  "stutter": [
+   0.10174999999999557,
+   0.5704999999999956,
+   1.0392499999999956
+  ],
+  "dip": 6.664249999999996,
+  "drop2": 9.007999999999996,
+  "melodic": 14.164249999999996,
+  "fade": 28.226749999999996,
+  "ignitions": [
+   2.4454999999999956,
+   5.257999999999996,
+   9.007999999999996,
+   12.757999999999996,
+   14.164249999999996,
+   27.289249999999996
+  ]
+ }
+}

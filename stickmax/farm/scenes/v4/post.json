@@ -1,0 +1,118 @@
+{
+ "lightning": [
+  6.664,
+  19.25
+ ],
+ "rain": [
+  [
+   0.0,
+   1.0
+  ],
+  [
+   26.2,
+   1.0
+  ],
+  [
+   30.8,
+   0.55
+  ]
+ ],
+ "shake": [
+  1.508,
+  9.008
+ ],
+ "captions": [
+  {
+   "t0": 0.1,
+   "t1": 4.4,
+   "text": "He gave away his umbrella.",
+   "style": "regular",
+   "line": 0,
+   "pos": "top"
+  },
+  {
+   "t0": 0.5704999999999956,
+   "t1": 4.4,
+   "text": "Watch where it goes.",
+   "style": "bolditalic",
+   "line": 1,
+   "pos": "top"
+  },
+  {
+   "t0": 15.35,
+   "t1": 21.5,
+   "text": "He never asked for it back.",
+   "style": "regular",
+   "line": 0,
+   "pos": "top"
+  },
+  {
+   "t0": 16.3,
+   "t1": 21.5,
+   "text": "He just sat in the rain.",
+   "style": "bolditalic",
+   "line": 1,
+   "pos": "top"
+  }
+ ],
+ "counter": [
+  {
+   "t0": 1.508,
+   "t1": 5.258,
+   "label": "PASSED ON",
+   "value": "1"
+  },
+  {
+   "t0": 5.258,
+   "t1": 9.008,
+   "label": "PASSED ON",
+   "value": "2"
+  },
+  {
+   "t0": 9.008,
+   "t1": 12.758,
+   "label": "PASSED ON",
+   "value": "3"
+  },
+  {
+   "t0": 12.758,
+   "t1": 14.164,
+   "label": "PASSED ON",
+   "value": "4"
+  },
+  {
+   "t0": 14.164,
+   "t1": 16.9,
+   "label": "PASSED ON",
+   "value": "5"
+  },
+  {
+   "t0": 26.4,
+   "t1": 27.289,
+   "label": "PASSED ON",
+   "value": "5"
+  },
+  {
+   "t0": 27.289,
+   "t1": 30.8,
+   "label": "CAME BACK",
+   "value": "6"
+  }
+ ],
+ "twist": {
+  "words": [
+   "Kindness",
+   "always",
+   "comes back."
+  ],
+  "times": [
+   27.289,
+   28.227,
+   29.164
+  ],
+  "t1": 30.8,
+  "style": "gold"
+ },
+ "title": "Kindness always comes back",
+ "watermark": "@TheStickMaxTV"
+}

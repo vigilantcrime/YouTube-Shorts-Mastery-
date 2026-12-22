@@ -176,8 +176,8 @@ LENS = {"torso": A.LS, "neck": A.NECK - A.HEAD_R * 0.7, "uaL": A.UA, "faL": A.FA
 
 
 class Body:
-    def __init__(self, name, scarf=False, bun=False, cap=False, grey=(0.30, 0.32, 0.37),
-                 white=(0.86, 0.88, 0.92), heart=True):
+    def __init__(self, name, scarf=False, bun=False, cap=False, grey=COLD,
+                 white=WARM, heart=True):
         self.name = name
         self.coll = collection("Char_" + name)
         self.mat = body_material("body_" + name, grey, white)

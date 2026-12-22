@@ -5,8 +5,10 @@
 # Call it again (same arguments) until it prints DONE or FAILED.
 set -uo pipefail
 cd "$(dirname "$0")/.."
-EP=$1 BUILD=$2 BLEND=$3 F0=$4 F1=$5 RES=${6:-1080x1920} SPP=${7:-12}
-W=out/worker_${EP}_$F0; mkdir -p "$W"
+EP=$1 BUILD=$2 BLEND=$3 F0=$4 F1=$5 RES=${6:-1080x1920} SPP=${7:-8}
+# fingerprint of scene + renderer: a changed scene never reuses old frames
+H=$(cat farm/scenes/$EP/* render_ep.py render3d.py post.py post_overlay.py 2>/dev/null | sha1sum | cut -c1-8)
+W=out/worker_${EP}_${F0}_$H; OUT=out/${EP}_$H; mkdir -p "$W"
 if [[ "${WORKER_INNER:-}" != 1 ]]; then
   if [[ ! -f $W/pid ]]; then
     WORKER_INNER=1 setsid nohup bash farm/worker.sh "$@" > "$W/log" 2>&1 < /dev/null &
@@ -17,21 +19,16 @@ if [[ "${WORKER_INNER:-}" != 1 ]]; then
     kill -0 "$(cat "$W/pid")" 2>/dev/null || { [[ -f $W/ok ]] && continue; echo FAILED; tail -25 "$W/log"; exit 1; }
     sleep 5
   done
-  echo "RUNNING $(ls "out/$EP/lin" 2>/dev/null | wc -l)/$((F1 - F0 + 1)) frames. Run the same command again."; exit 0
+  echo "RUNNING $(ls "$OUT/lin" 2>/dev/null | wc -l)/$((F1 - F0 + 1)) frames. Run the same command again."; exit 0
 fi
 set -e
 python3 -c "import bpy, cv2, OpenEXR" 2>/dev/null || pip install -q -r requirements.txt
 command -v ffmpeg >/dev/null || { apt-get update -qq; apt-get install -y -qq ffmpeg; }
-if [[ -d farm/scenes/$EP ]]; then                    # frozen scene: every machine renders the identical blend
-  mkdir -p "out/$EP"; cp farm/scenes/$EP/* "out/$EP/"
-else
-  python3 "$BUILD" > "$W/build.log" 2>&1 || { tail -20 "$W/build.log"; exit 1; }
-  grep -q "QA: clean" "$W/build.log" || { echo "motion QA not clean"; tail -20 "$W/build.log"; exit 1; }
-fi
-[[ -f out/$EP/post.json ]] || cp "episodes/$EP/post.json" "out/$EP/post.json"
-python3 -u render_ep.py "$BLEND" --frames "$F0,$F1" --res "$RES" --spp "$SPP" --plate-spp 96 2>&1 | grep -vE "^Fra|Saved:|^\s*$"
+[[ -d farm/scenes/$EP ]] || { echo "no frozen scene for $EP"; exit 1; }   # every machine renders the identical blend
+mkdir -p "$OUT"; cp farm/scenes/$EP/* "$OUT/"
+python3 -u render_ep.py "$OUT/$(basename "$BLEND")" --frames "$F0,$F1" --res "$RES" --char-scale 0.6667 --spp "$SPP" --plate-spp 48 2>&1 | grep -vE "^Fra|Saved:|^\s*$"
 SEG=$(printf "%s_seg_%04d_%04d.mkv" "$EP" "$F0" "$F1"); mkdir -p "../segments"
-python3 post.py "out/$EP" --frames "$F0,$F1" --segment "../segments/$SEG" --jobs 4
+python3 post.py "$OUT" --frames "$F0,$F1" --segment "../segments/$SEG" --jobs 4
 n=$(ffprobe -v error -count_packets -select_streams v:0 -show_entries stream=nb_read_packets -of csv=p=0 "../segments/$SEG")
 [[ "$n" == "$((F1 - F0 + 1))" ]] || { echo "segment has $n frames"; exit 1; }
 cd ..

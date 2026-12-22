@@ -54,18 +54,22 @@ FEET_Y = BY - 0.47
 LAMP = (7.0, 0.65)
 
 # chain spots (pelvis ground positions)
-MAX0 = (6.95, 1.22)                  # hook, under the lamp
-ANA0 = (6.12, 1.22)
-BEN0 = (4.00, 0.52)                  # in front of the bus shelter, in the rain
-ANA1 = (4.83, 0.50)
+MAX0 = (6.55, 0.42)                  # hook, between the lit shelter and the lamp
+ANA0 = (5.72, 0.42)
+BEN0 = (4.00, 0.40)                  # in front of the bus shelter, in the rain
+ANA1 = (4.83, 0.38)
 CAL0 = (1.25, 0.62)                  # left of the shelter, "Open" neon behind
-BEN1 = (2.08, 0.50)
+BEN1 = (2.12, 0.46)
 DEE0 = (-2.35, 0.75)                 # in front of the stoops
-CAL1 = (-1.52, 0.72)
+CAL1 = (-1.48, 0.72)
 ELI0 = (-3.20, 0.78)                 # right behind dee
 E_END = (9.72, 0.52)                 # eli holds the umbrella over max
 # where the chain gathers at the end (left of the bench, in the rain)
-FINAL = {"ana": (8.48, 1.22), "ben": (7.86, 0.86), "cal": (6.55, 0.60), "dee": (7.42, 1.27)}
+WAIT = {"ana": (8.45, 1.12), "ben": (8.17, 0.56), "cal": (7.86, 1.22), "dee": (7.56, 0.66)}      # just out of frame
+FINAL = {"ana": (9.27, 0.66), "ben": (8.84, 0.56), "cal": (8.27, 1.00), "dee": (7.88, 0.68)}     # they step in together
+BEN2 = (2.02, 1.48)                  # where they step aside after giving (out of the return lane)
+CAL2 = (-0.65, 1.22)
+DEE2 = (DEE0[0] + 0.08, DEE0[1] + 0.5)
 
 
 def yaw_to(a, b):
@@ -87,7 +91,28 @@ def cold(ch, t, lean=12.0, head_p=22.0, head_y=0.0):
     ch.key(t, lean=lean, head_p=head_p, head_y=head_y, **HUG)
 
 
-def foot_step(ch, sd, t_lift, t_land, tgt_xy, yaw, lift=0.045):
+SHIVERS = []
+
+
+def shiver(*a, **k):
+    """queued, applied after all posing: it keys the hands on every frame, so
+    any hand key set later inside its window would pop for a single frame"""
+    k["amp"] = 0.6 * k.get("amp", 1.0)
+    SHIVERS.append((a, k))
+
+
+def unwrap_feet(c):
+    """foot yaw keys -> one continuous angle.  (walk() restarts a step from the
+    wrapped heading; the interpolation then spun a planted foot by 360 deg.)"""
+    for sd in "LR":
+        k = c.T["fyaw" + sd].k
+        tk = sorted(k)
+        v = np.degrees(np.unwrap(np.radians([k[t][0] for t in tk])))
+        for t, a in zip(tk, v):
+            k[t] = np.array([a])
+
+
+def foot_step(ch, sd, t_lift, t_land, tgt_xy, yaw, lift=0.045, sense=0):
     nm = "foot" + sd
     src = ch.T[nm].at(t_lift).copy()
     y0 = ch.T["fyaw" + sd].at(t_lift)[0]
@@ -99,7 +124,10 @@ def foot_step(ch, sd, t_lift, t_land, tgt_xy, yaw, lift=0.045):
     hz = A.sstep(np.clip((uu - 0.06) / 0.84, 0, 1) ** 0.9)
     pos = src[None] + (tgt - src)[None] * hz[:, None]
     pos[:, 2] += lift * np.sin(np.pi * np.clip(uu, 0, 1) ** 0.8) ** 1.3
-    fy = y0 + ((yaw - y0 + 180) % 360 - 180) * A.sstep(uu)
+    dy = (yaw - y0 + 180) % 360 - 180
+    if sense and dy * sense < -90:           # turn the same way round as the body
+        dy += 360 * sense
+    fy = y0 + dy * A.sstep(uu)
     for k in (nm, "fyaw" + sd, "fpitch" + sd):
         ch.T[k].clear(t_lift, t_land + 0.05)
     ch.T[nm].key(t_lift - 1e-3, src)
@@ -113,14 +141,14 @@ def foot_step(ch, sd, t_lift, t_land, tgt_xy, yaw, lift=0.045):
     ch.events.append(("step", float(t_land), sd))
 
 
-def pivot(ch, t0, t1, yaw1, width=0.1, direction=None):
+def pivot(ch, t0, t1, yaw1, width=0.1, direction=None, maxstep=60.0):
     """turn on the spot with small stepping feet (no foot ever slides)."""
     x, y = ch.T["root"].at(t0)
     yaw0 = ch.T["yaw"].at(t0)[0]
     d = ((yaw1 - yaw0 + 180) % 360) - 180
     if direction is not None and np.sign(d) != direction and abs(d) > 1:
         d = d - 360 * np.sign(d)
-    n = int(math.ceil(abs(d) / 60.0))
+    n = int(math.ceil(abs(d) / maxstep))
     n = max(n, 1)
     fr = [(k + 1) / n for k in range(n)] + [1.0]
     side = "L" if d > 0 else "R"
@@ -131,7 +159,7 @@ def pivot(ch, t0, t1, yaw1, width=0.1, direction=None):
         lv = np.array([-math.sin(ya), math.cos(ya)])
         off = width if side == "L" else -width
         tl = t0 + k * dt
-        foot_step(ch, side, tl, tl + dt * 1.25, np.array([x, y]) + lv * off, yk)
+        foot_step(ch, side, tl, tl + dt * 1.25, np.array([x, y]) + lv * off, yk, sense=np.sign(d))
         side = "R" if side == "L" else "L"
     tt = np.linspace(t0, t1, 16)
     ch.T["yaw"].clear(t0 + 1e-4, t1)
@@ -183,7 +211,7 @@ OWN = [("max", "R", U.GRIP_HI), ("ana", "L", 0.0), ("ben", "R", U.GRIP_HI),
        ("cal", "L", 0.0), ("dee", "R", U.GRIP_HI), ("eli", "L", 0.0)]
 # transfers: giver -> receiver: extend start, receiver grip, giver lets go, drawn in, ignition
 XF = [
-    dict(ext=0.00, grab=T_STUT[2], rel=1.30, draw=1.85, ign=T_DROP),
+    dict(ext=0.00, grab=T_STUT[2], rel=1.30, draw=1.85, ign=bt(154)),
     dict(ext=4.30, grab=4.85, rel=5.05, draw=5.55, ign=bt(160)),
     dict(ext=8.05, grab=8.60, rel=8.80, draw=9.30, ign=T_DROP2),
     dict(ext=11.85, grab=12.35, rel=12.55, draw=13.00, ign=bt(176)),
@@ -197,21 +225,22 @@ mx.key(0.0, head_p=6)
 look(mx, 0.35, head_pos(ana, 0.3) + [0, 0, -0.05])
 mx.key(1.0, lean=6)
 # steps out into the rain on the drop
-mx.walk(1.62, 4.45, [MAX0, (7.62, 1.32), (9.05, 0.62), (MX, FEET_Y)], first="R", end_yaw=-90.0,
+pivot(mx, 1.34, 1.92, -10.0, direction=1, maxstep=95.0)
+mx.walk(1.93, 4.80, [MAX0, (7.25, 0.22), (8.2, 0.30), (9.25, 0.62), (MX, FEET_Y)], first="R", end_yaw=-90.0,
         lift=0.09, arm_swing=14.0, settle=0.25)
-mx.key(1.62, head_y=-20, head_p=-6)
+mx.key(1.60, head_y=-20, head_p=-6)
 mx.key(2.6, head_y=10, head_p=2)
-mx.key(4.75, lean=5, root=[MX, FEET_Y], hip_h=A.STAND_H, head_y=0, head_p=6)
-mx.key(5.2, lean=32, root=[MX, PEL_Y - 0.22], hip_h=PEL_H + 0.06)
-mx.key(5.7, lean=8, root=[MX, PEL_Y], hip_h=PEL_H, **KNEES)
-mx.key(6.4, head_p=10, head_y=-6)
+mx.key(5.10, lean=5, root=[MX, FEET_Y], hip_h=A.STAND_H, head_y=0, head_p=6)
+mx.key(5.55, lean=32, root=[MX, PEL_Y - 0.22], hip_h=PEL_H + 0.06)
+mx.key(6.05, lean=8, root=[MX, PEL_Y], hip_h=PEL_H, **KNEES)
+mx.key(6.8, head_p=10, head_y=-6)
 mx.key(10.5, head_p=12, head_y=-4)
 mx.key(T_MELO, lean=9, head_p=14, head_y=-2)
 cold(mx, 17.4, lean=13, head_p=22, head_y=-4)
 mx.key(17.4, wL=0, wR=0)
 cold(mx, 21.0, lean=17, head_p=28, head_y=-2)
 cold(mx, 25.6, lean=18, head_p=30, head_y=0)
-A.add_shiver(mx, 16.8, 26.4, amp=0.8, seed=21)
+shiver(mx, 16.8, 26.4, amp=0.8, seed=21)
 # the rain stops hitting him: he looks up at the umbrella, then at eli
 mx.key(26.25, head_p=26, head_y=0)
 mx.key(26.85, head_p=-22, head_y=-14, lean=12)
@@ -221,26 +250,25 @@ mx.key(30.8, head_p=-3, head_y=-50, head_r=-7, lean=6)
 
 # --- ANA: cold under the lamp, receives, walks to the bus stop, gives to ben
 cold(ana, 0.0, lean=12, head_p=24, head_y=8)
-A.add_shiver(ana, 0.0, T_DROP + 0.2, amp=1.0, seed=3)
+shiver(ana, 0.0, XF[0]["ign"] + 0.2, amp=1.0, seed=3)
 look(ana, 0.45, head_pos(mx, 0.4) + [0, 0, -0.1])
 ana.key(0.28, **HUG)
 ana.key(0.6, handL=[0.18, 0.13, -0.32], elbowL=[-0.2, 0.7, -0.6], handR=[0.05, -0.17, -0.5])
-ana.key(T_DROP + 0.2, lean=4)
-look(ana, T_DROP + 0.25, head_pos(mx, 1.9) + [0, 0, -0.1])
-ana.walk(1.95, 4.25, [ANA0, (5.62, 0.60), (3.95 + 0.88 + 0.35, 0.47), ANA1], first="R",
+ana.key(XF[0]["ign"] + 0.3, lean=4)
+look(ana, T_DROP + 0.35, head_pos(mx, 1.9) + [0, 0, -0.1])
+pivot(ana, 2.72, 3.28, 180.0, direction=-1, maxstep=95.0)
+ana.walk(3.30, 4.30, [ANA0, (5.30, 0.40), ANA1], first="R",
          end_yaw=180.0, lift=0.09, arm_swing=16.0, settle=0.25)
 look(ana, 3.6, head_pos(ben, 3.6))
 look(ana, 5.4, head_pos(ben, 5.4) + [0, 0, 0.05])
-ana.key(6.4, head_y=-30, head_p=4)
 # watches ben go, then rests under the shelter (dry, glowing) until the end
-ana.walk(7.2, 9.2, [ANA1, (4.75, 1.0), (BUS_X + 0.95, 1.75)], first="L",
-         end_yaw=-90.0, lift=0.08, arm_swing=12.0, settle=0.25)
-ana.key(9.6, head_y=40, head_p=4)
-ana.key(14.0, head_y=60, head_p=2)
+ana.walk(5.85, 7.12, [ANA1, (4.75, 1.0), (BUS_X + 0.62, 1.64)], first="L",
+         end_yaw=172.0, lift=0.08, arm_swing=12.0, settle=0.25)
+ana.key(9.6, head_y=0, head_p=4)
 
 # --- BEN: cold in front of the shelter
 cold(ben, 0.0, lean=12, head_p=26, head_y=-10)
-A.add_shiver(ben, 0.0, bt(160) + 0.2, amp=1.0, seed=5)
+shiver(ben, 0.0, bt(160) + 0.2, amp=1.0, seed=5)
 look(ben, 3.3, head_pos(ana, 3.3) + [0, 0, -0.15])
 ben.key(3.9, head_p=8)
 ben.key(4.05, lean=10, **HUG)
@@ -248,26 +276,29 @@ ben.key(4.45, handR=[0.18, -0.14, -0.32], elbowR=[-0.2, -0.7, -0.6], handL=[0.05
 look(ben, bt(160) + 0.2, head_pos(ana, 5.4))
 ben.key(bt(160) + 0.2, lean=4)
 pivot(ben, 5.6, 6.25, 180.0, direction=-1)
-ben.walk(6.38, 8.0, [BEN0, (2.9, 0.40), BEN1], first="L", end_yaw=180.0, lift=0.09, arm_swing=14.0, settle=0.25)
+ben.walk(6.38, 8.0, [BEN0, (2.9, 0.38), BEN1], first="L", end_yaw=180.0, lift=0.09, arm_swing=14.0, settle=0.25)
 look(ben, 7.4, head_pos(cal, 7.4))
 look(ben, 9.3, head_pos(cal, 9.3) + [0, 0, 0.05])
+ben.walk(11.5, 12.6, [BEN1, BEN2], first="R", end_yaw=165.0, lift=0.08, arm_swing=10.0, settle=0.25)
 
 # --- CAL: cold by the "Open" window, left of the shelter
 cold(cal, 0.0, lean=14, head_p=26, head_y=6)
-A.add_shiver(cal, 0.0, T_DROP2 + 0.2, amp=1.1, seed=7)
+shiver(cal, 0.0, T_DROP2 + 0.2, amp=1.1, seed=7)
 cal.key(6.66, head_p=30, head_y=4)            # the dropout beat: alone, head down
 look(cal, 7.55, head_pos(ben, 7.55) + [0, 0, -0.15])
 cal.key(7.85, lean=12, **HUG)
 cal.key(8.2, handL=[0.18, 0.13, -0.32], elbowL=[-0.2, 0.7, -0.6], handR=[0.05, -0.17, -0.5])
 look(cal, T_DROP2 + 0.2, head_pos(ben, 9.0))
 cal.key(T_DROP2 + 0.2, lean=4)
-pivot(cal, 9.3, 9.9, 180.0, direction=1)
-cal.walk(10.02, 11.85, [CAL0, (0.2, 0.52), CAL1], first="R", end_yaw=180.0, lift=0.09, arm_swing=14.0, settle=0.25)
+pivot(cal, 9.25, 9.8, 180.0, direction=1)
+cal.walk(9.84, 11.85, [CAL0, (0.2, 0.52), CAL1], first="R", end_yaw=180.0, lift=0.09, arm_swing=14.0, settle=0.25)
 look(cal, 11.2, head_pos(dee, 11.2))
+pivot(cal, 12.9, 13.34, 20.0, direction=1, maxstep=95.0)
+cal.walk(13.36, 14.3, [CAL1, CAL2], first="L", end_yaw=20.0, lift=0.08, arm_swing=10.0, settle=0.25)
 
 # --- DEE: cold in front of the stoops, gives it on at once to eli behind him
 cold(dee, 0.0, lean=12, head_p=24, head_y=-12)
-A.add_shiver(dee, 0.0, bt(176) + 0.2, amp=1.0, seed=9)
+shiver(dee, 0.0, bt(176) + 0.2, amp=1.0, seed=9)
 look(dee, 11.0, head_pos(cal, 11.0) + [0, 0, -0.15])
 dee.key(11.6, lean=10, **HUG)
 dee.key(11.95, handR=[0.18, -0.13, -0.32], elbowR=[-0.2, -0.7, -0.6], handL=[0.05, 0.17, -0.5])
@@ -277,12 +308,12 @@ look(dee, 13.0, head_pos(eli, 13.0) + [0, 0, -0.1], extra_y=-10)
 pivot(dee, 12.95, 13.45, 180.0, direction=-1)
 look(dee, 13.6, head_pos(eli, 13.6) + [0, 0, -0.05])
 # sidesteps out of eli's way, still facing him
-dee.walk(14.1, 14.75, [DEE0, (DEE0[0] + 0.08, DEE0[1] + 0.5)], first="R", face=180.0, end_yaw=180.0,
+dee.walk(14.1, 14.75, [DEE0, DEE2], first="R", face=180.0, end_yaw=180.0,
          lift=0.06, arm_swing=4.0, settle=0.2)
 
 # --- ELI: the coldest one, right behind dee
 cold(eli, 0.0, lean=16, head_p=28, head_y=-6)
-A.add_shiver(eli, 0.0, T_MELO + 0.2, amp=1.2, seed=11)
+shiver(eli, 0.0, T_MELO + 0.2, amp=1.2, seed=11)
 look(eli, 12.9, head_pos(dee, 12.9) + [0, 0, -0.2])
 eli.key(13.05, lean=14, **HUG)
 eli.key(13.4, handL=[0.18, 0.13, -0.30], elbowL=[-0.2, 0.7, -0.6], handR=[0.05, -0.17, -0.5])
@@ -290,8 +321,8 @@ look(eli, T_MELO + 0.1, head_pos(dee, 14.1) + [0, 0, 0.05])
 eli.key(T_MELO + 0.1, lean=4)
 
 # eli carries it all the way back to the bench (around the shelter, behind the lamp)
-ELI_PATH = [ELI0, (-2.45, 0.38), (5.62, 0.40), (6.55, 1.22), (7.62, 1.34), (9.02, 0.58), E_END]
-eli.walk(14.75, 26.15, ELI_PATH, first="R", end_yaw=yaw_to(E_END, (MX, 0.95)), lift=0.09,
+ELI_PATH = [ELI0, (-2.45, 0.38), (6.02, 0.32), (6.33, 0.86), (6.75, 1.30), (7.62, 1.32), (9.02, 0.58), E_END]
+eli.walk(14.75, 25.92, ELI_PATH, first="R", end_yaw=yaw_to(E_END, (MX, 0.95)), lift=0.09,
          arm_swing=14.0, settle=0.3)
 for tt_ in (16.0, 20.0, 23.5):
     eli.key(tt_, head_p=4, head_y=0)
@@ -301,20 +332,28 @@ look(eli, 28.0, np.array([MX, 0.95, 1.45]))
 eli.key(30.8, lean=9, head_r=6)
 
 # the others follow and gather behind eli (arrivals staggered after the lonely shots)
-for nm, t0, path in (
-        ("dee", 18.2, [(DEE0[0] + 0.08, DEE0[1] + 0.5), (-1.6, 0.62), (5.4, 0.62), (6.4, 0.95), FINAL["dee"]]),
-        ("ana", 22.6, [(BUS_X + 0.95, 1.75), (BUS_X + 1.05, 0.62), (6.35, 0.95), (7.3, 1.08), FINAL["ana"]]),
-        ("cal", 19.6, [CAL1, (-0.6, 0.48), (5.8, 0.40), FINAL["cal"]]),
-        ("ben", 20.8, [BEN1, (2.6, 0.62), (5.7, 0.62), (6.7, 1.02), FINAL["ben"]])):
+for nm, t0, spd, path in (
+        ("ana", 21.9, 1.22, [(BUS_X + 0.62, 1.64), (BUS_X + 1.05, 0.62), (6.30, 0.95), (7.4, 1.20), WAIT["ana"]]),
+        ("ben", 20.75, 1.33, [BEN2, (1.95, 0.80), (2.7, 0.56), (5.8, 0.55), (6.5, 1.1), (7.3, 1.15), (7.8, 0.95), WAIT["ben"]]),
+        ("cal", 20.1, 1.36, [CAL2, (0.2, 0.58), (5.8, 0.55), (6.5, 1.1), WAIT["cal"]]),
+        ("dee", 19.6, 1.38, [DEE2, (-1.5, 0.62), (5.8, 0.50), (6.42, 1.05), (6.95, 1.22), (7.38, 1.05), WAIT["dee"]])):
     c = ch[nm]
     d = sum(np.linalg.norm(np.subtract(path[k + 1], path[k])) for k in range(len(path) - 1))
-    t1 = t0 + d / 1.22
+    t1 = t0 + d / spd
     c.walk(t0, t1, path, first="L", end_yaw=yaw_to(path[-1], (MX, 1.0)), lift=0.09, arm_swing=18.0, settle=0.3)
     look(c, t1 + 0.4, np.array([MX, 1.0, 1.35]))
     c.key(t1 + 2.0, head_p=4)
     print(f"{nm} walks {d:.1f} m {t0:.1f}->{t1:.1f}")
+# ... and on the reveal they all step in around him
+for nm, t0, t1 in (("ana", 27.90, 28.95), ("ben", 28.20, 29.20), ("cal", 28.0, 29.1), ("dee", 28.1, 29.2)):
+    ch[nm].walk(t0, t1, [WAIT[nm]] + ([(8.72, 0.70)] if nm == "ana" else []) + [FINAL[nm]], first="L", end_yaw=yaw_to(FINAL[nm], (MX, 1.0)), lift=0.07, arm_swing=8.0, settle=0.3)
+    look(ch[nm], t1 + 0.4, np.array([MX, 1.0, 1.35]))
 
 # ------------------------------------------------------------------ evaluate pass 1 (bodies)
+for a_, k_ in SHIVERS:
+    A.add_shiver(*a_, **k_)
+for c in ch.values():
+    unwrap_feet(c)
 res = {n: c.evaluate(ts) for n, c in ch.items()}
 
 
@@ -327,8 +366,8 @@ def carry(nm, side, o):
     r = res[nm]
     s = 1.0 if side == "L" else -1.0
     f, l = r["f"], r["l"]
-    hz = -0.08 if o == 0 else 0.05
-    hand = r["S"] + f * 0.30 + l * (0.15 * s) + Z * hz
+    hz = -0.13 if o == 0 else 0.0
+    hand = r["S"] + f * 0.30 + l * (0.06 * s) + Z * hz
     u = unit(Z[None] + f * 0.07 + l * (0.03 * s))
     return hand, u
 
@@ -365,7 +404,7 @@ for k, x in enumerate(XF):
     shg = rg["S"] + rg["lb"] * (A.SHO_W * sg)
     shr = rr["S"] + rr["lb"] * (A.SHO_W * sr)
     mid = (shg + shr) / 2
-    mid[:, 2] = (rg["S"][:, 2] + rr["S"][:, 2]) / 2 - 0.02
+    mid[:, 2] = (rg["S"][:, 2] + rr["S"][:, 2]) / 2 + (0.04 if go else -0.12)
     toward = rr["H"] - rg["H"]; toward[:, 2] = 0; toward = unit(toward)
     ux = unit(Z[None] + toward * 0.12)
     gx = mid - ux * go                                   # giver's hand sits at mid
@@ -404,8 +443,11 @@ HOOK[m] = -rE["f"][m]
 from scipy.ndimage import gaussian_filter1d
 G = gaussian_filter1d(G, 1.2, axis=0, mode="nearest")
 UU = unit(gaussian_filter1d(UU, 1.2, axis=0, mode="nearest"))
-HOOK = HOOK - np.sum(HOOK * UU, -1, keepdims=True) * UU
-HOOK = unit(gaussian_filter1d(HOOK, 2.0, axis=0, mode="nearest"))
+# giver and receiver face each other, so the crook has to turn half round during a
+# hand-over: ease its heading as an angle (blending the vectors flips it in one frame)
+_psi = np.unwrap(np.arctan2(HOOK[:, 1], HOOK[:, 0]))
+_psi = gaussian_filter1d(_psi, 7.0, mode="nearest")
+HOOK = np.stack([np.cos(_psi), np.sin(_psi), np.zeros(NF)], -1)
 HOOK = unit(HOOK - np.sum(HOOK * UU, -1, keepdims=True) * UU)
 
 # hand weights and world targets
@@ -445,8 +487,28 @@ for k, (nm, sd, o) in enumerate(OWN):
     if err.max() > 0.002:
         i = int(err.argmax())
         report.append(f"{nm} hand{sd} off the umbrella by {err.max()*100:.1f}cm at t={T[m][i]:.2f}")
-print("QA:", "\n".join(report) if report else "clean")
 
+# pops: velocity jump between two frames of any joint (m/s), feet vs body heading
+for n in NAMES:
+    r = res[n]
+    for j in ("handL", "handR", "elbowL", "elbowR", "kneeL", "kneeR", "ankleL", "ankleR", "H"):
+        dv = np.linalg.norm(np.diff(r[j], n=2, axis=0), axis=1) * FPS
+        lim = dict(H=2.2, knee=5.5, ankl=4.8, elbo=3.0, hand=2.6)[j[:4] if j != "H" else "H"]
+        if n != "max":
+            dv[(T[1:-1] > 15.1) & (T[1:-1] < 25.4)] = 0      # off camera
+        i = 0
+        while i < len(dv):
+            if dv[i] > lim:
+                w_ = dv[i:i + 10]; q_ = i + int(w_.argmax())
+                report.append(f"{n} {j} pops {dv[q_]:.1f} m/s at t={T[q_ + 1]:.2f}")
+                i += 10
+            i += 1
+    for sd in "LR":
+        ca = np.sum(r["ffwd" + sd] * r["f"], -1)
+        if n != "max":                            # nobody but max is on camera in s10-s12
+            ca[(T > (11.36 if n == "ben" else 15.1)) & (T < 25.4)] = 1.0
+        if ca.min() < -0.35:
+            report.append(f"{n} foot{sd} points {math.degrees(math.acos(max(-1, ca.min()))):.0f} deg off the body at t={T[int(ca.argmin())]:.2f}")
 # umbrella vs bodies (canopy samples, shaft, handle)
 CP = U.canopy_points(8, 32)
 SHAFT = np.array([[0, 0, z] for z in np.linspace(-0.12, U.Z_TOP, 14)])
@@ -468,10 +530,9 @@ for n in NAMES:
         d2 = np.linalg.norm(SHW - cen[:, None, :], axis=2).min(1)
         bad = (d1 < rad) | (d2 < rad - 0.02)
         if bad.any():
-            i = int(np.argmax(bad))
+            i = int(np.argmin(np.minimum(d1, d2 + 0.02)))
             uqa.append(f"umbrella touches {n} {part} at t={T[i]:.2f} (canopy {d1[i]:.3f}, shaft {d2[i]:.3f})")
 # umbrella vs other people's moving arms (hands not holding it)
-print("UMBRELLA QA:", "\n".join(uqa) if uqa else "clean")
 # people vs people
 pqa = []
 for a_ in range(len(NAMES)):
@@ -481,7 +542,8 @@ for a_ in range(len(NAMES)):
         if d.min() < 0.42:
             i = int(d.argmin())
             pqa.append(f"{NAMES[a_]}-{NAMES[b_]} chests {d.min():.2f} m apart at t={T[i]:.2f}")
-print("PEOPLE QA:", "\n".join(pqa) if pqa else "clean")
+report += uqa + pqa
+print("QA:", "\n".join(report) if report else "clean")
 
 # ------------------------------------------------------------------ build scene
 reset()
@@ -510,11 +572,13 @@ sc.render.fps = FPS
 sc.frame_start, sc.frame_end = 1, NF
 
 ACC = {"ana": dict(bun=True), "ben": dict(cap=True), "dee": dict(bun=True)}
-bodies = {n: C.Body(n, grey=C.COLD, white=C.WARM, **ACC.get(n, {})) for n in NAMES}
+# object prefixes "he_" / "scarf_" are what the stock render_ep / qa_scene pick up
+BN = {n: "he_" + n for n in NAMES}
+bodies = {n: C.Body(BN[n], grey=C.COLD, white=C.WARM, **ACC.get(n, {})) for n in NAMES}
 for n, b in bodies.items():
     b.bake(res[n], frames)
 
-umb = U.build("umb", collection("Props"))
+umb = U.build("scarf_umb", collection("Props"))
 q = C.quat_frame(HOOK, UU, forward_axis="X")
 for o in umb.values():
     C.key_object(o, frames, G, q)
@@ -549,13 +613,13 @@ for n in NAMES:
         gk = [(0, 0), (t_, 0), (t_ + 1.3, 30)]
         hk = [(0, 0), (t_ - 0.04, 0), (t_ + 0.35, 7), (t_ + 1.3, 6)]
     r = res[n]
-    ld = bpy.data.lights.new("glow_" + n, "POINT"); ld.color = (1.0, 0.80, 0.56); ld.shadow_soft_size = 0.25
-    lo = bpy.data.objects.new("glow_" + n, ld); collection("Char_" + n).objects.link(lo)
+    ld = bpy.data.lights.new("glow_" + BN[n], "POINT"); ld.color = (1.0, 0.80, 0.56); ld.shadow_soft_size = 0.25
+    lo = bpy.data.objects.new("glow_" + BN[n], ld); collection("Char_" + BN[n]).objects.link(lo)
     C.key_object(lo, frames, r["P"] + r["sp"] * 0.35 + r["fb"] * 0.25, np.tile([1.0, 0, 0, 0], (NF, 1)))
     for t_, e in gk:
         ld.energy = e; ld.keyframe_insert("energy", frame=F(t_))
-    hd = bpy.data.lights.new("heartL_" + n, "POINT"); hd.color = (1.0, 0.08, 0.1); hd.shadow_soft_size = 0.05
-    ho = bpy.data.objects.new("heartL_" + n, hd); collection("Char_" + n).objects.link(ho)
+    hd = bpy.data.lights.new("heartL_" + BN[n], "POINT"); hd.color = (1.0, 0.08, 0.1); hd.shadow_soft_size = 0.05
+    ho = bpy.data.objects.new("heartL_" + BN[n], hd); collection("Char_" + BN[n]).objects.link(ho)
     C.key_object(ho, frames, r["P"] + r["sp"] * (A.LS * 0.7) + r["fb"] * 0.2, np.tile([1.0, 0, 0, 0], (NF, 1)))
     for t_, e in hk:
         hd.energy = e; hd.keyframe_insert("energy", frame=F(t_))
@@ -568,8 +632,9 @@ ASPECT = 720 / 1280
 
 def body_pts(n, i, full=True):
     r = res[n]
-    pts = [r["H"][i] + Z * (A.HEAD_R + 0.03), r["H"][i] - Z * A.HEAD_R, r["H"][i] + r["lb"][i] * 0.23,
-           r["H"][i] - r["lb"][i] * 0.23, r["handL"][i], r["handR"][i], r["C"][i]]
+    top = 0.27 + {"ana": 0.07, "dee": 0.07, "ben": 0.10}.get(n, 0.0)      # headroom incl. bun / cap
+    pts = [r["H"][i] + Z * top, r["H"][i] - Z * A.HEAD_R, r["H"][i] + [0.33, 0, 0],
+           r["H"][i] - [0.33, 0, 0], r["H"][i] + [0, 0.3, 0], r["H"][i] - [0, 0.3, 0], r["handL"][i], r["handR"][i], r["C"][i]]
     if full:
         pts += [r["ankleL"][i] - Z * 0.07, r["ankleR"][i] - Z * 0.07, r["kneeL"][i], r["kneeR"][i]]
     else:
@@ -582,7 +647,7 @@ def umb_pts(i):
 
 
 def frame_cam(name, t0, t1, az, el, lens, subjects, aim=None, push=1.05, margin=0.07, dmin=1.2, ybias=0.0,
-              fstop=2.4, extra=()):
+              fstop=2.4, extra=(), late=()):
     """place a static camera looking from azimuth az / elevation el (deg) so
     every point of the subjects stays inside the frame (incl. push-in)."""
     i0, i1 = int(t0 * FPS), min(int(t1 * FPS), NF - 1)
@@ -597,6 +662,9 @@ def frame_cam(name, t0, t1, az, el, lens, subjects, aim=None, push=1.05, margin=
                 P += body_pts(sbj, i)
         for e in extra:
             P.append(np.asarray(e, float))
+        for sbj, ta in late:                 # subjects that only matter from time ta on
+            if T[i] >= ta:
+                P += umb_pts(i) if sbj == "umb" else body_pts(sbj.rstrip("+"), i, full=not sbj.endswith("+"))
     P = np.array(P)
     lo, hi = P.min(0), P.max(0)
     c = (lo + hi) / 2 if aim is None else np.asarray(aim, float)
@@ -637,24 +705,25 @@ REC_BENCH = ["set_ground", "set_bench", "set_stoop", "set_iron", "set_lamp"]
 SHOT_LIST = [
     # name, t0, (az, el, lens, subjects, kwargs), push, receivers
     ("s01_give", 0.0, (-112, 4, 34, ["max+", "ana+", "umb"], dict(fstop=1.8, margin=0.08)), 1.06, REC_BUS),
-    ("s02_drop", T_DROP, (-70, -6, 24, ["ana", "max", "umb"], dict(fstop=2.8, margin=0.06)), 1.04, REC_BUS),
+    ("s02_drop", T_DROP, (-58, -4, 30, ["max", "ana+", "umb"], dict(fstop=2.4, margin=0.05)), 1.06, REC_BUS),
+    ("s02b_warm", bt(154), (-98, 0, 36, ["ana+"], dict(fstop=1.8, margin=0.05, dmin=3.55, aim=(5.68, 0.35, 1.80))), 1.06, REC_BUS),
     ("s03_bus", bt(156), (-58, 2, 30, ["ana", "ben", "umb"], dict(fstop=2.4)), 1.05, REC_BUS),
     ("s04_turn", bt(161), (-128, -8, 28, ["ben", "umb"], dict(fstop=2.4)), 1.04, REC_BUS),
-    ("s05_cold", T_DIP, (-100, 2, 55, ["cal+"], dict(fstop=1.6, margin=0.12)), 1.08, REC_BUS),
-    ("s06_pass3", bt(164), (-60, 3, 30, ["ben", "cal", "umb"], dict(fstop=2.4)), 1.05, REC_BUS),
-    ("s07_walk", bt(170), (-128, -4, 26, ["cal", "umb"], dict(fstop=2.8)), 1.04, REC_STOOP),
-    ("s08_pass4", bt(173), (-66, 3, 32, ["cal", "dee", "umb"], dict(fstop=2.2)), 1.05, REC_STOOP),
-    ("s09_pass5", bt(177), (-112, 2, 32, ["dee", "eli", "umb"], dict(fstop=2.2)), 1.05, REC_STOOP),
-    ("s10_alone", bt(181), (-128, 8, 28, ["max"], dict(fstop=2.8, margin=0.22)), 1.05, REC_BENCH),
+    ("s05_cold", T_DIP, (-78, 2, 55, ["cal+"], dict(fstop=1.6, margin=0.12)), 1.08, REC_BUS),
+    ("s06_pass3", bt(164), (-122, 3, 30, ["ben", "cal", "umb"], dict(fstop=2.4)), 1.05, REC_BUS),
+    ("s07_walk", bt(170), (-28, 3, 30, ["ben", "cal", "umb", "dee", "eli"], dict(fstop=2.8, margin=0.04)), 1.04, REC_STOOP),
+    ("s08_pass4", bt(173), (-118, 2, 32, ["cal", "dee", "eli+", "umb"], dict(fstop=2.2)), 1.05, REC_STOOP),
+    ("s09_pass5", bt(177), (-72, 3, 34, ["dee", "eli", "umb"], dict(fstop=2.4)), 1.05, REC_STOOP),
+    ("s10_alone", bt(181), (-128, 8, 28, ["max"], dict(fstop=2.8, margin=0.10, dmin=4.3)), 1.05, REC_BENCH),
     ("s11_heart", bt(187), (-96, 2, 50, ["max+"], dict(fstop=1.8, margin=0.10)), 1.08, REC_BENCH),
-    ("s12_high", bt(195), (-118, 50, 30, ["max"], dict(fstop=4.0, margin=0.24)), 1.05, REC_BENCH),
-    ("s13_umb", bt(203), (-62, 6, 42, ["max+"], dict(fstop=2.0, margin=0.10)), 1.06, REC_BENCH),
-    ("s14_reveal", T_FADE, (-42, 6, 30, ["max", "eli", "ana", "ben", "cal", "dee", "umb"], dict(fstop=3.2, margin=0.05)), 1.03, REC_BENCH),
+    ("s12_high", bt(195), (-104, 58, 30, ["max"], dict(fstop=4.0, margin=0.1, dmin=3.4, aim=(10.72, 0.9, 0.95))), 1.05, REC_BENCH),
+    ("s13_umb", bt(203), (-96, 3, 36, ["max+", "eli+", "umb"], dict(fstop=2.0, margin=0.05)), 1.06, REC_BENCH),
+    ("s14_reveal", T_FADE, (-72, 8, 32, ["max", "eli", "ana", "ben", "cal", "dee", "umb"], dict(fstop=4.0, margin=0.03)), 1.02, REC_BENCH),
 ]
 SHOTS = []
 for k, (nm, t0, (az, el, lens, subj, kw), push, rec) in enumerate(SHOT_LIST):
     t1 = SHOT_LIST[k + 1][1] if k + 1 < len(SHOT_LIST) else DUR
-    co, D = frame_cam("c" + nm[1:3], t0, t1, az, el, lens, subj, push=push, **kw)
+    co, D = frame_cam("c" + nm.split("_")[0][1:], t0, t1, az, el, lens, subj, push=push, **kw)
     SHOTS.append(dict(name=nm, t0=round(t0, 4), t1=round(t1, 4), cam=co, push=push, receivers=rec))
     print(f"{nm:11s} {t0:6.2f}-{t1:6.2f}  dist {D:.2f}  cam {tuple(round(v, 2) for v in co.location)}")
 
@@ -669,13 +738,13 @@ meta = dict(fps=FPS, dur=DUR, nf=NF, sun=[DUR + 10, DUR + 20],
             shots=[{k: (v.name if k == "cam" else v) for k, v in s.items()} for s in SHOTS],
             chars=chars, glow=[o.name for o in glow_lights],
             events=[(n,) + e for n, c in ch.items() for e in c.events],
+            transfers=[dict(grab=x["grab"], rel=x["rel"], ign=x["ign"]) for x in XF], over=[T_OVER0, T_OVER1],
             music=dict(offset=MUSIC_OFF, bpm=GRID["bpm"], phase=GRID["phase"], drop=T_DROP,
                        stutter=T_STUT, dip=T_DIP, drop2=T_DROP2, melodic=T_MELO, fade=T_FADE,
                        ignitions=sorted([XF[k]["ign"] for k in range(len(XF))] + [T_MAX_IGN])))
 json.dump(meta, open(os.path.join(OUT, "shots.json"), "w"), indent=1)
 
 post = {
-    "exposure": 0.3,
     "lightning": [round(T_DIP, 3), 19.25],
     "rain": [[0.0, 1.0], [26.2, 1.0], [DUR, 0.55]],
     "shake": [round(T_DROP, 3), round(T_DROP2, 3)],
