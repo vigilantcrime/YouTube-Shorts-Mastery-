@@ -6,9 +6,8 @@ on:
     paths: [stickmax/farm/queue.json]
 permissions:
   contents: read
-concurrency:                 # a new queue replaces an unfinished older one
-  group: stickmax-farm
-  cancel-in-progress: true
+concurrency:                 # queues run side by side
+  group: stickmax-farm-${{ github.sha }}
 defaults:
   run:
     working-directory: stickmax
