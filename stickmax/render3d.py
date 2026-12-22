@@ -40,6 +40,7 @@ def _hide_curves(o):
 
 
 class Passes:
+    dark_sky = False                       # True in open air: figures are rendered against black
     def __init__(self, sc, chars, ground, occluders=(), extra_lights=(), casters=(), proxies=()):
         self.sc = sc
         self.proxies = list(proxies)       # cheap shadow-only stand-ins, never in the plate
@@ -62,6 +63,9 @@ class Passes:
         sc.view_settings.exposure = 0.0
 
     def _vis(self, mode):
+        # the bright sky belongs to the plate only: behind the figures it would leave dotted edges
+        if self.sc.world:
+            self.sc.world.cycles_visibility.camera = mode == "plate" or not self.dark_sky
         for o in self.env:
             o.hide_render = mode != "plate"
             o.is_holdout = False

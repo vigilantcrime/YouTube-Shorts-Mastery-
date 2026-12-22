@@ -164,6 +164,7 @@ def plate_set(shot, receivers, frame, tag, force=False):
     # stoops / railings stay real shadow casters near the characters; facades -> proxy
     cast = [o for o in (ob.get("set_stoop"), ob.get("set_iron")) if o is not None and o not in receivers]
     ps = R.Passes(sc, chars, receivers, occ, extra_lights=glow, casters=cast, proxies=[PROXY] if PROXY else [])
+    ps.dark_sky = bool(meta.get("open_air"))
     pp = os.path.join(TMP, f"{shot['name']}_{tag}_plate.exr")
     gp = os.path.join(TMP, f"{shot['name']}_{tag}_g0.exr")
     if force or not os.path.exists(pp):

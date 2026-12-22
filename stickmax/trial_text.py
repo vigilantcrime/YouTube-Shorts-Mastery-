@@ -34,7 +34,7 @@ def index(keys, t):
 class Story:
     def __init__(self, d):
         m = json.load(open(os.path.join(d, "shots.json"))); self.s = s = json.load(open(os.path.join(d, "story.json")))
-        self.nf, self.dur = m["nf"], m["dur"]; self.cache = {}; t = np.arange(self.nf) / FPS
+        self.nf, self.dur, self.sun = m["nf"], m["dur"], m["sun"]; self.cache = {}; t = np.arange(self.nf) / FPS
         z = np.ones(self.nf); cut = np.zeros(self.nf, int)
         for i, q in enumerate(m["shots"]):
             k = (t >= q["t0"] - 1e-6) & (t < q["t1"] - 1e-6 if i + 1 < len(m["shots"]) else True)
@@ -177,8 +177,8 @@ class Story:
 
     def shade(self, out, t):
         """a soft violet veil so the words read over lit windows"""
-        d = sm(up(t, self.s["last_t"] - 0.8, 0.8)); yy = np.arange(560, dtype=np.float32)
-        b = ((0.62 - 0.24 * d) * np.exp(-((yy - 290) / 185.0) ** 4))[:, None, None]; out[:560] = out[:560] * (1 - b) + b * (np.float32((0.045, 0.02, 0.13)) * (1 - d) + np.float32((0.26, 0.08, 0.30)) * d)
+        d = sm(up(t, self.sun[0], self.sun[1] - self.sun[0])); yy = np.arange(560, dtype=np.float32)
+        b = ((0.62 - 0.32 * d) * np.exp(-((yy - 290) / 185.0) ** 4))[:, None, None]; out[:560] = out[:560] * (1 - b) + b * (np.float32((0.045, 0.02, 0.13)) * (1 - d) + np.float32((0.26, 0.08, 0.30)) * d)
 
     def choice(self, out, t):
         c = self.s.get("choice")

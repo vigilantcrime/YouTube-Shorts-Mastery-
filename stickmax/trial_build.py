@@ -30,9 +30,11 @@ def city_sky():
     d_ = ramp(nt, z, [(0.0, LIN((255, 196, 96))), (0.035, LIN((255, 164, 96))), (0.075, LIN((255, 120, 128))), (0.13, LIN((228, 112, 200))), (0.26, LIN((140, 130, 240))), (0.6, LIN((80, 130, 240)))]).outputs[0]
     d_ = mix_col(nt, math_node(nt, 'MULTIPLY', cloud, 0.75), d_, LIN((255, 196, 150)))
     dot = nt.nodes.new("ShaderNodeVectorMath"); dot.operation = 'DOT_PRODUCT'; q = Vector((-0.10, 1.0, 0.045)).normalized(); dot.inputs[1].default_value = q; nt.links.new(D, dot.inputs[0])
-    halo = math_node(nt, 'POWER', math_node(nt, 'MAXIMUM', dot.outputs["Value"], 0.0), 300.0); d_ = mix_col(nt, math_node(nt, 'MULTIPLY', halo, 0.8), d_, (2.4, 1.3, 0.40))
+    halo = math_node(nt, 'POWER', math_node(nt, 'MAXIMUM', dot.outputs["Value"], 0.0), 300.0); d_ = mix_col(nt, math_node(nt, 'MULTIPLY', halo, 0.8), d_, (0.95, 0.50, 0.15))
     fac = nt.nodes.new("ShaderNodeValue"); fac.name = "sunmix"; fac.outputs[0].default_value = 0.0
-    nt.links.new(mix_col(nt, fac.outputs[0], n_, d_), bg.inputs[0]); nt.links.new(math_node(nt, 'ADD', math_node(nt, 'MULTIPLY', fac.outputs[0], 2.5), 0.50), bg.inputs[1])
+    def times(c, k):
+        v = nt.nodes.new("ShaderNodeVectorMath"); v.operation = 'SCALE'; v.inputs["Scale"].default_value = k; nt.links.new(c, v.inputs[0]); return v.outputs[0]
+    nt.links.new(mix_col(nt, fac.outputs[0], times(n_, 0.5), times(d_, 3.0)), bg.inputs[0])       # linear in the dawn, see haze()
     nt.links.new(bg.outputs[0], out.inputs[0]); return w
 
 
@@ -48,15 +50,16 @@ def dawn_node(nt):
     return v.outputs[0]
 
 
-def haze(nt, shader, reach=330.0, amount=0.92):
-    """air between the camera and the city"""
+def haze(nt, shader, reach=330.0, keep=0.76):
+    """air between the camera and the city.  Everything here is linear in the light of the
+    dawn, because the renderer blends a night picture and a dawn picture frame by frame."""
     cd = nt.nodes.new("ShaderNodeCameraData")
     f = math_node(nt, 'SUBTRACT', 1.0, math_node(nt, 'EXPONENT', math_node(nt, 'DIVIDE', cd.outputs["View Distance"], -reach)))
-    em = nt.nodes.new("ShaderNodeEmission"); d = dawn_node(nt)
-    nt.links.new(mix_col(nt, d, NIGHT_HAZE, DAWN_HAZE), em.inputs[0]); nt.links.new(math_node(nt, 'ADD', math_node(nt, 'MULTIPLY', d, 0.75), 0.62), em.inputs[1])
-    mx = nt.nodes.new("ShaderNodeMixShader"); nt.links.new(math_node(nt, 'MULTIPLY', math_node(nt, 'MULTIPLY', f, amount), math_node(nt, 'SUBTRACT', 1.0, math_node(nt, 'MULTIPLY', d, 0.35))), mx.inputs[0])
-    nt.links.new(shader, mx.inputs[1]); nt.links.new(em.outputs[0], mx.inputs[2])
-    return mx.outputs[0]
+    em, off = nt.nodes.new("ShaderNodeEmission"), nt.nodes.new("ShaderNodeEmission"); off.inputs[1].default_value = 0.0
+    nt.links.new(mix_col(nt, dawn_node(nt), tuple(c * 0.57 for c in NIGHT_HAZE), tuple(c * 0.86 for c in DAWN_HAZE)), em.inputs[0]); nt.links.new(f, em.inputs[1])
+    mx, ad = nt.nodes.new("ShaderNodeMixShader"), nt.nodes.new("ShaderNodeAddShader"); nt.links.new(math_node(nt, 'MULTIPLY', f, keep), mx.inputs[0])
+    nt.links.new(shader, mx.inputs[1]); nt.links.new(off.outputs[0], mx.inputs[2]); nt.links.new(mx.outputs[0], ad.inputs[0]); nt.links.new(em.outputs[0], ad.inputs[1])
+    return ad.outputs[0]
 
 
 def mat_tower(name="tower"):
@@ -132,7 +135,7 @@ def materials():
     S3.mat_emit("beacon", LIN((255, 30, 40)), 40.0); S3.mat_emit("screen", LIN((120, 220, 255)), 9.0)
     principled("pole", LIN((60, 40, 110)), rough=0.3, metal=0.6, coat=0.5); principled("cable", LIN((210, 130, 60)), rough=0.4, coat=0.3)
     S3.mat_emit("win_w", LIN((255, 186, 104)), 2.6); S3.mat_emit("win_c", LIN((90, 200, 255)), 2.0); S3.mat_emit("win_p", LIN((255, 90, 170)), 2.0)
-    principled("wall", LIN((132, 44, 74)), rough=0.55, coat=0.3); principled("trim", LIN((226, 128, 84)), rough=0.4, coat=0.5); principled("win_d", LIN((34, 26, 84)), rough=0.08, coat=1.0)
+    principled("wall", LIN((132, 44, 74)), rough=0.55, coat=0.3); principled("trim", LIN((226, 128, 84)), rough=0.4, coat=0.5); principled("win_d", LIN((30, 34, 150)), rough=0.22, coat=0.3)
     principled("wood", LIN((168, 92, 48)), rough=0.5, coat=0.5); principled("cash", LIN((60, 200, 110)), rough=0.6, emit=LIN((60, 220, 120)), es=0.5)
 
 

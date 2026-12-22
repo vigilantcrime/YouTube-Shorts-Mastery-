@@ -1,24 +1,46 @@
 {
- "release": "farm-6",
+ "release": "farm-7",
  "res": "1080x1920",
  "spp": 8,
  "plate_spp": 48,
  "char_scale": 0.6667,
  "episodes": [
   {
-   "ep": "v6",
-   "build": "v6_five_friends.py",
-   "blend": "out/v6/v6.blend",
-   "ranges": [
-    [
-     342,
-     380
-    ],
-    [
-     381,
-     418
-    ]
-   ]
+   "ep": "v8",
+   "build": "v8_ego_sorry.py",
+   "blend": "out/v8/v8.blend",
+   "nf": 900,
+   "parts": 12,
+   "cuts": [
+    1,
+    339,
+    718
+   ],
+   "snap": 24
+  },
+  {
+   "ep": "v10",
+   "build": "v10_mercy.py",
+   "blend": "out/v10/v10.blend",
+   "nf": 900,
+   "parts": 12,
+   "cuts": [
+    1,
+    517,
+    746
+   ],
+   "snap": 24
+  },
+  {
+   "ep": "v11",
+   "build": "v11_except_her.py",
+   "blend": "out/v11/v11.blend",
+   "nf": 900,
+   "parts": 12,
+   "cuts": [
+    1
+   ],
+   "snap": 24
   }
  ]
 }
