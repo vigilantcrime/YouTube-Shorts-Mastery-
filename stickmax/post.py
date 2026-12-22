@@ -425,7 +425,7 @@ class Episode:
         n = rng.standard_normal((OH // 3, OW // 3)).astype(np.float32)
         n = cv2.resize(n, (OW, OH), interpolation=cv2.INTER_LINEAR)
         L = luma(out)
-        out += (n * 0.017 * (0.35 + 2.6 * L * (1 - L)))[..., None]
+        out += (n * self.post.get("grain", 0.017) * (0.35 + 2.6 * L * (1 - L)))[..., None]
         return out
 
 

@@ -19,6 +19,7 @@ ap.add_argument("blend")
 ap.add_argument("--shots", default="")
 ap.add_argument("--frames", default="")
 ap.add_argument("--step", type=int, default=1)
+ap.add_argument("--pick", default="", help="only these frames, e.g. 25,520,875 (stills)")
 ap.add_argument("--spp", type=int, default=16)
 ap.add_argument("--plate-spp", type=int, default=128)
 ap.add_argument("--res", default="720x1280")
@@ -68,7 +69,7 @@ def shadow_proxy():
     return o
 
 
-PROXY = shadow_proxy()
+PROXY = None if meta.get("open_air") else shadow_proxy()     # open_air: no street, no house fronts
 NEAR_SETS = {
     "bus": ["set_ground", "set_bench", "set_shelter"],      # set_glass = house windows only
     "stoop": ["set_ground", "set_stoop", "set_iron"],
@@ -78,7 +79,7 @@ NEAR_SETS = {
 def receivers_for(shot):
     # which set pieces the characters touch / light in this shot.
     # An episode can list them per shot in shots.json: "receivers": ["set_ground", ...]
-    if shot.get("receivers"):
+    if "receivers" in shot:
         return [ob[n] for n in shot["receivers"] if n in ob]
     if shot["name"].startswith(("s08", "s09b")):
         return [ob[n] for n in NEAR_SETS["stoop"]]
@@ -137,15 +138,36 @@ def set_res(scale):
 CW, CH = int(round(W * args.char_scale)), int(round(H * args.char_scale))
 
 
+def wide(shot, on):
+    """a travelling shot gets a larger plate (same lens, more picture around it)"""
+    px, py = shot.get("pad", (0, 0))
+    if not (px or py):
+        return
+    cd = sc.camera.data; k = W / 1080.0; w, h = W + 2 * int(px * k), H + 2 * int(py * k)
+    cd.sensor_fit = 'VERTICAL'; cd.sensor_height = 36.0 * ((h / H) if on else 1.0)
+    sc.render.resolution_x, sc.render.resolution_y = (w, h) if on else (W, H)
+
+
+def pan(shot, img, f):
+    """the part of the larger plate that this frame looks at"""
+    px, py = shot.get("pad", (0, 0))
+    if not (px or py):
+        return img
+    import cv2
+    k = W / 1080.0; dx, dy = shot["pan"][f - int(round(shot["t0"] * fps)) - 1]
+    m = np.array([[1, 0, int(px * k) + dx * k], [0, 1, int(py * k) + dy * k]], np.float32)
+    return cv2.warpAffine(img, m, (W, H), flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP, borderMode=cv2.BORDER_REPLICATE)
+
+
 def plate_set(shot, receivers, frame, tag, force=False):
     occ = [o for o in (ob.get("set_lamp"),) if o is not None and o not in receivers]
     # stoops / railings stay real shadow casters near the characters; facades -> proxy
     cast = [o for o in (ob.get("set_stoop"), ob.get("set_iron")) if o is not None and o not in receivers]
-    ps = R.Passes(sc, chars, receivers, occ, extra_lights=glow, casters=cast, proxies=[PROXY])
+    ps = R.Passes(sc, chars, receivers, occ, extra_lights=glow, casters=cast, proxies=[PROXY] if PROXY else [])
     pp = os.path.join(TMP, f"{shot['name']}_{tag}_plate.exr")
     gp = os.path.join(TMP, f"{shot['name']}_{tag}_g0.exr")
     if force or not os.path.exists(pp):
-        t = time.time(); set_res(1.0); ps.plate(pp, args.plate_spp, frame); print(f"  plate {tag} {time.time()-t:.0f}s", flush=True)
+        t = time.time(); set_res(1.0); wide(shot, True); ps.plate(pp, args.plate_spp, frame); wide(shot, False); print(f"  plate {tag} {time.time()-t:.0f}s", flush=True)
     if force or not os.path.exists(gp):
         t = time.time(); set_res(args.char_scale); ps.g0(gp, max(32, args.spp * 2), frame); print(f"  g0    {tag} {time.time()-t:.0f}s", flush=True)
     p, _, _ = R.combined(pp); g, _, _ = R.combined(gp)
@@ -155,6 +177,7 @@ def plate_set(shot, receivers, frame, tag, force=False):
 if args.shots:
     shot_frames(meta, args.shots)  # reject typos and non-contiguous farm ranges
 only = set(args.shots.split(",")) if args.shots else None
+pick = set(map(int, args.pick.split(","))) if args.pick else None
 fr_lim = tuple(map(int, args.frames.split(","))) if args.frames else None
 log = []
 T0 = time.time()
@@ -169,6 +192,8 @@ for shot in meta["shots"]:
         fa, fb = max(fa, fr_lim[0]), min(fb, fr_lim[1])
         if fa > fb:
             continue
+    if pick and not any(fa <= f <= fb for f in pick):
+        continue
     print(f"== {shot['name']} frames {fa}-{fb}", flush=True)
     rec = receivers_for(shot)
     fr_all = list(range(sa, sb + 1))
@@ -185,6 +210,8 @@ for shot in meta["shots"]:
         ps, p, g = plate_set(shot, rec, f, tag, args.force)
         passes[tag] = (p, g, w)
     for f in range(fa, fb + 1, args.step):
+        if pick and f not in pick:
+            continue
         out = os.path.join(LIN, f"{f:04d}.exr")
         if os.path.exists(out) and not args.force:
             continue
@@ -197,6 +224,7 @@ for shot in meta["shots"]:
             (pa, ga, wa), (pb, gb, wb) = passes["storm"], passes["sun"]
             u = float(np.clip((w - wa) / max(wb - wa, 1e-6), 0, 1))
             p, g = pa * (1 - u) + pb * u, ga * (1 - u) + gb * u
+        p = pan(shot, p, f)
         en = glow_energy(f)
         sc.frame_set(f)
         dg = bpy.context.evaluated_depsgraph_get()
@@ -209,7 +237,7 @@ for shot in meta["shots"]:
         vis = [o for o in chars if not o.hide_render]
         pad = int(48 * CW / 720)               # same framing at any resolution
         for attempt in range(3):
-            b = R.char_border(sc, vis, frame=f, pad_px=pad, spill=spill)
+            b = R.char_border(sc, vis, ground_z=() if meta.get("open_air") else (0.0, 0.15), frame=f, pad_px=pad, spill=spill)
             if b is not None and (b[1] - b[0]) * (b[3] - b[2]) > 0.62:
                 b = None                               # nearly full frame anyway
             rp = os.path.join(TMP, "r1.exr")

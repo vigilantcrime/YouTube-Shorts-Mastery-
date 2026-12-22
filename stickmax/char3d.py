@@ -236,7 +236,8 @@ class Body:
         return ob
 
     # -------------------------------------------------------------- keying
-    def bake(self, res, frames, scarf_pts=None):
+    def bake(self, res, frames, scarf_pts=None, scale=1.0, shift=0.0):
+        """scale: size of the figure (a child is 0.6); shift: moving camera offset taken off every position"""
         n = len(frames)
         J = dict(res)
         J["Hn"] = res["H"] - res["hu"] * A.HEAD_R * 0.7
@@ -271,7 +272,8 @@ class Body:
                     a, b = pts[:, k], pts[:, k + 1]
                     tr[f"tail{t}{k}"] = (a, quat_track(b - a, res["lb"]))
         for pn, (loc, q) in tr.items():
-            key_object(self.objs[pn], frames, loc, q)
+            self.objs[pn].scale = (scale,) * 3
+            key_object(self.objs[pn], frames, loc * scale - shift, q)
 
     def key_material(self, frame, alive=None, glow=None, heart=None):
         nt = self.mat.node_tree

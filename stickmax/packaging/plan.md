@@ -1,23 +1,28 @@
-# Release plan: 5 StickMax Shorts
+# Release plan: the five life-or-death Shorts
 
-## Order (one per day, 19:00 UK / 14:00 ET)
-1. **V1: He gave her his scarf… she wore it to him.** Closest to the proven format: the channel's 40k-view "Through the Storm" (rain, figure coming alive, red heart, twist). Lead with what has already worked for this audience.
-2. **V4: He gave away his umbrella…** Highest-energy opening (it starts on the drop) and the broadest theme ("kindness" is a huge search term). It tests whether a faster, more feed-native format grows reach.
-3. **V2: He made everyone glow…** Rides the rising "strong friend" search term (+46.5%/month per vidIQ). The tag-a-friend pinned comment drives shares.
-4. **V5: He saved her seat for 50 years…** The tearjerker. Posting it after three warm-ups means returning viewers are already invested in the channel.
-5. **V3: Everyone walked past him… for 100 days.** The counter format. Its result tells you whether time-card escalation beats the single-night stories.
+Title shapes come from Shorts that already passed 9 million views; the stories, figures and
+pictures are our own.
 
-One a day keeps channel momentum, and each Short still gets its own first-day test batch. If one clearly takes off (see below), hold the next post 24 h so you don't split your returning viewers.
+| Order | Title (use as written) | Shape it is built from | Pinned comment |
+|---|---|---|---|
+| 1 | **Don't Carry Everyone** | "Don't Follow the Crowd" | Who carries you when you're tired? |
+| 2 | **Ego Never Says Sorry** | "Discipline Doesn't Negotiate" | Who says sorry first in your house? |
+| 3 | **Who Lets Go First?** | "Who Escapes First?" | REAL or FAKE: who did you pick at the start? |
+| 4 | **The Best Revenge Is Mercy** | "The Best Revenge Is Success" | PULL or DROP? Be honest. |
+| 5 | **Everyone Ran. Except Her.** | "Everyone Got Picked. Except Him" | Who came back for you? |
 
-## The first 2 hours (YouTube Studio → Analytics → that Short)
-- **Viewed vs swiped away**: aim for ≥ 70% viewed. Below 60% means the hook is the problem.
-- **Average percentage viewed (APV)**: aim for ≥ 90%. Over 100% means people loop it, which is the best signal.
-- **Likes ÷ views** ≥ 4%; **comments + shares** (shares matter most for emotional content).
-- **Subscribers gained per 1k views**: this tells you whether the channel identity sticks.
+One a day at the hour your viewers are online (YouTube Studio, Audience tab). Description: the
+last line of the video, then `#shorts #stickman #animation`.
+
+## The first two days (YouTube Studio, Analytics, that Short)
+YouTube publishes no pass mark, so compare each Short with your own last ten:
+- **Viewed vs swiped away** shows whether the first second works.
+- **Average percentage viewed** shows whether the middle holds.
+- **Shares** show whether the last line works.
 
 ## If it underperforms
-- **Swiped away > 40%**: the first second isn't landing. Re-cut only the opening: put both hook lines on screen by 0.5 s and start on the most striking frame (glowing figure, red heart). Re-upload as a new Short after 48–72 h. Don't delete the original.
-- **Viewed is fine but APV < 75%**: the middle drags. Cut 2–4 s from the slowest shots; never cut the twist.
+- **More swipes than your usual Short**: the first second isn't landing. Change the opening question only, and upload that as a new Short.
+- **Few swipes but people leave in the middle**: look for the second they leave at and cut the bar before it; never cut the turn.
 - **Good retention, low views after 24 h**: packaging or topic. Swap to the alternative title (each v*.md lists three) and refresh the pinned comment question.
 - **Claimed by Content ID and blocked anywhere**: re-upload with `sfx_only.wav` and add the song in-app via **Add sound**.
 

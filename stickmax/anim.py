@@ -385,7 +385,7 @@ class Character:
             F = T["foot" + sd]
             fy = np.radians(T["fyaw" + sd][:, 0])
             ff = np.stack([np.cos(fy), np.sin(fy), np.zeros(n)], -1)
-            pole = unit(ff * 0.7 + f * 0.6 + l * (0.12 * sg))
+            pole = unit(ff * 0.7 + f * 0.6 + l * (0.12 * sg + T["ko" + sd][:, :1] if "ko" + sd in T else 0.12 * sg))
             K, Fe, rr = two_bone(hip, F, TH, SH, pole)
             res["hip" + sd], res["knee" + sd], res["ankle" + sd], res["legreach" + sd] = hip, K, Fe, rr
             res["ffwd" + sd] = ff

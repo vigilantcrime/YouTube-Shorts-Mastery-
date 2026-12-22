@@ -159,9 +159,14 @@ def char_border(sc, objs, ground_z=(0.0, 0.15), pad_px=48, frame=None, spill=())
             pts.append(p)
             for gz in ground_z:            # mirror for reflections
                 pts.append(Vector((p.x, p.y, 2 * gz - p.z)))
+            if not ground_z:               # open air: nothing to mirror in, no floor to shade
+                continue
             for dx, dy in ((0.35, 0.35), (-0.35, -0.35), (0.35, -0.35), (-0.35, 0.35)):   # contact shadows
                 pts.append(Vector((p.x + dx, p.y + dy, min(p.z, ground_z[1]))))
     for (c, rad) in spill:                 # glow spill on the ground / receivers
+        if not ground_z:
+            pts += [c + Vector(v) * rad for v in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))]
+            continue
         for k in range(16):
             a = 2 * math.pi * k / 16
             for z in (ground_z[1], c.z):
@@ -268,6 +273,7 @@ def composite(p, g, r1_p, char_names, border=None, shrink=0.004, feather_px=36):
         fe = fe * fe * (3 - 2 * fe)
         fe[~valid] = 0
     d = r[..., :3] - g
+    d = despeck(d, a[..., 0])
     mag = np.abs(d)
     d = np.sign(d) * np.maximum(mag - shrink, 0) * fe[..., None]
     if p.shape[:2] != (H, W):
@@ -280,6 +286,23 @@ def composite(p, g, r1_p, char_names, border=None, shrink=0.004, feather_px=36):
         return np.maximum(L + (1 - A) * p, 0), a[..., 0], valid
     out = np.where(valid[..., None], a * r[..., :3] + (1 - a) * (p + d), p)
     return np.maximum(out, 0), a[..., 0], valid
+
+
+def despeck(d, a, big=90, thr=0.006):
+    """single stray light paths differ between the two passes and leave tiny dots that stay
+    in place through the whole shot.  Small islands in the difference, away from the
+    figures, take the value of their surroundings."""
+    import cv2
+    d = np.ascontiguousarray(d, np.float32); H, W = d.shape[:2]
+    m = cv2.resize(d, (W // 2, H // 2), interpolation=cv2.INTER_AREA)
+    m = cv2.resize(cv2.medianBlur(m, 5), (W, H), interpolation=cv2.INTER_LINEAR)
+    hot = (np.abs(d - m).max(2) > thr).astype(np.uint8)
+    n, lab, st, _ = cv2.connectedComponentsWithStats(hot, connectivity=8)
+    small = st[:, cv2.CC_STAT_AREA] < big; small[0] = False
+    near = cv2.dilate((a > 0.004).astype(np.uint8), np.ones((3, 3), np.uint8)) > 0
+    k = cv2.dilate((small[lab] & ~near).astype(np.uint8), np.ones((3, 3), np.uint8)) > 0
+    k &= ~near
+    return np.where(k[..., None], m, d)
 
 
 def _enlarge(x, hw):
