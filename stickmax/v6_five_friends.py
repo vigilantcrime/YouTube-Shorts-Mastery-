@@ -561,7 +561,7 @@ SHOT_LIST = [
     ("s03_two", bt(10), (-100, 4, 32, ["max", "ana", "ben", "eli"], dict(fstop=2.8, margin=0.06)), 1.04),
     ("s04_eli", bt(16.5), (-38, 2, 32, ["max", "ana", "ben"], dict(fstop=2.4, margin=0.10)), 1.05),
     ("s05_ben", bt(19.5), (-140, 2, 32, ["max", "ana"], dict(fstop=2.4, margin=0.14)), 1.05),
-    ("s06_ana", bt(23.5), (-96, 1, 40, ["max"], dict(fstop=2.2, margin=0.06, extra=[(10.45, 0.6, 1.0)])), 1.04),
+    ("s06_ana", bt(23.5), (-96, 1, 40, ["max"], dict(fstop=2.2, margin=0.03, aim=(10.0, 0.6, 1.26), extra=[(10.45, 0.6, 1.0)])), 1.04),      # headroom for the counter
     ("s07_alone", T_ALONE, (-112, 12, 30, ["max"], dict(fstop=3.2, margin=0.10, dmin=3.9)), 1.07),
     ("s08_cold", T_GROOVE, (-92, 1, 50, ["max+"], dict(fstop=1.8, margin=0.10)), 1.08),
     ("s09_back", bt(38), (-132, 3, 32, ["max"], dict(fstop=2.8, margin=0.08, late=[("ana", 19.9), ("umb", 19.9)])), 1.04),
