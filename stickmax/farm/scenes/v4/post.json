@@ -57,7 +57,7 @@
  ],
  "counter": [
   {
-   "t0": 1.508,
+   "t0": 4.45,
    "t1": 5.258,
    "label": "PASSED ON",
    "value": "1"
@@ -82,7 +82,7 @@
   },
   {
    "t0": 14.164,
-   "t1": 16.9,
+   "t1": 15.3,
    "label": "PASSED ON",
    "value": "5"
   },
@@ -106,12 +106,13 @@
    "comes back."
   ],
   "times": [
-   27.289,
-   28.227,
+   28.2275,
+   28.696,
    29.164
   ],
   "t1": 30.8,
-  "style": "gold"
+  "style": "gold",
+  "y": 0.76
  },
  "title": "Kindness always comes back",
  "watermark": "@TheStickMaxTV"

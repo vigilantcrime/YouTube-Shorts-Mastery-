@@ -202,12 +202,12 @@ def crypto_matte(ch, hdr, names):
             man = json.loads(v)
     if man is None:
         raise RuntimeError("no cryptomatte manifest")
-    ids = []
-    for n in names:
-        if n in man:
-            ids.append(np.frombuffer(bytes.fromhex(man[n]), dtype='>u4')[0].view(np.float32) if False else
-                       np.array([int(man[n], 16)], np.uint32).view(np.float32)[0])
-    ids = np.array(ids, np.float32)
+    # Cycles stores each id as a float whose exponent is clamped to 1..254, but the
+    # manifest lists the raw hash: without the same clamp, parts whose hash falls outside
+    # (about 1 in 128, e.g. "him_handL", "she_shR") get no matte and show the set through.
+    h = np.array([int(man[n], 16) for n in names if n in man], np.uint32)
+    e = np.clip((h >> np.uint32(23)) & np.uint32(255), 1, 254).astype(np.uint32)
+    ids = ((h & np.uint32(0x807FFFFF)) | (e << np.uint32(23))).view(np.float32)
     bases = sorted(set(k.rsplit(".", 1)[0] for k in ch if "CryptoObject" in k))
     cov = None
     for base in bases:

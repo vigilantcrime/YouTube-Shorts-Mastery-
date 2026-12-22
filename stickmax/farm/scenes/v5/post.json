@@ -1,20 +1,114 @@
 {
-  "title": "He saved her seat for 50 years",
-  "watermark": "@TheStickMaxTV",
-  "bloom": 0.25,
-  "lightning": [4.55, 11.6],
-  "rain": [[0, 0], [3.133, 0], [3.167, 1], [7.833, 1], [7.867, 0], [10.633, 0], [10.667, 1], [15.8, 1], [15.833, 0]],
-  "shake": [23.333],
-  "captions": [
-    {"t0": 0.0, "t1": 3.12, "text": "Every morning he saved her seat.", "style": "regular", "pos": "top", "line": 0},
-    {"t0": 1.29, "t1": 3.12, "text": "She never came.", "style": "bolditalic", "pos": "top", "line": 1},
-    {"t0": 18.75, "t1": 23.2, "text": "She never came.", "style": "italic", "pos": "top", "line": 0}
+ "title": "He saved her seat for 50 years",
+ "watermark": "@TheStickMaxTV",
+ "bloom": 0.25,
+ "lightning": [
+  4.55,
+  11.6
+ ],
+ "rain": [
+  [
+   0,
+   0
   ],
-  "cards": [
-    {"t0": 3.30, "t1": 5.2, "text": "YEAR 1"},
-    {"t0": 7.867, "t1": 9.4, "text": "YEAR 23"},
-    {"t0": 10.667, "t1": 12.2, "text": "YEAR 49"},
-    {"t0": 15.833, "t1": 17.4, "text": "YEAR 50"}
+  [
+   3.133,
+   0
   ],
-  "twist": {"words": ["So her", "granddaughter", "did."], "times": [23.32, 24.258, 25.195], "t1": 30.6, "style": "gold"}
+  [
+   3.167,
+   1
+  ],
+  [
+   7.833,
+   1
+  ],
+  [
+   7.867,
+   0
+  ],
+  [
+   10.633,
+   0
+  ],
+  [
+   10.667,
+   1
+  ],
+  [
+   15.8,
+   1
+  ],
+  [
+   15.833,
+   0
+  ]
+ ],
+ "shake": [
+  23.333
+ ],
+ "captions": [
+  {
+   "t0": 0.0,
+   "t1": 3.12,
+   "text": "Every morning he saved her seat.",
+   "style": "regular",
+   "pos": "top",
+   "line": 0
+  },
+  {
+   "t0": 1.29,
+   "t1": 3.12,
+   "text": "She never came.",
+   "style": "bolditalic",
+   "pos": "top",
+   "line": 1
+  },
+  {
+   "t0": 18.75,
+   "t1": 23.2,
+   "text": "She never came.",
+   "style": "italic",
+   "pos": "top",
+   "line": 0
+  }
+ ],
+ "cards": [
+  {
+   "t0": 3.3,
+   "t1": 5.2,
+   "text": "YEAR 1"
+  },
+  {
+   "t0": 7.867,
+   "t1": 9.4,
+   "text": "YEAR 23"
+  },
+  {
+   "t0": 10.667,
+   "t1": 12.2,
+   "text": "YEAR 49"
+  },
+  {
+   "t0": 15.833,
+   "t1": 17.4,
+   "text": "YEAR 50"
+  }
+ ],
+ "twist": {
+  "words": [
+   "So her",
+   "granddaughter",
+   "did."
+  ],
+  "times": [
+   23.32,
+   24.258,
+   25.195
+  ],
+  "t1": 30.6,
+  "style": "gold",
+  "y": 0.155,
+  "size": 88
+ }
 }

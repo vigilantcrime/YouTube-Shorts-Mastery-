@@ -329,7 +329,7 @@ class Episode:
         if e > 0:
             yy = np.linspace(0, 1, H, dtype=np.float32)[:, None, None]
             sky = 0.55 + 0.45 * (1 - yy) ** 1.5
-            x = x * (1 + 1.3 * e * sky) + e * sky * 0.22 * np.array((0.70, 0.82, 1.0), np.float32)
+            x = x * (1 + 1.6 * e * sky) + e * sky * 0.05 * np.array((0.22, 0.42, 1.0), np.float32)   # electric blue, no grey haze
         # bloom + halation
         bl, hal = bloom(x)
         x = x + bl * self.bloom_k * np.array((1.0, 0.93, 0.84), np.float32)
