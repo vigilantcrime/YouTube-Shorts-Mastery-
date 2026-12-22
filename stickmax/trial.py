@@ -454,13 +454,14 @@ class Scene:
         print("QA:", "\n".join(R) if R else "clean")
         return R
 
-    def clear(self, name, piece, d, spans, cap=0.42, gap=0.012):
+    def clear(self, name, piece, d, spans, cap=0.42, gap=0.012, only=None):
         """keeps a hanging figure outside a prop that does not move: head, trunk and (if asked) legs are
-        pushed along d (a unit axis) and the arms follow.  spans: [(t0, t1, legs)]"""
+        pushed along d (a unit axis) and the arms follow.  spans: [(t0, t1, legs)]
+        only: just the first so many boxes of the prop.  gap: wider where a near edge would hide the head"""
         from scipy.ndimage import maximum_filter1d
         ac = self.a(name); d = np.asarray(d, float); ax = int(np.abs(d).argmax()); sg = d[ax]; o = [i for i in range(3) if i != ax]
-        boxes = [(np.asarray(c, float), np.asarray(s, float) / 2) for p in self.pieces if p.name in piece for c, s, m in p.boxes]
-        home = [p.loc for p in self.pieces if p.name in piece for _ in p.boxes]; vis = [p for p in self.pieces if p.name in piece for _ in p.boxes]
+        boxes = [(np.asarray(c, float), np.asarray(s, float) / 2) for p in self.pieces if p.name in piece for c, s, m in p.boxes[:only]]
+        home = [p.loc for p in self.pieces if p.name in piece for _ in p.boxes[:only]]; vis = [p for p in self.pieces if p.name in piece for _ in p.boxes[:only]]
         seg = [("H", "H", A.HEAD_R, 0), ("P", "C", A.R_TORSO, 0)] + [(a + q, b + q, r, 1) for q in "LR" for a, b, r in (("hip", "knee", A.R_TH), ("knee", "ankle", A.R_SH))]
         total = np.zeros(NF)
         for it in range(3):

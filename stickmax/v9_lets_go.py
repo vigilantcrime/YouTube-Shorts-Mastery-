@@ -54,14 +54,23 @@ frA = hang(A_hold, 0, "R", sway=swayA * 0.7 + 6 + K((T_OVER - 0.1, 0.0), (T_OVER
 brace(frA, -1, -W, 0, T_CUT - 0.02)
 frA = S.add(Actor("lg_a", frA, tint=(0.10, 0.50, 1.0), glow=0.80, light=24.0))
 B_hold = fake["handL"] - Z * 0.075
-iD = int(T_DROP * FPS); arm = np.array([1.62, Y0, -2.40])
+iD = int(T_DROP * FPS); arm = np.array([1.52, Y0, -2.40])
 fall_u = np.clip((ts - T_DROP) / (T_ARM - T_DROP), 0, 1)
 fall_p = B_hold[iD] * (1 - fall_u[:, None]) + arm * fall_u[:, None]; fall_p[:, 2] = B_hold[iD, 2] + (arm[2] - B_hold[iD, 2]) * fall_u ** 2
 B_hold = np.where((ts < T_DROP)[:, None], B_hold, fall_p)
 frB = hang(B_hold, 180, "L", sway=np.where(ts < T_DROP + 0.1, swayB * 0.7 + 6, swayB * 0.0 + 6) + K((T_DROP, 0.0), (T_DROP + 0.4, -22), (T_ARM + 0.1, 16), (19.9, -14), (20.35, 8), (20.7, 0)), kick=[(0, 0.18), (3, 0.10), (11.6, 0.24), (14, 0.12), (T_DROP, 0.16), (19.4, 0.3), (20.4, 0.06)], rate=1.07, seed=2.2, reach=0.94, free=(0.18, 0.30, -0.36),
            handR=[(0, (0.30, -0.2, 0.36)), (1.6, (0.10, -0.3, -0.30)), (4.4, (0.1, -0.3, -0.3)), (4.9, (0.36, -0.1, 0.42)), (5.3, (0.26, -0.28, 0.40)), (5.7, (0.36, -0.1, 0.42)), (6.5, (0.10, -0.3, -0.35)), (18.6, (0.1, -0.3, -0.35)), (18.95, (0.36, -0.2, 0.44)), (19.6, (0.34, -0.12, 0.46))])
-grab2 = hang(arm, 180, None, half=0.14, kick=0.05)
-on_arm = mantle(arm, 180, 20.55, 1.0, half=0.14)
+FR = 0.29                                                 # he stays in front of the sign's bar until his shoes are on it
+frB["P"], frB["footL"], frB["footR"] = (frB[k] - Y * ((FR + A.SHO_W) * ramp(T_DROP, 0.16))[:, None] for k in ("P", "footL", "footR"))
+sB = K((T_ARM - 0.2, 0), (T_ARM + 0.14, 9), (T_ARM + 0.55, -11), (T_ARM + 0.95, 6), (20.5, 0)); th = np.radians(sB)
+grab2 = hang(arm, 180, None, half=0.10, sway=sB, kick=[(T_ARM, 0.26), (20.3, 0.06)], rate=1.07)
+d = arm + np.stack([0.25 * np.cos(th) + 0.38 * np.sin(th), np.full(NF, -FR), 0.25 * np.sin(th) - 0.38 * np.cos(th)], -1) + frame(180, sB)["sp"] * (0.06 - A.LS) - grab2["P"]
+on_arm = mantle(arm, 180, 20.55, 1.0, lean=[(20.55, 0), (20.83, 14), (21.07, 44), (21.31, 40), (21.55, 6)])
+ahead = K((20.55, 0.15), (20.85, 0.15), (21.07, 0.24), (21.31, 0.44), (21.55, 0.38))
+for k, a, b_ in (("P", 21.04, 0.26), ("footL", 21.02, 0.14), ("footR", 21.20, 0.20)):
+    grab2[k] = grab2[k] + d; on_arm[k] = on_arm[k] + X * ahead[:, None] - Y * (FR * (1 - ramp(a, b_)))[:, None]
+for c in (grab2, on_arm):
+    c["handLw"] = np.tile(arm + [-0.05, -0.02, 0.02], (NF, 1)); c["handRw"] = np.tile(arm + [0.09, 0.0, 0.02], (NF, 1))
 rimB = np.array([EX + 0.055, Y0, 0.03])
 ledge = hang(rimB, 180, None, half=0.15, sway=[(21.8, -14), (22.1, 9), (22.5, 0)], kick=0.12, rate=1.3)
 hop = air(arc(21.62, on_arm["P"], 22.0, ledge["P"], 0.12), 180, handL=(0.12, 0.13, 0.56), handR=(0.12, -0.13, 0.56), lean=4, legs=((0.10, -0.80), (-0.14, -0.74)))
@@ -69,7 +78,7 @@ roof = mantle(rimB, 180, 22.18, 1.05, half=0.15)
 R0 = EX + 0.055 - 0.42
 dash = gait([(23.1, "L", (R0 + 0.16, Y0, 0)), (23.12, "R", (R0 - 0.08, Y0, 0)), (23.36, "L", (R0 - 0.50, Y0, 0)), (23.60, "R", (R0 - 0.98, Y0, 0)), (23.84, "L", (-0.42, Y0, 0)), (24.05, "R", (-0.60, Y0, 0))], 180, run=0.9, lean=22)
 save = dive((-EX, Y0 + 0.04, 0), 180, T_SAVE - 0.05, hold, up=24.9, rise=2.0)
-frB = blend(frB, (T_ARM + 0.45, 0.35, grab2), (20.55, 0.10, on_arm), (21.55, 0.12, hop), (21.92, 0.12, ledge), (22.18, 0.12, roof), (23.14, 0.16, dash), (T_SAVE - 0.42, 0.34, save))
+frB = blend(frB, (T_ARM - 0.06, 0.14, grab2), (20.55, 0.10, on_arm), (21.55, 0.12, hop), (21.92, 0.12, ledge), (22.18, 0.12, roof), (23.14, 0.16, dash), (T_SAVE - 0.42, 0.34, save))
 brace(frB, 1, W, 0, 22.6)
 frB = Actor("lg_b", frB, tint=(1.0, 0.42, 0.04), glow=0.80, light=24.0)
 S.add(frB)
@@ -102,9 +111,9 @@ S.add(Piece("wad", [((0, 0, 0), (0.22, 0.10, 0.07), "cash"), ((0, 0, 0), (0.05, 
 ph = np.where((ts < 3.92)[:, None], np.array([0.98, Y0 - 0.32, 0.03]) + np.stack([shake(0.006) * (ts > 2.6), 0 * ts, 0 * ts], -1), fake["handR"] + [0.0, -0.05, 0.02])
 S.add(Piece("phone", [((0, 0, 0), (0.17, 0.09, 0.022), "screen")], None, 7.42, path=ph, v=(0.7, -0.4, 1.0), axis=(1, 0, 0.3), spin=9.0, vis=(0, 9.2), shake=0.0, bevel=0.006, rot0=ramp(3.9, 0.4) * 1.4))
 S.events += [("ring", 2.6, 0.9), ("ring", 3.1, 0.9), ("ring", 3.6, 0.9), ("whoosh", 7.4, 0.8), ("thunder", 11.25, 1.0), ("slip", 15.05, 1.0), ("whoosh", 17.7, 0.7), ("snap", T_DROP, 1.0), ("grab", T_ARM, 1.0), ("whoosh", T_OVER, 1.0), ("grab", T_OVER + 0.35, 1.0), ("grab", 22.0, 0.5), ("slip", T_SLIP, 0.9), ("grab", T_SAVE, 1.0), ("ignite", T_SAVE, 1.0)] + [("step", t, 0.5) for t in (23.36, 23.6, 23.84)]
-S.clear("lg_real", ["roof"], (-1, 0, 0), [(T_OVER + 0.12, T_CUT - 0.05, 1)])
-S.clear("lg_a", ["roof"], (-1, 0, 0), [(T_OVER - 0.1, T_CUT - 0.05, 1)])
-S.clear("lg_b", ["roof"], (1, 0, 0), [(21.62, 22.15, 1), (22.1, 22.7, 0)])
+S.clear("lg_real", ["roof"], (-1, 0, 0), [(T_OVER + 0.12, T_CUT - 0.05, 1)], gap=0.075, only=3)
+S.clear("lg_a", ["roof"], (-1, 0, 0), [(T_OVER - 0.1, T_CUT - 0.05, 1)], gap=0.05, only=3)
+S.clear("lg_b", ["roof"], (1, 0, 0), [(T_DROP + 0.05, 22.15, 1), (22.1, 22.7, 0)], gap=0.075, only=3)
 import copy
 CUT = int(round(T_CUT * FPS)); hang3 = [copy.copy(q) for q in (real, frA, frB)]
 for ac, q in zip((real, frA, frB), sits):
