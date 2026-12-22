@@ -288,8 +288,9 @@ class Episode:
 
     # ---------------------------------------------------------------- timing
     def shot_at(self, t):
+        f = round(t * self.fps)                    # same frame as the renderer's camera switch
         for s in self.shots:
-            if s["t0"] - 1e-6 <= t < s["t1"] - 1e-6:
+            if round(s["t0"] * self.fps) <= f < round(s["t1"] * self.fps):
                 return s
         return self.shots[-1]
 
@@ -353,7 +354,7 @@ class Episode:
         g = self.grade(g, self.night(t))
         # push-in + shake -> 1080x1920 (Lanczos)
         s = self.shot_at(t)
-        u = (t - s["t0"]) / max(s["t1"] - s["t0"], 1e-3)
+        u = min(max((t - s["t0"]) / max(s["t1"] - s["t0"], 1e-3), 0.0), 1.0)
         u = u * u * (3 - 2 * u)
         z = 1 + (float(s.get("push", 1.0)) - 1) * u
         sc = OW / W * z
