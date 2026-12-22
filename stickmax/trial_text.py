@@ -32,7 +32,9 @@ def index(keys, t):
 
 
 class Story:
-    def __init__(self, d):
+    def __init__(self, d, words=False):
+        """words=False (the default): the pictures tell the story, only the channel mark is drawn"""
+        self.words = words
         m = json.load(open(os.path.join(d, "shots.json"))); self.s = s = json.load(open(os.path.join(d, "story.json")))
         self.nf, self.dur, self.sun = m["nf"], m["dur"], m["sun"]; self.cache = {}; t = np.arange(self.nf) / FPS
         z = np.ones(self.nf); cut = np.zeros(self.nf, int)
@@ -173,6 +175,8 @@ class Story:
                 a = tl + 0.42 * i
                 if t >= a:
                     X = self.L(("l", i), lambda: text_layer(text, fit_font(kind, size, 700 if i else 500, text, 920), col, shadow=0.95, soft=0.6, glow=0.35 * i)); u = up(t, a, 0.3); blit_sub(out, X, 540, y + 16 * (1 - u) ** 2, min(u * 1.6, 1.0))
+
+    def mark(self, out):
         W = self.L("wm", lambda: text_layer(WM, font("italic", 30, 400), WHITE, shadow=0.7, soft=0.2)); blit_sub(out, W, 540, 1478, 0.62)
 
     def shade(self, out, t):
@@ -194,7 +198,10 @@ class Story:
             T = self.L(("ch", i, q > 0.5), lambda: text_layer(word, font("roman", 66, 700), (0.06, 0.04, 0.16) if q > 0.5 else tuple(col), shadow=0.0, soft=0.0)); blit_sub(out, T, x, 560 + 23 * k, o, k)
 
     def __call__(self, out, f):
-        t = (f - 1) / FPS; self.shade(out, t); self.labels(out, t); self.speech(out, t); self.choice(out, t); self.top(out, t)
+        t = (f - 1) / FPS
+        if self.words:
+            self.shade(out, t); self.labels(out, t); self.speech(out, t); self.choice(out, t); self.top(out, t)
+        self.mark(out)
 
 
 sm_ = lambda u: u * u * (3 - 2 * u)
@@ -206,7 +213,7 @@ def lap(a, b):
 
 
 def main():
-    d, src, outp = sys.argv[1:4]; D = Story(d)
+    d, src, outp = sys.argv[1:4]; D = Story(d, "--words" in sys.argv)
     if "--on" in sys.argv:
         T = []
         for p in sorted(glob.glob(os.path.join(src, "[0-9]*.jpg"))):
