@@ -19,11 +19,15 @@ def path(t_a, t_b, arch):
     return np.stack([x, np.full(NF, YB), 0.025 + z], -1)
 swing = sum((ts >= t) * -17 * np.exp(-np.maximum(ts - t - 0.1, 0) / 0.55) * np.sin(np.clip(ts - t, 0, 9) * 6.4) for t in [0.5] + KICK[:3])
 thud = sum(np.exp(-np.maximum(ts - t, 0) / 0.12) * (ts >= t) for t in [k - 2 * BEAT for k in KICK] + [k - BEAT for k in KICK])
-mid = path(0.0, 0.34, -0.10) + Z * (-0.02 * thud)[:, None]
-bars = hang(mid, 62, None, reach=0.79, half=0.12, side=-swing - 4 * np.sin(2 * math.pi * 0.53 * ts), kick=[(0, 0.2), (1.5, 0.08), (3.7, 0.08), (3.9, 0.26), (5, 0.08), (5.7, 0.26), (6.8, 0.08), (7.6, 0.26), (8.8, 0.10)], rate=1.07, head_p=[(0, -10), (1.0, -34), (3.6, -30), (4.2, -12), (5.0, -30), (9.3, -26)])
-bars["handRw"] = path(-0.14, 0.14, 0.09) + X * 0.12; bars["handLw"] = path(0.02, 0.32, 0.09) - X * 0.12
+mid = path(-0.06, 0.30, -0.10) + Z * (-0.02 * thud)[:, None]
+# side-on, his body in front of the planks, head well behind his arms: the whole head stays a clean circle
+sw = swing + 4 * np.sin(2 * math.pi * 0.53 * ts)
+bars = hang(mid, 16, None, half=0.10, sway=sw, kick=[(0, 0.2), (1.5, 0.08), (3.7, 0.08), (3.9, 0.26), (5, 0.08), (5.7, 0.26), (6.8, 0.08), (7.6, 0.26), (8.8, 0.10)], rate=1.07, head_p=[(0, -10), (1.0, -26), (3.6, -24), (4.2, -14), (5.0, -24), (9.3, -22)])
+bars["handRw"] = path(-0.12, 0.22, 0.09) + X * 0.05 - Y * 0.06; bars["handLw"] = path(0.04, 0.36, 0.09) - X * 0.03 + Y * 0.05
+th = np.radians(sw); off = np.stack([-0.25 * np.cos(th) - 0.40 * np.sin(th), np.full(NF, YH - YB), 0.25 * np.sin(th) - 0.40 * np.cos(th)], -1)
+new = mid + off + frame(16, sw)["sp"] * (0.06 - A.LS); d = new - bars["P"]
 for k in ("P", "footL", "footR"):
-    bars[k] = bars[k] - Y * 0.27
+    bars[k] = bars[k] + d
 rim = np.array([EDGE - 0.055, YH, 0.03])
 ledge = hang(rim, 0, None, half=0.16, sway=[(9.9, 24), (10.35, -14), (10.8, 8), (11.2, 0), (12.3, 0), (12.7, -4)], kick=[(9.8, 0.3), (11, 0.08)], rate=1.07, head_p=-30.0)
 one = hang(rim - Y * 0.16, 0, "R", sway=[(11.25, 0), (11.5, 18), (11.95, -13), (12.4, 7), (12.8, 0)], kick=[(11.2, 0.1), (11.5, 0.28), (12.5, 0.1)], rate=1.07, free=(0.0, 0.34, -0.30), head_p=-24.0)
