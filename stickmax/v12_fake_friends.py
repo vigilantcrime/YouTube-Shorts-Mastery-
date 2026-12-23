@@ -120,7 +120,7 @@ CHEST = dict(handR=[0.185, 0.015, -0.13], elbowR=[0.05, -0.75, -0.65])
 # ------------------------------------------------------------------ brief shot 6: one clink
 def shot6():
     k = Take(8); F, T = k.F, k.T; x, y = HERO
-    DROP, LAND, GLOW = 636, 642, 646
+    DROP, LAND, GLOW = 635, 642, 646
     he = k.char("he", x, y, -90 + 8)
     he.feet_at(0, x, y, -82, width=0.105)
     # hollow: rolled shoulders, chin down.  Then breath comes in, chest opens, and only then does he look up
@@ -215,7 +215,7 @@ def handoff(k, he, hsd, to, tsd, M, t0, tc, tg, back, close, hup=None):
     F, ts = k.F, k.ts; J = k.jar; ax = A.unit((to.T["root"].at(ts[0]) - he.T["root"].at(ts[0])).tolist() + [0.0])
     Mh, Mt = M - ax * .066 - Z * PIN, M + ax * .066 - Z * PIN
     u = 1 - u_(F, tg + 1, back) if hup is None else hup
-    he.T["hand" + hsd + "w"].k.clear(); he.T["hand" + hsd + "w"].dense(ts, J["grip" + hsd] * (1 - u)[:, None] + Mh * u[:, None] + Z * (np.sin(np.pi * u) * .05)[:, None]); he.T["w" + hsd].k.clear(); he.T["w" + hsd].key(0, 1.0)
+    he.T["hand" + hsd + "w"].k.clear(); he.T["hand" + hsd + "w"].dense(ts, J["grip" + hsd] * (1 - u)[:, None] + Mh * u[:, None] + Z * (np.sin(np.pi * u) * .05)[:, None] + A.unit((J["grip" + hsd] - J["p"]) * [1, 1, 0]) * (np.sin(np.pi * np.clip(u * 1.5, 0, 1)) * .055)[:, None]); he.T["w" + hsd].k.clear(); he.T["w" + hsd].key(0, 1.0)
     sg = 1 if hsd == "L" else -1; he.key(0, **{"elbow" + hsd: [-0.35, 0.62 * sg, -0.75]})
     to.T["hand" + tsd + "w"].k.clear(); to.T["hand" + tsd + "w"].key(0, Mt); w = u_(F, t0, tc) * (1 - u_(F, tg, close)); to.T["w" + tsd].k.clear(); to.T["w" + tsd].dense(ts, w)
     return ax
@@ -262,7 +262,7 @@ def shot8():
     J = k.hold_jar(he, np.tile([.215, .03, -.335], (k.n, 1)), hands="L"); top = J["p"] + J["up"] * P.JH; bot = J["p"] + Z * (.012 + P.CT / 2)
     ax = handoff(k, he, "R", fr, "R", M, 800, 820, 900, 910, 990, hup=np.zeros(k.n))
     Mh = M - ax * .066 - Z * PIN; over = top + Z * .085 + [.02, -.02, 0]              # hand above the jar, coin drawn up to it
-    q1, q2 = u_(F, 743, 755)[:, None], u_(F, 764, 782)[:, None]; hp = J["gripR"] * (1 - q1) + over * q1; hp[:, 2] += .05 * np.sin(np.pi * q1[:, 0]); hp = hp * (1 - q2) + Mh * q2
+    q1, q2 = u_(F, 743, 755)[:, None], u_(F, 764, 782)[:, None]; hp = J["gripR"] * (1 - q1) + over * q1; hp += Z * (.05 * np.sin(np.pi * q1)) + A.unit((J["gripR"] - J["p"]) * [1, 1, 0]) * .07 * np.sin(np.pi * np.clip(q1 * 1.4, 0, 1)); hp = hp * (1 - q2) + Mh * q2
     he.T["handRw"].k.clear(); he.T["handRw"].dense(k.ts, hp); r = he.evaluate(k.ts); h = r["handR"]
     under = h + np.array([.010, -.026, -.070]); held = h + ax * .066 + Z * PIN; up = u_(F, 753, 763)[:, None]; tr = u_(F, 764, 778)[:, None]
     p = (bot * (1 - up) + under * up) * (1 - tr) + held * tr; d = A.unit(np.array([0, 0, 1.0]) * (1 - up) + np.array([.10, -1, .12]) * up); k.coin(p, d, np.ones(k.n, bool))
@@ -305,10 +305,18 @@ def handover(u, side, hy0, cams, exit_, tone, seed):
     fc = np.tile([x + side * .25, y - .1, 1.6], (k.n, 1)); return k.out(k.camera(cams[0], focus=fc, fstop=1.2), 0, 98 - (u - 2), 6.8 - .1 * u)
 
 
-def _off(yaw1, t0, pts, lean=-3, dur=30):
+def soften(w, T):
+    """arms start to swing gradually, not on a single frame"""
+    from scipy.ndimage import gaussian_filter1d
+    tt = np.arange(T(0) if T(0) > 0 else 13.9, (T(0) if T(0) > 0 else 13.9) + 3.2, 1 / 30)
+    for nm in ("handL", "handR", "twist", "lean", "side"):
+        v = gaussian_filter1d(w.T[nm].sample(tt), 2.0, axis=0, mode="nearest"); w.T[nm].k.clear(); w.T[nm].dense(tt, v)
+
+
+def _off(yaw1, t0, pts, lean=-3, dur=33):
     def f(w, T):
         import v4_helpers as H
-        H.pivot(w, T(t0), T(t0 + 7), yaw1, maxstep=100); w.walk(T(t0 + 5), T(t0 + 5 + dur), pts, step=.60, lift=.07, lean=lean, arm_swing=34, settle=.1); H.unwrap_feet(w)
+        H.pivot(w, T(t0), T(t0 + 10), yaw1, maxstep=100); w.walk(T(t0 + 10), T(t0 + 10 + dur), pts, step=.55, lift=.07, lean=lean, arm_swing=34, settle=.1); H.unwrap_feet(w); soften(w, T)
     return f
 
 
@@ -316,25 +324,25 @@ def shot2a():
     x, y = HERO
     def tone(k, he, w, T, hyw):                # he nods goodbye; the man nods back, already turning
         w.key(T(22), head_p=-6); w.key(T(26), head_p=18, head_y=0); w.key(T(30), head_p=-7); he.key(T(31), head_p=6); he.key(T(36), head_p=20); he.key(T(42), head_p=8); he.key(T(38), head_y=hyw * .8); he.key(T(49), head_y=hyw * 1.15)
-    return handover(2, -1, -118, ([(61, (3.80, .47, 1.575), 635, -12, 3), (110, (3.80, .47, 1.575), 648, -12, 3)], -1), _off(176, 27, [(x - .70, y - .17), (x - 2.9, y + .05)]), tone, 1)
+    return handover(2, -1, -118, ([(61, (3.80, .47, 1.575), 635, -12, 3), (110, (3.80, .47, 1.575), 648, -12, 3)], -1), _off(176, 21, [(x - .70, y - .17), (x - 2.9, y + .05)]), tone, 1)
 
 
 def shot2b():
     x, y = HERO
     def tone(k, he, w, T, hyw):                # he lifts a hand to say goodbye; nobody looks
         he.key(T(38), head_y=hyw * .8); he.key(T(49), head_y=hyw * 1.1)
-    return handover(3, 1, -62, ([(111, (4.20, .47, 1.575), 630, -31, 0), (160, (4.20, .47, 1.575), 642, -31, 0)], 1), _off(4, 25, [(x + .70, y - .17), (x + 2.9, y - .25)]), tone, 2)
+    return handover(3, 1, -62, ([(111, (4.20, .47, 1.575), 630, -31, 0), (160, (4.20, .47, 1.575), 642, -31, 0)], 1), _off(4, 21, [(x + .70, y - .17), (x + 2.9, y - .25)]), tone, 2)
 
 
 def shot2c():
     x, y = HERO
     def tone(k, he, w, T, hyw):                # walks straight through him: his shoulder goes, the jar is clutched
-        for f, tw, sd, ho in ((30, 0, 0, 0), (34, 0, 0, 0), (37, -26, 7, .055), (42, -10, 3, .03), (49, -6, 2, .02)):
+        for f, tw, sd, ho in ((28, 0, 0, 0), (32, 0, 0, 0), (35.5, -26, 7, .055), (42, -10, 3, .03), (49, -6, 2, .02)):
             he.key(T(f), twist=tw, side=sd, hip_off=[0, ho, 0])
-        he.key(T(34), head_r=0, head_p=8); he.key(T(38), head_r=9, head_p=20); he.key(T(49), head_r=3, head_p=21); he.key(T(36), head_y=hyw * .8); he.key(T(49), head_y=-hyw * .4)
+        he.key(T(32), head_r=0, head_p=8); he.key(T(37), head_r=9, head_p=20); he.key(T(49), head_r=3, head_p=21); he.key(T(36), head_y=hyw * .8); he.key(T(49), head_y=-hyw * .4)
     def ex(w, T):
         import v4_helpers as H
-        w.walk(T(22), T(56), [(x - .70, y - .17), (x - .40, y + .22), (x + .02, y + .375), (x + 2.6, y + .30)], step=.60, lift=.07, lean=-2, arm_swing=30, settle=.1); H.unwrap_feet(w)
+        w.walk(T(22), T(62), [(x - .70, y - .17), (x - .44, y + .38), (x + .02, y + .535), (x + 1.7, y + .40)], step=.55, lift=.07, lean=-2, arm_swing=30, settle=.1); H.unwrap_feet(w); soften(w, T)
     return handover(4, -1, -128, ([(161, (3.80, .50, 1.575), 625, -12, -5), (210, (3.84, .50, 1.575), 640, -12, -5)], -1), ex, tone, 3)
 
 
@@ -413,10 +421,10 @@ def shot4():
         w.key(T(f), hip_h=A.STAND_H, lean=-4, head_p=-2, handL=[.03, .165, -.555], handR=[.03, -.165, -.555]); w.key(T(f + 2.5), hip_h=A.STAND_H - .020, lean=1.5, head_p=-13, handL=[.05, .20, -.50], handR=[.05, -.20, -.50])
     w.key(T(490), hip_h=A.STAND_H, lean=-4, head_p=-4, handL=[.03, .165, -.555], handR=[.03, -.165, -.555])
     import v4_helpers as H
-    H.pivot(w, T(487), T(495), 6, maxstep=100, direction=1); w.walk(T(492), T(518), [(fx, fy), (fx + 2.4, fy - .06)], step=.60, lift=.07, lean=-4, arm_swing=36, settle=.1); H.unwrap_feet(w)
+    H.pivot(w, T(487), T(497), 6, maxstep=100, direction=1); w.walk(T(497), T(532), [(fx, fy), (fx + 2.4, fy - .06)], step=.60, lift=.07, lean=-4, arm_swing=36, settle=.1); H.unwrap_feet(w)
     # his hand goes in, comes out with the last coin
     up = top + np.array([.03, -.005, .075]); inn = top + np.array([.012, 0, .030]); hp = curve([(421, up + [.10, -.02, .02]), (428, inn), (431, inn), (438, up + [.10, -.03, .06])], F)
-    w.T["handRw"].dense(k.ts, hp); w.T["wR"].dense(k.ts, 1 - u_(F, 437, 449)); w.key(T(437), handR=[.20, -.05, -.17]); w.key(T(449), handR=[.21, -.05, -.15]); w.key(T(457), handR=[.03, -.165, -.555])
+    w.T["handRw"].dense(k.ts, hp); w.T["wR"].dense(k.ts, 1 - u_(F, 437, 449)); w.key(T(437), handR=[.20, -.05, -.17]); w.key(T(449), handR=[.21, -.05, -.15]); w.key(T(457), handR=[.03, -.165, -.555]); soften(w, T)
     r = w.evaluate(k.ts); h = r["handR"]; bot = J["p"] + Z * (.012 + P.CT / 2); o = np.array([-.045, -.045, -.012]); lift = u_(F, 429, 434)[:, None]; sink = 1 - u_(F, 441, 447)[:, None]
     k.coin(bot * (1 - lift) + (h + o * sink) * lift, A.unit(np.array([0, 0, 1.0]) * (1 - lift) + np.array([-.35, -.93, .1]) * lift), F < 446)
     lights(k, (x + .3, y - .05), warm=0.0, cool=1.0, rim=1.0, back=1.1); k.done(he, snow=np.full(k.n, .75)); k.done(w, **rich(k, 421, 20, 31, "R", np.array([fx, fy])), snow=np.full(k.n, .0)); bench_man(k)
