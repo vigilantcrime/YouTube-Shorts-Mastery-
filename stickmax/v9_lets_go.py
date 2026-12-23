@@ -26,10 +26,14 @@ hold_on["P"][:, 0] += shake(0.003)
 rim = np.array([-EX - 0.055, Y0 + 0.10, 0.03])
 hz = K((T_OVER, 0.0), (23.0, 0.0), (23.15, -0.02), (T_SLIP, -0.02)) - 4.9 * np.clip(ts - T_SLIP, 0, T_SAVE - T_SLIP) ** 2 * 0.55
 hold = rim + np.stack([K((T_SLIP, 0.0), (T_SAVE, -0.05), (25, -0.03), (27.0, 0.05)), np.zeros(NF), hz + K((T_SAVE, 0.0), (T_SAVE + 0.2, -0.10), (25.0, -0.06), (27.0, 0.62))], -1)
-chain = hang(hold, 0, "L", sway=[(T_OVER, -20), (22.0, 16), (22.45, -11), (22.95, 8), (23.4, -5), (23.9, 3), (24.5, -7), (25, 4), (25.6, 0)], kick=0.10, rate=0.8, free=(0.02, -0.10, -0.565), head_p=-26.0, elbowR=(-0.5, -0.8, 0.0))
-tumble = air(arc(T_OVER - 0.05, hold_on["P"], T_OVER + 0.42, chain["P"], 0.10), [(T_OVER - 0.05, 180), (T_OVER + 0.40, 0)], legs=([(21, (-0.45, -0.35)), (21.4, (-0.1, -0.7))], [(21, (-0.5, -0.30)), (21.4, (-0.3, -0.65))]), lean=[(21.05, 100), (21.35, 40), (21.55, -10)],
+chain = hang(hold, 360, "L", sway=[(T_OVER, -20), (22.0, 16), (22.45, -11), (22.95, 8), (23.4, -5), (23.9, 3), (24.5, -7), (25, 4), (25.6, 0)], kick=0.10, rate=0.8, free=(0.02, -0.20, -0.53), head_p=-26.0, elbowR=(-0.5, -0.8, 0.0))
+for k in ("P", "footL", "footR"):                         # his legs hang behind the friend he holds
+    chain[k] = chain[k] + Y * 0.10
+tumble = air(arc(T_OVER - 0.05, hold_on["P"], T_OVER + 0.42, chain["P"], 0.10), [(T_OVER - 0.05, 180), (T_OVER + 0.40, 360)], legs=([(21, (-0.45, -0.35)), (21.4, (-0.1, -0.7))], [(21, (-0.5, -0.30)), (21.4, (-0.3, -0.65))]), lean=[(20.98, 100), (21.13, 50), (21.35, 28), (21.55, -10)],
              handLw=rim, wL=1.0, handR=(0.10, -0.12, -0.55), handRw=grip + Z * K((T_OVER, 0.0), (T_OVER + 0.3, -0.5))[:, None], wR=[(T_OVER, 1.0), (T_OVER + 0.3, 0.0)])
-real = blend(hold_on, (T_OVER - 0.05, 0.16, tumble), (T_OVER + 0.26, 0.18, chain))
+for k in ("P", "footL", "footR"):                         # his head stays inside the picture as he goes over
+    tumble[k] = tumble[k] + X * (0.0 * ramp(T_OVER - 0.12, 0.14) * (1 - ramp(T_OVER + 0.12, 0.25)))[:, None]
+real = blend(hold_on, (T_OVER - 0.12, 0.16, tumble), (T_OVER + 0.26, 0.18, chain))
 FRONT = -0.27
 S = Scene("v9", [(0.0, Cam((0.0, -10.2, 1.55), (0.0, 0.0, -1.10), 47), 1.03), (T_CUT, Cam((0.0, -8.2, 1.30), (0.0, -0.2, 0.30), 56), 1.06)])
 
@@ -49,8 +53,12 @@ fake = S.add(Actor("lg_fake", fake, tint=(0.10, 0.80, 0.42), glow=0.70, light=20
 
 # ------------------------------------------------------------------ the two who hang
 A_hold = real["handR"] - Z * 0.075
-frA = hang(A_hold, 0, "R", sway=swayA * 0.7 + 6 + K((T_OVER - 0.1, 0.0), (T_OVER + 0.25, 24), (22.0, -18), (22.5, 12), (23, -8), (23.5, 4), (24.2, 0), (24.6, -9), (25.1, 6), (25.7, 0)), kick=[(0, 0.18), (3, 0.10), (11.2, 0.12), (11.6, 0.26), (14, 0.14), (T_OVER, 0.3), (24, 0.12)], rate=1.07, seed=0.6, reach=0.93, free=(0.18, -0.30, -0.36),
+frA = hang(A_hold, 0, "R", sway=swayA * 0.7 + 6 + K((T_OVER - 0.1, 0.0), (T_OVER + 0.25, -2), (22.0, -15), (22.5, 12), (23, -8), (23.5, 4), (24.2, 0), (24.6, -9), (25.1, 6), (25.7, 0)), kick=K((0, 0.18), (3, 0.10), (11.2, 0.12), (11.6, 0.26), (14, 0.14), (T_OVER, 0.3), (24, 0.12)) * (1 - 0.6 * ramp(T_OVER - 0.4, 0.35) * (1 - ramp(22.4, 0.6))), rate=1.07, seed=0.6, reach=0.93, free=(0.18, -0.30, -0.36),
            handL=[(0, (0.30, 0.2, 0.36)), (1.4, (0.10, 0.3, -0.30)), (12, (0.10, 0.3, -0.3)), (12.6, (0.34, 0.12, 0.44)), (15, (0.3, 0.12, 0.4)), (16, (0.1, 0.3, -0.35))])
+for k in ("P", "footL", "footR"):                         # in front of those legs, so his head stays whole
+    frA[k] = frA[k] + (np.array([0, -0.30, 0.09]) if k == "P" else np.array([0, -0.30, 0.06])) * ramp(T_OVER - 0.45, 0.35)[:, None]
+tuck = ramp(T_OVER - 0.45, 0.35)[:, None]
+frA["handL"] = frA["handL"] * (1 - tuck) + np.array([0.24, 0.02, -0.30]) * tuck; frA["elbowL"] = frA["elbowL"] * (1 - tuck) + np.array([-0.3, -0.2, -0.8]) * tuck
 brace(frA, -1, -W, 0, T_CUT - 0.02)
 frA = S.add(Actor("lg_a", frA, tint=(0.10, 0.50, 1.0), glow=0.80, light=24.0))
 B_hold = fake["handL"] - Z * 0.075
@@ -112,6 +120,10 @@ ph = np.where((ts < 3.92)[:, None], np.array([0.98, Y0 - 0.32, 0.03]) + np.stack
 S.add(Piece("phone", [((0, 0, 0), (0.17, 0.09, 0.022), "screen")], None, 7.42, path=ph, v=(0.7, -0.4, 1.0), axis=(1, 0, 0.3), spin=9.0, vis=(0, 9.2), shake=0.0, bevel=0.006, rot0=ramp(3.9, 0.4) * 1.4))
 S.events += [("ring", 2.6, 0.9), ("ring", 3.1, 0.9), ("ring", 3.6, 0.9), ("whoosh", 7.4, 0.8), ("thunder", 11.25, 1.0), ("slip", 15.05, 1.0), ("whoosh", 17.7, 0.7), ("snap", T_DROP, 1.0), ("grab", T_ARM, 1.0), ("whoosh", T_OVER, 1.0), ("grab", T_OVER + 0.35, 1.0), ("grab", 22.0, 0.5), ("slip", T_SLIP, 0.9), ("grab", T_SAVE, 1.0), ("ignite", T_SAVE, 1.0)] + [("step", t, 0.5) for t in (23.36, 23.6, 23.84)]
 S.clear("lg_real", ["roof"], (-1, 0, 0), [(T_OVER + 0.12, T_CUT - 0.05, 1)], gap=0.075, only=3)
+off = real["handR"] - Z * 0.075 - A_hold                   # the wall pushes him out: the friend goes with his hand
+for k in ("P", "footL", "footR", "handRw"):
+    frA.clip[k] = frA.clip[k] + off
+A_hold += off; frA.solve()
 S.clear("lg_a", ["roof"], (-1, 0, 0), [(T_OVER - 0.1, T_CUT - 0.05, 1)], gap=0.05, only=3)
 S.clear("lg_b", ["roof"], (1, 0, 0), [(T_DROP + 0.05, 22.15, 1), (22.1, 22.7, 0)], gap=0.075, only=3)
 import copy
