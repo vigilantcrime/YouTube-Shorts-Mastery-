@@ -426,7 +426,7 @@ def shot4():
     w.key(T(463), handL=[.03, .165, -.555], elbowL=[-.35, .6, -.7])
     for q, f in enumerate((473, 479, 485)):
         w_ = dict(elbowL=[-.25, .75, -.55]); w.key(T(f), hip_h=A.STAND_H, lean=-7, head_p=-20, handL=[.185, .045, -.30], handR=[.02, -.200, -.50], **w_); w.key(T(f + 3), hip_h=A.STAND_H - .012, lean=1, head_p=-4, handL=[.175, .045, -.335], handR=[.05, -.160, -.55], **w_)
-    w.key(T(490), hip_h=A.STAND_H, lean=-4, head_p=-4, handL=[.03, .165, -.555], handR=[.03, -.165, -.555])
+    w.key(T(490), hip_h=A.STAND_H, lean=-3, head_p=-4, handR=[.03, -.165, -.555]); w.key(T(488.5), handL=[.175, .045, -.335]); w.key(T(496.5), handL=[.03, .165, -.555], elbowL=[-.35, .6, -.7])
     import v4_helpers as H
     H.pivot(w, T(487), T(497), 6, maxstep=100, direction=1); w.walk(T(497), T(532), [(fx, fy), (fx + 2.4, fy - .06)], step=.60, lift=.07, lean=-4, arm_swing=36, settle=.1); H.unwrap_feet(w)
     # his hand goes in, comes out with the last coin
