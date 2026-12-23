@@ -322,7 +322,7 @@ class Stage:
         rig = self.rig; pt = rig.path; pL, pR = pt["L"], pt["R"]; n = rig.n
         if "warm" in ac and ac["warm"] is not None:            # warmth runs out from the hands
             w = float(ac["warm"][i]); p = {"L": pL, "R": pR, "B": np.minimum(pL, pR)}[ac.get("whand", "B")]
-            al = A.sstep((w - p) / 0.22); ed = np.exp(-((w - 0.10 - p) / 0.07) ** 2) * (0.02 < w) * float(ac.get("spark", np.ones(i + 1))[i])
+            al = A.sstep((w - p) / (0.22 + .25 * (1 - A.sstep(w / .4)))); ed = np.exp(-((w - 0.10 - p) / 0.07) ** 2) * A.sstep((w - .02) / .16) * float(ac.get("spark", np.ones(i + 1))[i])
         else:
             al = np.full(n, float(ac["alive"][i])); ed = np.zeros(n)
         if "chill" in ac:
