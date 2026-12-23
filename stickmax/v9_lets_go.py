@@ -31,8 +31,6 @@ for k in ("P", "footL", "footR"):                         # his legs hang behind
     chain[k] = chain[k] + Y * 0.10
 tumble = air(arc(T_OVER - 0.05, hold_on["P"], T_OVER + 0.42, chain["P"], 0.10), [(T_OVER - 0.05, 180), (T_OVER + 0.40, 360)], legs=([(21, (-0.45, -0.35)), (21.4, (-0.1, -0.7))], [(21, (-0.5, -0.30)), (21.4, (-0.3, -0.65))]), lean=[(20.98, 100), (21.13, 50), (21.35, 28), (21.55, -10)],
              handLw=rim, wL=1.0, handR=(0.10, -0.12, -0.55), handRw=grip + Z * K((T_OVER, 0.0), (T_OVER + 0.3, -0.5))[:, None], wR=[(T_OVER, 1.0), (T_OVER + 0.3, 0.0)])
-for k in ("P", "footL", "footR"):                         # his head stays inside the picture as he goes over
-    tumble[k] = tumble[k] + X * (0.0 * ramp(T_OVER - 0.12, 0.14) * (1 - ramp(T_OVER + 0.12, 0.25)))[:, None]
 real = blend(hold_on, (T_OVER - 0.12, 0.16, tumble), (T_OVER + 0.26, 0.18, chain))
 FRONT = -0.27
 S = Scene("v9", [(0.0, Cam((0.0, -10.2, 1.55), (0.0, 0.0, -1.10), 47), 1.03), (T_CUT, Cam((0.0, -8.2, 1.30), (0.0, -0.2, 0.30), 56), 1.06)])
@@ -120,12 +118,13 @@ ph = np.where((ts < 3.92)[:, None], np.array([0.98, Y0 - 0.32, 0.03]) + np.stack
 S.add(Piece("phone", [((0, 0, 0), (0.17, 0.09, 0.022), "screen")], None, 7.42, path=ph, v=(0.7, -0.4, 1.0), axis=(1, 0, 0.3), spin=9.0, vis=(0, 9.2), shake=0.0, bevel=0.006, rot0=ramp(3.9, 0.4) * 1.4))
 S.events += [("ring", 2.6, 0.9), ("ring", 3.1, 0.9), ("ring", 3.6, 0.9), ("whoosh", 7.4, 0.8), ("thunder", 11.25, 1.0), ("slip", 15.05, 1.0), ("whoosh", 17.7, 0.7), ("snap", T_DROP, 1.0), ("grab", T_ARM, 1.0), ("whoosh", T_OVER, 1.0), ("grab", T_OVER + 0.35, 1.0), ("grab", 22.0, 0.5), ("slip", T_SLIP, 0.9), ("grab", T_SAVE, 1.0), ("ignite", T_SAVE, 1.0)] + [("step", t, 0.5) for t in (23.36, 23.6, 23.84)]
 S.clear("lg_real", ["roof"], (-1, 0, 0), [(T_OVER + 0.12, T_CUT - 0.05, 1)], gap=0.075, only=3)
+S.clear("lg_real", ["roof"], (-1, 0, 0), [(T_OVER + 0.62, T_CUT - 0.05, 0)], gap=0.13, only=3)   # wide: the near corner of the roof hides no head
 off = real["handR"] - Z * 0.075 - A_hold                   # the wall pushes him out: the friend goes with his hand
 for k in ("P", "footL", "footR", "handRw"):
     frA.clip[k] = frA.clip[k] + off
 A_hold += off; frA.solve()
-S.clear("lg_a", ["roof"], (-1, 0, 0), [(T_OVER - 0.1, T_CUT - 0.05, 1)], gap=0.05, only=3)
-S.clear("lg_b", ["roof"], (1, 0, 0), [(T_DROP + 0.05, 22.15, 1), (22.1, 22.7, 0)], gap=0.075, only=3)
+S.clear("lg_a", ["roof"], (-1, 0, 0), [(0, T_CUT - 0.05, 0), (T_OVER - 0.1, T_CUT - 0.05, 1)], gap=0.15, only=3)
+S.clear("lg_b", ["roof"], (1, 0, 0), [(0, 22.7, 0), (T_DROP + 0.05, 22.15, 1)], gap=0.15, only=3)
 import copy
 CUT = int(round(T_CUT * FPS)); hang3 = [copy.copy(q) for q in (real, frA, frB)]
 for ac, q in zip((real, frA, frB), sits):
