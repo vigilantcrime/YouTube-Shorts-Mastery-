@@ -117,6 +117,12 @@ REST = dict(handL=[0.03, 0.165, -0.555], handR=[0.03, -0.165, -0.555], elbowL=[-
 CHEST = dict(handR=[0.185, 0.015, -0.13], elbowR=[0.05, -0.75, -0.65])
 
 
+def lean_coin(J):
+    """one coin in the jar leans on the back of the glass with its face to us, so it can be read: positions, face direction"""
+    th = math.radians(66); dy = P.JR - .012 - P.CR * math.cos(th)
+    return J["p"] + Z * (.013 + P.CR * math.sin(th)) + np.array([.004, dy, 0]), A.unit(np.array([.10, -math.sin(th), math.cos(th)]))
+
+
 # ------------------------------------------------------------------ brief shot 6: one clink
 def shot6():
     k = Take(8); F, T = k.F, k.T; x, y = HERO
@@ -146,15 +152,15 @@ def shot6():
     r = fr.evaluate(k.ts); hR = r["handR"]
     # the coin: in his hand, falls, rings, leans to rest on the glass floor
     rel = over - hand; pc = hR + rel; dirn = np.tile(A.unit(np.array([-0.42, -0.86, 0.10])), (k.n, 1)); i0 = int(DROP - 601); pc0 = pc[i0].copy(); vis = np.ones(k.n, bool)
-    floor = J["p"] + J["up"] * (0.011 + P.CT / 2 + .0005)
+    floor, face = lean_coin(J)
     for i in range(i0, k.n):
         t = (F[i] - DROP) / 30; z = pc0[2] - 0.5 * 9.81 * t * t
-        fl = floor[i] + J["fw"][i] * 0.012
+        fl = floor[i]
         if F[i] < LAND and z > fl[2] + .03:
             u = (F[i] - DROP) / (LAND - DROP); pc[i] = np.r_[pc0[:2] + (fl[:2] - pc0[:2]) * u, z]; dirn[i] = A.unit(np.array([-0.42 + .3 * u, -0.86 + .4 * u, 0.10 + .8 * u]))
         else:
             q = F[i] - LAND; wob = .55 * math.exp(-q / 5.0); hop = .030 * abs(math.sin(math.pi * min(q, 5) / 5)) if q < 5 else (.007 * abs(math.sin(math.pi * (q - 5) / 3)) if q < 8 else 0)
-            dirn[i] = A.unit(np.array([wob * math.cos(q * 1.5), wob * math.sin(q * 1.5), 1.0])); pc[i] = fl + Z * (hop + P.CR * math.sin(min(wob, 1.0)) * .8)
+            dirn[i] = A.unit(face + np.array([wob * math.cos(q * 1.5), 0, wob * math.sin(q * 1.5)])); pc[i] = fl + Z * hop - np.array([0, 1, 0]) * .5 * hop
     k.coin(pc, dirn, vis)
     # light: coin, jar, hands, heart, face.  The body has already reacted at 650
     glow = curve([(LAND, 0), (LAND + 2, 1.0), (LAND + 8, .62), (664, 1.0), (705, .85)], F, A.sstep)
@@ -170,14 +176,14 @@ def shot6():
                 dict(loc=(x + 2.0, y + 1.4, 2.7), aim=(x + .2, y, 1.6), col=RIM, e=70, size=.6, k=np.ones(k.n)),
                 dict(loc=(x - 1.6, y + 1.6, 2.4), aim=(x + .2, y, 1.6), col=(1.0, .45, .20), e=38, size=.6, k=np.ones(k.n))]
     jc = J["p"][0] + Z * .115
-    cam = k.camera([(601, jc + [.03, 0, .02], 1750, -7, 9), (644, jc + [.05, 0, .03], 1900, -5, 8), (672, (x + .27, y - .18, 1.575), 680, 0, 1.5), (705, (x + .27, y - .18, 1.575), 695, 0, 1.5)], lens=60, fstop=2.0,
-                   focus=curve([(601, jc), (650, jc), (668, (x + .15, y - .10, 1.75)), (705, (x + .15, y - .10, 1.75))], F))
+    cam = k.camera([(601, jc + [.03, 0, .02], 1750, -7, 9), (647, jc + [.05, 0, .03], 1900, -5, 8), (663, (x + .27, y - .18, 1.575), 680, 0, 1.5), (705, (x + .27, y - .18, 1.575), 695, 0, 1.5)], lens=60, fstop=2.0,
+                   focus=curve([(601, jc), (648, jc), (661, (x + .15, y - .10, 1.75)), (705, (x + .15, y - .10, 1.75))], F))
     d = k.out(cam, .92, 0, glow * 2.0, rim=.9, win=.5, wstep=23.0, ad=.5); d["jar"]["lz"] = .03; return d
 
 
 
 # ------------------------------------------------------------------ shared acting
-PIN = 0.045                                    # a coin stands this far above the line between two hands
+PIN = 0.058                                    # a coin stands this far above the line between two hands
 
 
 def lights(k, c, warm=0.0, cool=1.0, rim=1.0, back=1.0, side=-1):
@@ -259,13 +265,13 @@ def shot8():
     for f, lean, hp, tw in ((742, 3, 4, 0), (764, 3, 5, 0), (780, 4, 12, 2), (792, 3, 9, 0), (800, 5, 13, 5), (810, 9, 18, 12)):
         fr.key(T(f), lean=lean, head_p=hp, twist=tw)
     fr.key(0, **REST)
-    J = k.hold_jar(he, np.tile([.215, .03, -.335], (k.n, 1)), hands="L"); top = J["p"] + J["up"] * P.JH; bot = J["p"] + Z * (.012 + P.CT / 2)
+    J = k.hold_jar(he, np.tile([.215, .03, -.335], (k.n, 1)), hands="L"); top = J["p"] + J["up"] * P.JH; bot, face = lean_coin(J)
     ax = handoff(k, he, "R", fr, "R", M, 800, 820, 900, 910, 990, hup=np.zeros(k.n))
     Mh = M - ax * .066 - Z * PIN; over = top + Z * .085 + [.02, -.02, 0]              # hand above the jar, coin drawn up to it
     q1, q2 = u_(F, 743, 755)[:, None], u_(F, 764, 782)[:, None]; hp = J["gripR"] * (1 - q1) + over * q1; hp += Z * (.05 * np.sin(np.pi * q1)) + A.unit((J["gripR"] - J["p"]) * [1, 1, 0]) * .07 * np.sin(np.pi * np.clip(q1 * 1.4, 0, 1)); hp = hp * (1 - q2) + Mh * q2
     he.T["handRw"].k.clear(); he.T["handRw"].dense(k.ts, hp); r = he.evaluate(k.ts); h = r["handR"]
     under = h + np.array([.010, -.026, -.070]); held = h + ax * .066 + Z * PIN; up = u_(F, 753, 763)[:, None]; tr = u_(F, 764, 778)[:, None]
-    p = (bot * (1 - up) + under * up) * (1 - tr) + held * tr; d = A.unit(np.array([0, 0, 1.0]) * (1 - up) + np.array([.10, -1, .12]) * up); k.coin(p, d, np.ones(k.n, bool))
+    p = (bot * (1 - up) + under * up) * (1 - tr) + held * tr; d = A.unit(face * (1 - up) + np.array([.10, -1, .12]) * up); k.coin(p, d, np.ones(k.n, bool))
     one = np.ones(k.n); BT = beat(F - 810); lights(k, (4.3, .5), warm=1.0, cool=.35); sn = curve([(742, .75), (810, .75)], F)
     k.done(he, alive=one, beat=BT * .8, snow=sn); k.done(fr, alive=one, beat=np.roll(BT, 4) * .8, snow=sn * .8, scarf=[(12, 9), .5])
     return k.out(k.camera(CAM18, focus=np.tile([4.3, .42, 1.7], (k.n, 1)), fstop=2.4), .92, 0, 3.0, rim=.9, win=.9)
@@ -310,7 +316,7 @@ def soften(w, T):
     from scipy.ndimage import gaussian_filter1d
     tt = np.arange(T(0) if T(0) > 0 else 13.9, (T(0) if T(0) > 0 else 13.9) + 3.2, 1 / 30)
     for nm in ("handL", "handR", "twist", "lean", "side"):
-        v = gaussian_filter1d(w.T[nm].sample(tt), 2.0, axis=0, mode="nearest"); w.T[nm].k.clear(); w.T[nm].dense(tt, v)
+        v = gaussian_filter1d(w.T[nm].sample(tt), 3.2, axis=0, mode="nearest"); w.T[nm].k.clear(); w.T[nm].dense(tt, v)
 
 
 def _off(yaw1, t0, pts, lean=-3, dur=33):
@@ -365,11 +371,11 @@ def shot3():
         he.key(T(f), lean=ln, head_p=hp, hip_h=hh)
     for f, hy in ((211, 0), (222, 22), (240, 20), (254, -20), (275, -18), (292, 10), (330, 0), (420, 0)):
         he.key(T(f), head_y=hy)
-    J = k.hold_jar(he, curve([(211, (.225, 0, -.350)), (420, (.215, 0, -.372))], F)); life = curve([(226, 1), (392, 0)], F, A.sstep)
-    k.done(he, alive=life, beat=life * beat(F) * .6, snow=curve([(318, 0), (420, .7)], F, lambda v: np.clip(v, 0, 1))); bench_man(k)
+    J = k.hold_jar(he, curve([(211, (.225, 0, -.350)), (420, (.215, 0, -.372))], F)); life = curve([(226, 1), (392, 0)], F, A.sstep); cold = curve([(232, 1.9), (396, -.12)], F)      # the cold climbs from hands and feet, the heart goes last
+    k.done(he, alive=curve([(360, 1), (396, 0)], F, A.sstep), chill=cold, beat=curve([(330, 1), (396, 0)], F, A.sstep) * beat(F) * .7, snow=curve([(318, 0), (420, .7)], F, lambda v: np.clip(v, 0, 1))); bench_man(k)
     SP = 8 / 30.0; lanes = [[] for _ in range(13)]; free = np.full(13, -1e9)
     for i, t in enumerate(TAKE[:95]):
-        d = -1 if i % 2 else 1; rng_ = rng.uniform; back = i % 5 != 2; pre, post = 8, 9 + (t < 300) * 2; s = int(np.argmin(free))
+        d = -1 if i % 2 else 1; rng_ = rng.uniform; back = True; pre, post = 8, 9 + (t < 300) * 2; s = int(np.argmin(free))
         if free[s] > t - pre:
             pre = max(4.0, t - free[s])
         free[s] = t + post + .5; lanes[s].append((t, pre, post, d, back, i))
@@ -425,8 +431,8 @@ def shot4():
     # his hand goes in, comes out with the last coin
     up = top + np.array([.03, -.005, .075]); inn = top + np.array([.012, 0, .030]); hp = curve([(421, up + [.10, -.02, .02]), (428, inn), (431, inn), (438, up + [.10, -.03, .06])], F)
     w.T["handRw"].dense(k.ts, hp); w.T["wR"].dense(k.ts, 1 - u_(F, 437, 449)); w.key(T(437), handR=[.20, -.05, -.17]); w.key(T(449), handR=[.21, -.05, -.15]); w.key(T(457), handR=[.03, -.165, -.555]); soften(w, T)
-    r = w.evaluate(k.ts); h = r["handR"]; bot = J["p"] + Z * (.012 + P.CT / 2); o = np.array([-.045, -.045, -.012]); lift = u_(F, 429, 434)[:, None]; sink = 1 - u_(F, 441, 447)[:, None]
-    k.coin(bot * (1 - lift) + (h + o * sink) * lift, A.unit(np.array([0, 0, 1.0]) * (1 - lift) + np.array([-.35, -.93, .1]) * lift), F < 446)
+    r = w.evaluate(k.ts); h = r["handR"]; bot, face = lean_coin(J); o = np.array([-.045, -.045, -.012]); lift = u_(F, 429, 434)[:, None]; sink = 1 - u_(F, 441, 447)[:, None]
+    k.coin(bot * (1 - lift) + (h + o * sink) * lift, A.unit(face * (1 - lift) + np.array([-.35, -.93, .1]) * lift), F < 446)
     lights(k, (x + .3, y - .05), warm=0.0, cool=1.0, rim=1.0, back=1.1); k.done(he, snow=np.full(k.n, .75)); k.done(w, **rich(k, 421, 20, 31, "R", np.array([fx, fy])), snow=np.full(k.n, .0)); bench_man(k)
     fc = curve([(421, (x + .2, y - .2, 1.6)), (491, (x + .2, y - .2, 1.6)), (506, (x, y - .1, 1.75)), (510, (x, y - .1, 1.75))], F)
     return k.out(k.camera([(421, (x + .30, y - .1, 1.56), 640, 3, 1), (510, (x + .27, y - .1, 1.56), 655, 3, 1)], focus=fc, fstop=1.2), .92, 0, curve([(421, 1.6), (434, 1.6), (440, 0)], F), rim=.85, win=.5, wstep=23.0, ad=.55)
@@ -444,12 +450,12 @@ def shot5():
     i = 566 - 511; end = J["p"] + np.array([-.012, -.030, .004]); t = np.clip((F - 526) / 40.0, 0, 1); st = end[i] + np.array([.10, -.05, .62]); p = st + (end[i] - st) * t[:, None]; sw = (1 - t) * np.sin(t * 9.0) * .05; p[:, 0] += sw
     m = F >= 566; p[m] = end[m]; ang = (1 - t) * 3.0; nrm = A.unit(np.stack([.5 * np.sin(ang), -.5 + .2 * np.cos(ang) + .0 * ang, np.full(k.n, .9)], -1))
     import char3d as C
-    d = k.out(k.camera([(511, (x - .02, y, 1.53), 640, 13, 1), (600, (x - .03, y, 1.54), 745, 13, 1)], focus=np.tile([x, y - .18, 1.6], (k.n, 1)), fstop=1.2), .92, 0, 0, rim=curve([(520, .85), (526, 0)], F), win=.28, wstep=23.0, ad=.3)
+    d = k.out(k.camera([(511, (x - .02, y, 1.53), 640, 17.5, 1), (600, (x - .03, y, 1.54), 745, 14.5, 1)], focus=np.tile([x, y - .18, 1.6], (k.n, 1)), fstop=1.2), .92, 0, 0, rim=curve([(520, .85), (526, 0)], F), win=.28, wstep=23.0, ad=.3)
     d["flake"] = dict(p=p, q=C.quat_track(nrm, np.tile([1.0, 0, 0], (k.n, 1))), vis=F >= 526); return d
 
 
 # ------------------------------------------------------------------ brief shot 7: he was there all along
-FLASH = {9: (2, 82), 10: (5, 236), 11: (6, 497)}         # unit -> (source unit, first source frame); 12 frames each, same cameras
+FLASH = {9: (2, 82), 10: (5, 211), 11: (6, 497)}         # unit -> (source unit, first source frame); 12 frames each, same cameras
 
 
 def flash(u):

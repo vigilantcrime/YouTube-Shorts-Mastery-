@@ -84,6 +84,13 @@ def street():
     S.make_materials(); L = S.LIN
     S.mat_room("room_teal", L((90, 130, 255)), 1.0); S.mat_emit("neon_cyan", L((120, 90, 255)), 14.0); S.mat_emit("neon_pink", L((255, 60, 70)), 16.0)
     S.mat_room("room_warm", L((255, 158, 80)), 2.3); S.mat_room("room_rose", L((255, 120, 70)), 1.3); S.mat_room("room_violet", L((110, 90, 255)), 1.1)
+    # the dark smear on the pavement was a mirror-flat puddle patch reflecting the black shelter roof: the slabs are evenly wet instead
+    for nd in bpy.data.materials["concrete"].node_tree.nodes:
+        if nd.type == 'VALTORGB' and [round(e.position, 2) for e in nd.color_ramp.elements] == [.52, .60]:
+            nd.color_ramp.elements[1].position = 1.0; nd.color_ramp.elements[0].position = .97; nd.name = "dry"
+        elif nd.type == 'VALTORGB' and abs(nd.color_ramp.elements[0].color[0] - .42) < .01:
+            nd.color_ramp.elements[0].color = (.27, .27, .27, 1)
+    assert "dry" in bpy.data.materials["concrete"].node_tree.nodes
     for nd in bpy.data.materials["poster"].node_tree.nodes:        # advert: night blue into a low amber sun, no magenta
         if nd.type == 'VALTORGB' and len(nd.color_ramp.elements) == 4:
             for e, c in zip(nd.color_ramp.elements, ((255, 128, 46), (196, 74, 78), (62, 52, 168), (18, 30, 108))):
@@ -149,7 +156,7 @@ class Stage:
         cd = bpy.data.cameras.new("cam"); self.cam = bpy.data.objects.new("cam", cd); sc.collection.objects.link(self.cam); sc.camera = self.cam; self.cam.rotation_mode = 'QUATERNION'
         cd.dof.use_dof = True; cd.clip_start = 0.05; cd.dof.aperture_blades = 9
         self.F = collection("Figures"); self.shot = None
-        self.pile = P.pile(); self.coin = P.coin_data(); self.coin2 = self.coin.copy(); m = bpy.data.materials["coin"].copy(); m.node_tree.nodes["bsdf"].inputs["Emission Strength"].default_value = 0.40; self.coin2.materials[0] = m
+        self.pile = P.pile(); self.coin = P.coin_data(); self.coin2 = self.coin.copy(); m = bpy.data.materials["coin"].copy(); m.node_tree.nodes["bsdf"].inputs["Emission Strength"].default_value = 0.42; self.coin2.materials[0] = m
 
     # ------------------------------------------------------------- one shot
     def begin(self, sh):
@@ -260,8 +267,8 @@ class Stage:
             al, be = float(ac["alive"][i]), float(ac["beat"][i]); g = float(ac["gold"][i]) if "gold" in ac else -1
             bs = d["hm"].node_tree.nodes["bsdf"].inputs
             gold = g > 0.85
-            bs["Base Color"].default_value = (0.55, 0.24, 0.04, 1) if gold else (*(np.array((0.02, 0.004, 0.012)) * (1 - al) + np.array((0.50, 0.0, 0.006)) * al), 1)
-            bs["Metallic"].default_value = 1.0 if gold else 0.0; bs["Emission Strength"].default_value = 0.0 if gold else be
+            bs["Base Color"].default_value = (0.55, 0.24, 0.04, 1) if gold else (*(np.array((0.02, 0.004, 0.012)) * (1 - al) + np.array((0.42, 0.002, 0.012)) * al), 1)
+            bs["Metallic"].default_value = 1.0 if gold else 0.0; bs["Emission Strength"].default_value = 0.0 if gold else be * .42
             if "bun" in d:
                 self._key(d["bun"], fr["H"] + (fr["hu"] * 0.08 - fr["hf"] * 0.17) * s, ac["qhd"], i, n, sub, s)
             if "hat" in d:
@@ -318,6 +325,8 @@ class Stage:
             al = A.sstep((w - p) / 0.22); ed = np.exp(-((w - 0.10 - p) / 0.07) ** 2) * (0.02 < w) * float(ac.get("spark", np.ones(i + 1))[i])
         else:
             al = np.full(n, float(ac["alive"][i])); ed = np.zeros(n)
+        if "chill" in ac:
+            q = rig.hd + .10 * rig.hd * np.sin(9 * rig.V0[:, 2]); al = A.sstep((float(ac["chill"][i]) - q) / 0.34)
         go = np.zeros(n)
         if "gold" in ac:
             p = {"L": pL, "R": pR}[ac["ghand"]]; f = float(ac["gold"][i]) * 2.35 - 0.12
@@ -331,7 +340,7 @@ class Stage:
                 np.add.at(N, f[:, q], fn)
             N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-12)
             x = rig.V0 * 23.0; nz = 0.5 + 0.22 * (np.sin(x[:, 0] + 1.7 * np.sin(x[:, 1])) + np.sin(1.31 * x[:, 1] + 1.3 * np.sin(x[:, 0] * .9)))
-            hand = A.sstep((np.minimum(pL, pR) - .30) / .10); sn = hand * A.sstep((N[:, 2] - (0.98 - 0.42 * sw) + 0.22 * (nz - .5)) / 0.12) * min(sw * 2.5, 1); off = N * (sn * 0.010 * min(1, sw * 1.4))[:, None]
+            zz = rig.V0[:, 2]; hand = A.sstep((np.minimum(pL, pR) - .30) / .10) * ((zz > 1.18) | (zz < .15)) * (1 - ((np.hypot(rig.V0[:, 0], rig.V0[:, 1]) < .085) & (zz > 1.2) & (zz < 1.62))); sn = hand * A.sstep((N[:, 2] - (0.98 - 0.42 * sw) + 0.22 * (nz - .5)) / 0.12) * min(sw * 2.5, 1); off = N * (sn * 0.010 * min(1, sw * 1.4))[:, None]
         return st, hg, sn, off
 
 

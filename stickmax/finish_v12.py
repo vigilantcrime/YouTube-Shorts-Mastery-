@@ -14,7 +14,7 @@ class Weather:
     def __init__(self, seed=5):
         r = np.random.default_rng(seed); self.box = np.array([[-4.5, -5.6, 0.0], [12.5, 5.2, 7.0]]); n1, n2 = 5200, 6500; sp = self.box[1] - self.box[0]
         self.r = dict(p=r.uniform(0, 1, (n1, 3)) * sp, v=np.stack([r.normal(.5, .10, n1), r.normal(0, .08, n1), -r.uniform(6.5, 8.5, n1)], 1), a=r.uniform(.5, 1, n1))
-        self.s = dict(p=r.uniform(0, 1, (n2, 3)) * sp, v=np.stack([r.normal(.10, .08, n2), r.normal(-.04, .06, n2), -r.uniform(.55, 1.15, n2)], 1), a=r.uniform(.6, 1, n2), ph=r.uniform(0, 6.28, n2), w=r.uniform(.7, 1.8, n2), am=r.uniform(.02, .10, n2), rad=r.uniform(.0035, .0085, n2)); self.sp = sp
+        self.s = dict(p=r.uniform(0, 1, (n2, 3)) * sp, v=np.stack([r.normal(.10, .08, n2), r.normal(-.04, .06, n2), -r.uniform(.55, 1.15, n2)], 1), a=r.uniform(.6, 1, n2), ph=r.uniform(0, 6.28, n2), w=r.uniform(.7, 1.8, n2), am=r.uniform(.02, .10, n2), rad=.0026 + .0040 * r.uniform(0, 1, n2) ** 2); self.sp = sp
 
     def cam(self, sh, i):
         c = sh["cam"]; f = A.unit(c["aim"][i] - c["loc"][i]); r = A.unit(np.cross(f, V.Z)); return c["loc"][i], np.stack([r, np.cross(r, f), f]), H * c["lens"][i] / 36, c["focus"][i], c["lens"][i] / 1000 / c["fstop"][i]
@@ -23,7 +23,7 @@ class Weather:
         out = np.zeros((H, W), np.float32)
         if amt <= .01:
             return out
-        loc, R, F, fd, ap = self.cam(sh, i); D = self.r if kind == "rain" else self.s; t = t * speed; dt = (1 / 60 if kind == "rain" else 1 / 60) * speed; n = int(len(D["p"]) * amt)
+        loc, R, F, fd, ap = self.cam(sh, i); D = self.r if kind == "rain" else self.s; t = t * speed; dt = (1 / 60 if kind == "rain" else 1 / 240) * speed; n = int(len(D["p"]) * amt)
         def at(tt):
             p = D["p"][:n] + D["v"][:n] * tt
             if kind == "snow":
@@ -41,9 +41,12 @@ class Weather:
             m = (coc >= ed[k]) & (coc < ed[k + 1])
             if not m.any():
                 continue
-            s = min(float(coc[m].mean()), 26); q = 1 if s < 3 else 2; cv = np.zeros((H // q, W // q), np.uint8); sg = max(s / 2, .55) / q
+            s = min(float(coc[m].mean()), 26); q = 1 if s < 3 else 2; cv = np.zeros((H // q, W // q), np.uint8); sg = max(s / 2, .55 if kind == "rain" else 1.0) / q
             for (x1, y1), (x0, y0), pr, ao in zip(q1[m] / q, q0[m] / q, px[m] / q, al[m]):
-                w = max(1, int(round(2 * pr))); e = min(1.0, 2 * pr / w) * ao * (1.0 if kind == "snow" else .85); cv2.line(cv, (int(x0 * 16), int(y0 * 16)), (int(x1 * 16), int(y1 * 16)), int(255 * e), w, cv2.LINE_AA, 4)
+                w = max(1, int(round(2 * pr))); e = min(1.0, 2 * pr / w) * ao * (1.0 if kind == "snow" else .85)
+                if kind == "snow":
+                    cv2.circle(cv, (int(x1 * 16), int(y1 * 16)), int(max(pr, .5) * 16), int(255 * e), -1, cv2.LINE_AA, 4); continue
+                cv2.line(cv, (int(x0 * 16), int(y0 * 16)), (int(x1 * 16), int(y1 * 16)), int(255 * e), w, cv2.LINE_AA, 4)
             g = cv2.GaussianBlur(cv.astype(np.float32) / 255, (0, 0), sg); g = g if q == 1 else cv2.resize(g, (W, H), interpolation=cv2.INTER_LINEAR); out += g * (1 + .25 * s ** .5)
         return np.clip(out, 0, 1)
 
@@ -66,7 +69,7 @@ class Finish:
             c = T[i].mean(1)
             for p, q in zip(c[:-1], c[1:]):
                 line(p, q, .05)
-        d = V.project(sh, i, ac["fr"]["C"][i])[2]; k = (m / 255.0) * ((z > d - .75) & (z < d + .6)); return cv2.GaussianBlur(k.astype(np.float32), (0, 0), 2.0)[..., None]
+        d = V.project(sh, i, ac["fr"]["C"][i])[2]; near = cv2.medianBlur(((z > d - .75) & (z < d + .6)).astype(np.uint8) * 255, 11) / 255.0; k = (m / 255.0) * near; return cv2.GaussianBlur(k.astype(np.float32), (0, 0), 2.0)[..., None]
 
     def __call__(self, rgb, z, f, unit=None, i=None):
         u = unit or next(k for k, (a, b) in V.RANGE.items() if a <= f <= b); sh = V.unit(u); i = f - V.RANGE[u][0] + sh.get('off', 0) if i is None else i; f0 = f; f = f if 'src' not in sh else V.RANGE[sh['src']][0] + i
@@ -87,7 +90,7 @@ class Finish:
             g[..., c] = cv2.warpAffine(np.ascontiguousarray(g[..., c]), np.float32([[s, 0, (1 - s) * W / 2], [0, s, (1 - s) * H / 2]]), (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
         n = cv2.resize(np.random.default_rng(f * 7919).standard_normal((H // 2, W // 2)).astype(np.float32), (W, H), interpolation=cv2.INTER_LINEAR); L = Q.luma(g); g = g + (n * .009 * (.4 + 2.4 * L * (1 - L)))[..., None]
         if sh.get("flash"):                          # memory: the street fades, he does not
-            k = self.friend(sh, i, z); L = Q.luma(g)[..., None]; dim = (L + (g - L) * .16) * np.array((.40, .43, .54), np.float32); g = dim * (1 - k) + np.clip(g * 1.12, 0, 1) * k
+            k = self.friend(sh, i, z); L = Q.luma(g)[..., None]; dim = (L + (g - L) * .16) * np.array((.30, .36, .74), np.float32); g = dim * (1 - k) + np.clip(g * 1.12, 0, 1) * k
         g = np.ascontiguousarray(np.clip(g, 0, 1).astype(np.float32)); f = f0
         if self.words:
             self.words(g, f)

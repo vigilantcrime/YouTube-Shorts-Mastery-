@@ -59,7 +59,7 @@ def materials():
     nt.links.new(b.outputs[0], out.inputs[0])
     principled("flake", (.9, .95, 1.0), rough=.4, emit=(.75, .87, 1.0), es=.9)
     principled("rim_snow", (.80, .86, .95), rough=.7, sheen=.2)
-    principled("hat_silk", (0.012, 0.010, 0.016), rough=0.28, coat=0.6, coat_r=0.12, sheen=0.4)
+    principled("hat_silk", (0.006, 0.005, 0.009), rough=0.42, coat=0.12, coat_r=0.25, sheen=0.0)
     principled("hat_band", GOLD, rough=0.25, metal=1.0)
     # knitted forest-green wool
     m, nt, out = node_mat("wool")

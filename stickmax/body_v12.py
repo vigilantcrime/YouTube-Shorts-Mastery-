@@ -86,6 +86,15 @@ class Rig:
         V, T, _, _ = marching_cubes(F, 0.0, spacing=(vox,) * 3)
         V = V + np.array([x[0] for x in ax])
         self.F = T[:, ::-1].astype(np.int32) if self._inward(V, T) else T.astype(np.int32)
+        # even out the thin slivers marching cubes leaves behind (they turn over in motion and show as dark specks)
+        import scipy.sparse as sp
+        e = np.concatenate([self.F[:, [0, 1]], self.F[:, [1, 2]], self.F[:, [2, 0]]]); e = np.concatenate([e, e[:, ::-1]])
+        M_ = sp.csr_matrix((np.ones(len(e), np.float32), (e[:, 0], e[:, 1])), shape=(len(V),) * 2); M_.data[:] = 1; nb = sp.diags(1.0 / np.asarray(M_.sum(1)).ravel()) @ M_
+        for _ in range(14):
+            V = V + .6 * (nb @ V - V)
+            for _ in range(2):
+                d, gg, _t = cone(V[:, None], a[None], b[None], R0[None], R1[None]); m = d.min(1, keepdims=True); w = np.exp(-(d - m) / .012); sw = w.sum(1, keepdims=True)
+                gr = ((w / sw)[..., None] * gg).sum(1); V = V - ((m[:, 0] - .012 * np.log(sw[:, 0])) / np.maximum((gr * gr).sum(-1), .25))[:, None] * gr
         d0 = np.stack([cone(V, a[j], b[j], R0[j], R1[j])[0] for j in range(len(PR))], 1)
         near = np.argsort(d0, 1)[:, :5]
         self.near = near

@@ -70,11 +70,11 @@ class Words:
     def __call__(self, out, f):
         real = int(f >= 665); hot = 0.0 if not real else min(1, (f - 664) / 7.0)
         yy = np.arange(OH, dtype=np.float32); shade = lambda k, c, w: k * np.exp(-((yy - c) / w) ** 4)          # soft dark band so words read over lit windows
-        t1 = f <= 64; t2 = 528 <= f <= 604; t3 = f >= 706; b = shade(.30, 335, 110) + (shade(.42, 500, 125) if (t1 or t2 or t3) else 0) + (shade(.30, 500, 110) if 650 <= f < 706 else 0)
+        t1 = f <= 64; t2 = 528 <= f <= 604; t3 = f >= 706; b = shade(.30, 335, 110) + (shade(.42, 500, 125) if (t1 or t2 or t3) else 0) + (shade(.30, 500, 110) if 657 <= f < 706 else 0)
         out *= (1 - np.clip(b, 0, .6))[:, None, None]
         self.pill(out, "FAKE", V.fake(f), f); self.pill(out, "REAL", real, f, hot)
         a, c = HOOK[self.v]; self.pair(out, a, c, f, 1, 60, first=True)
         self.pair(out, "99 got rich.", "Not one looked back.", f, 530, 600)
-        self.pair(out, "", "Thank you.", f, 650, 705, x=748, y=(478, 545))
+        self.pair(out, "", "Thank you.", f, 657, 705, x=748, y=(478, 545))
         self.pair(out, "The real one", "never left.", f, 706, 810, gold=True)
         fw = font("italic", 30, 400); self.text(out, self.h, "italic", 30, 400, WHITE, 70 + fw.getlength(self.h) / 2, 1228, .5)
