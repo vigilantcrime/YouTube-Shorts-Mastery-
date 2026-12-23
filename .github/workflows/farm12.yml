@@ -1,0 +1,65 @@
+name: StickMax film farm (full scene)
+# Renders the frames listed in stickmax/farm/v12.json. Runs only when that file changes.
+on:
+  push:
+    branches: [claude/happy-heisenberg-g65qem]
+    paths: [stickmax/farm/v12.json]
+permissions:
+  contents: read
+concurrency:
+  group: stickmax-film-${{ github.sha }}
+defaults:
+  run:
+    working-directory: stickmax
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      m: ${{ steps.p.outputs.m }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - id: p
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, re
+          q = json.load(open("farm/v12.json")); ok = re.compile(r"^[0-9:,]+$")
+          assert all(ok.match(j) for j in q["jobs"]) and 0 < len(q["jobs"]) <= 256
+          print("m=" + json.dumps({"include": [dict(n=i, frames=j, spp=int(q["spp"]), scale=float(q["scale"])) for i, j in enumerate(q["jobs"])]}))
+          PY
+  render:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.m) }}
+    name: frames ${{ matrix.frames }}
+    env:
+      FRAMES: ${{ matrix.frames }}
+      SPP: ${{ matrix.spp }}
+      SCALE: ${{ matrix.scale }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: stickmax/requirements.txt
+      - name: install
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libegl1 libgl1 libxkbcommon0 libsm6 libxi6 libxxf86vm1 libxrender1 libxfixes3
+          python -m pip install -q -r requirements.txt
+      - name: render
+        run: python -u render_v12.py out/raw --frames "$FRAMES" --spp "$SPP" --scale "$SCALE" | grep -E "^(stage|unit|frame)"
+      - name: finish
+        run: python finish_v12.py out/raw out/png --frames all --nowords
+      - uses: actions/upload-artifact@v4
+        with:
+          name: film_${{ matrix.n }}
+          path: stickmax/out/png
+          retention-days: 5
+          compression-level: 0
+          if-no-files-found: error
