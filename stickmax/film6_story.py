@@ -444,8 +444,8 @@ def shot10():
     for f, ln, hp, hh in ((677, 15, 34, .885), (688, 16, 36, .880), (705, 15, 34, .882)): he.key(T(f), lean=ln, head_p=hp, hip_h=hh)
     he.key(T(634), head_y=0); he.key(T(646), head_y=-24); he.key(T(660), head_y=-4); he.key(T(705), head_y=-4, head_r=-5); he.key(T(660), head_r=0)
     # the small friend jumps up from the window and runs to them
-    ex = np.array([hx + .40, hy + .06]); s0 = np.array([.86, W0 - .80]); o = np.array([ex[0], ex[1], FS]); q = lambda p: o[:2] + (np.asarray(p) - o[:2]) / CHILD
-    fr = k.char("friend", *q(s0), -150); run(fr, 640, MEET, [tuple(q(s0)), tuple(q((.62, W0 - 1.75))), tuple(ex)], 4, stance=.9, lift=.13, lean=12, swing=14, end_yaw=-172)
+    ex = np.array([hx + .40, hy + .06]); s0 = np.array([.46, W0 - .80]); o = np.array([ex[0], ex[1], FS]); q = lambda p: o[:2] + (np.asarray(p) - o[:2]) / CHILD
+    fr = k.char("friend", *q(s0), -150); run(fr, 640, MEET, [tuple(q(s0)), tuple(q((.34, W0 - 1.75))), tuple(ex)], 4, stance=.9, lift=.13, lean=12, swing=14, end_yaw=-172)
     fr.key(T(634), head_y=20, head_p=-4); fr.key(T(644), head_y=0, head_p=-10); fr.key(T(660), head_p=-14); fr.key(T(672), lean=10, head_p=4, head_y=-26); fr.key(T(705), lean=10, head_p=4, head_y=-26)
     rh = he.evaluate(k.ts); rf = fr.evaluate(k.ts); w = u_(F, 641, MEET - 1); w2 = u_(F, 661, MEET + 12)
     for sd, s in (("L", 1), ("R", -1)):                       # small arms round their waist, their arms round the small back

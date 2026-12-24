@@ -32,7 +32,7 @@ class Words(O.Words):
             col = np.array((.30, .42, .95), np.float32) * (1 - hot) + np.array((.95, .06, .07), np.float32) * hot; h = self.heart.shape[0]
             if hot > 0: g = np.zeros((190, 190), np.float32); g[72:72 + h, 72:72 + h] = self.heart; g = cv2.GaussianBlur(g, (0, 0), 17) * 1.2 * hot; r = out[cy - 95:cy + 95, cx - 95:cx + 95]; r[:] = r + g[..., None] * np.array((1.0, .22, .10), np.float32) * (1 - r)
             r = out[cy - h // 2 + 2:cy - h // 2 + 2 + h, cx - h // 2:cx - h // 2 + h]; a = self.heart[..., None] * (.75 + .25 * hot); r[:] = r * (1 - a) + col * a
-        lab = {"FAKE": "WISHES", "REAL": "ENOUGH"}[name]; ff = font("roman", 38, 700); w = ff.getlength(lab) + 2 * len(lab); self.text(out, lab, "roman", 38, 700, (1.0, .86, .58), cx + 38 + w / 2, y0 + PH / 2 + 14, track=2.0)
+        lab = {"FAKE": "WISHES", "REAL": "ENOUGH"}[name]; ff = font("roman", 34, 700); w = ff.getlength(lab) + 2 * len(lab); self.text(out, lab, "roman", 34, 700, (1.0, .86, .58), cx + 36 + w / 2, y0 + PH / 2 + 12, track=2.0)
         last = max([c for c in self.chg[name] if c <= f], default=-99); d = f - last; amp = .42 if (name == "REAL" or f < 256 or f > 435) else .16; sc = 1 + amp * max(0, 1 - d / 9.0) ** 2; fn = font("roman", 74, 700); wid = fn.getlength(str(val)); rgb = (1.0, .80, .42) if hot > .5 else (1.0, .985, .95)
         self.text(out, str(val), "roman", 74, 700, rgb, x0 + PW - 34 - max(wid, fn.getlength("0")) / 2, y0 + PH / 2 + 26 * sc, 1.0, sc)
 
