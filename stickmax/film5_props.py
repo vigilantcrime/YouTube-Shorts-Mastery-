@@ -16,7 +16,7 @@ def rounded(w, h, r, n=7):
 
 def materials():
     U4.materials(); m = bpy.data.materials["umb_fabric"]; b = next(n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'); b.name = "bsdf"
-    b.inputs["Base Color"].default_value = (*GREEN, 1); b.inputs["Sheen Tint"].default_value = (.3, 1, .55, 1); b.inputs["Sheen Weight"].default_value = .15; b.inputs["Coat Weight"].default_value = .45; b.inputs["Coat Roughness"].default_value = .12
+    b.inputs["Base Color"].default_value = (*GREEN, 1); b.inputs["Sheen Tint"].default_value = (.3, 1, .55, 1); b.inputs["Sheen Weight"].default_value = .15; b.inputs["Coat Weight"].default_value = .2; b.inputs["Coat Roughness"].default_value = .3
     b.inputs["Emission Color"].default_value = (0.0, .42, .13, 1); b.inputs["Emission Strength"].default_value = .10; b.inputs["Transmission Weight"].default_value = .05
     principled("ph_body", (.012, .012, .016), rough=.28, coat=.5, metal=.2); principled("ph_lens", (.004, .004, .006), rough=.05, coat=1.0)
     for nm, col in (("ph_screen", (.80, .90, 1.0)), ("ph_led", (.92, .96, 1.0))):

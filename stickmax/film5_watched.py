@@ -298,7 +298,10 @@ def shot3():
     tip = HE + [-.36, .36]; sh = np.array([x + .1, y - .08, g + 1.33]); dr = A.unit(np.r_[tip, g + .98] - sh)
     ex = curve([(125, 0), (138, 1), (164, 1)], F); jab = .565 + .05 * (np.exp(-((F - 140) / 2.5) ** 2) + np.exp(-((F - 148) / 2.5) ** 2) + np.exp(-((F - 156) / 2.5) ** 2)); c.T["handRw"].dense(k.ts, sh + dr * jab[:, None]); c.T["wR"].dense(k.ts, ex); c.key(T(120), elbowR=[-.1, -.8, -.5])
     c.key(T(140), handL=[.12, .21, -.36], elbowL=[-.7, .7, -.2]); c.key(T(164), handL=[.12, .21, -.36])
-    c.smooth(("handL", "handR", "lean", "twist", "head_p"), 112, 163, 1.8); k.done(he, **warmed(k)); k.done(c); helper(k, (1.50, 2.52), -10); k.sheets = sheets(F, HE.tolist() + [1.0])
+    c.smooth(("handL", "handR", "lean", "twist", "head_p"), 112, 163, 1.8)
+    for _ in range(3):                                        # the arm points straight at him from where the shoulder really is
+        S_ = c.evaluate(k.ts)["shoR"]; t_ = np.r_[HE + [-.40, .30], g + .98]; dr = t_ - S_; dr /= np.linalg.norm(dr, axis=1, keepdims=True); c.T["handRw"].k.clear(); c.T["handRw"].dense(k.ts, S_ + dr * ((jab - .565) / .05 * .035 + .95)[:, None] * (A.UA + A.FA))
+    k.done(he, **warmed(k)); k.done(c); helper(k, (1.50, 2.52), -10); k.sheets = sheets(F, HE.tolist() + [1.0])
     lights(k, (3.9, 1.1), z=.8, warm=.85, cool=.7, side=-1, back=.35); return k.out(k.camera([(119, (3.36, 1.12, .93), 424, -12, 4), (164, (3.36, 1.12, .93), 432, -12, 4)], focus=np.tile([3.2, 1.1, .9], (k.n, 1)), fstop=.95), wstep=1.0)
 
 
@@ -364,7 +367,7 @@ def shot5():
         ac = dict(name=f"crowd{s}", a=AC[0][0], b=AC[0][1], h=AC[0][2], prev=AC[-1], next=AC[1], dtv=2 * H_, fr=FR, alive=np.zeros(n), beat=np.zeros(n), vis=vis, seg=seg); quats(ac); k.act.append(ac); k.phones.append(dict(p=pp, q=pq, n=pn, on=on, vis=vis, seg=seg))
     k.sheets = sheets(F, HE.tolist() + [1.0]); amt = np.array([sum(p["on"][i] for p in k.phones) for i in range(n)]) / 13.0
     lights(k, (3.6, 1.2), z=.7, warm=.7 * curve([(230, 1), (396, 0)], F, A.sstep), cool=.8, extra=[dict(loc=(3.6, 2.9, 2.5), aim=(3.6, 1.2, .3), col=(.80, .90, 1.0), e=46, size=1.6, k=amt), dict(loc=(3.2, -.7, 2.6), aim=(3.6, 1.3, .3), col=(.80, .90, 1.0), e=22, size=1.2, k=amt)])
-    d = k.out(k.camera([(211, (3.60, 1.2, .93), 418, 0, 13)], focus=np.tile([3.6, 1.1, .5], (n, 1)), fstop=1.1), win=curve([(211, .85), (420, .5)], F), wstep=(F - 211) / 14.0); d["shutter"] = .9; return d
+    d = k.out(k.camera([(211, (3.60, 1.2, .93), 418, 0, 13)], focus=np.tile([3.6, 1.1, .5], (n, 1)), fstop=1.1), win=curve([(211, .85), (420, .5)], F), wstep=(F - 211) / 14.0); d["shutter"] = .24; return d
 
 
 # ------------------------------------------------------------------ number 99
@@ -407,7 +410,7 @@ def shot8():
     """the rain stops falling on the hand"""
     k = Take(8); F, T = k.F, k.T; he = fallen(k, reach=np.tile(DOWN, (k.n, 1)), low=1.0, tremble=0); w = curve([(586, 0), (607, 0), (613, .018), (618, .006), (625, .02)], F); he.T["handLw"].k.clear(); he.T["handLw"].dense(k.ts, DOWN + np.outer(w, [0, 0, 1.0])); k.done(he)
     s = u_(F, 592, 606)[:, None]; umbrella(k, (UH + [.95, .25, .1]) * (1 - s) + UH * s, UHD); c = k.char("helper", *(HP + [.05, .1]), 200); c.feet_at(0, *(HP + [.05, .1]), 200); c.key(0, **REST); k.sheets = sheets(F, HE.tolist() + [1.0])
-    lights(k, (3.8, 1.35), z=.2, warm=.25 * s[:, 0], cool=.8, rim=.7, back=.5); return k.out(k.camera([(586, DOWN + [-.02, -.02, .10], 1000, 58, 22), (625, DOWN + [-.02, -.02, .11], 1080, 58, 22)], focus=np.tile(DOWN, (k.n, 1)), fstop=2.4), win=.4, wstep=15.0)
+    lights(k, (3.8, 1.35), z=.2, warm=.25 * s[:, 0], cool=.8, rim=.7, back=.5); return k.out(k.camera([(586, DOWN + [-.02, -.02, .10], 1000, 95, 22), (625, DOWN + [-.02, -.02, .11], 1080, 95, 22)], focus=np.tile(DOWN, (k.n, 1)), fstop=2.4), win=.4, wstep=15.0)
 
 
 def shot13():

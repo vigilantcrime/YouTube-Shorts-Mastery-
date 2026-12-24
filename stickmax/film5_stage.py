@@ -78,7 +78,8 @@ class Stage5(G.Stage):
             o.hide_render = bool(not p["vis"][i])
             if p["vis"][i]: self._k(o, p["p"], p["q"], i, n, p.get("seg"), 1.22); o.pass_index = int(round(100 * float(p["on"][i])))
         for o in self.umb: self._k(o, sh["umb"]["p"], sh["umb"]["q"], i, n)
-        bpy.data.materials["umb_fabric"].node_tree.nodes["bsdf"].inputs["Emission Strength"].default_value = float(.03 if sh.get("src", sh["u"]) in (2, 3, 4, 5, 6) and not sh.get("flash") else .10)
+        bpy.data.materials["umb_fabric"].node_tree.nodes["bsdf"].inputs["Emission Strength"].default_value = float(.008 if sh.get("src", sh["u"]) in (2, 3, 4, 5, 6) and not sh.get("flash") else .10)
+        hid = sh.get("src", sh["u"]) in (2, 3, 4, 5, 6) and not sh.get("flash"); bpy.data.materials["umb_fabric"].node_tree.nodes["bsdf"].inputs["Base Color"].default_value = (*(np.array(Q.GREEN) * (.38 if hid else 1)), 1)      # in the shade until it matters
         for k, o in enumerate(self.sheets):
             T = sh["sheets"]; v = T is not None and T[k]["vis"][i]; o.hide_render = bool(not v)
             if v: self._k(o, T[k]["p"], T[k]["q"], i, n)
