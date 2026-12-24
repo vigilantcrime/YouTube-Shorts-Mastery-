@@ -378,12 +378,12 @@ def shot6():
     """films, laughs, walks off"""
     import v4_helpers as H
     k = Take(6); F, T = k.F, k.T; he = fallen(k, reach=COLD_REACH, low=1.0); k.done(he); x, y = 4.44, 1.26; yaw = yaw_to((x, y), HE + [-.1, .1]); c = k.char("last", x, y, yaw); c.feet_at(0, x, y, yaw, width=.11); c.key(0, **REST)
-    c.key(T(421), handL=[.18, .06, -.32], elbowL=[-.3, .7, -.6]); c.key(T(430), handL=[.18, .06, -.32]); c.key(T(442), handL=[.37, .04, .03], elbowL=[-.1, .7, -.75]); c.key(T(486), handL=[.37, .04, .03]); c.key(T(508), handL=[.06, .17, -.53])
+    c.key(T(421), handL=[.18, .06, -.32], elbowL=[-.3, .7, -.6]); c.key(T(430), handL=[.18, .06, -.32]); c.key(T(442), handL=[.37, .04, .03], elbowL=[-.1, .7, -.75]); c.key(T(482), handL=[.37, .04, .03]); c.key(T(494), handL=[.20, .20, -.36]); c.key(T(508), handL=[.06, .17, -.53])
     for f, ln, p in ((421, 6, 26), (432, 5, 22), (442, 6, 12), (452, 8, 14)): c.key(T(f), lean=ln, head_p=p)
     c.key(T(452), handR=REST["handR"])
-    for f in (460, 467, 474, 481):                         # shoulders shake, a hand on the belly
-        w = dict(elbowR=[-.25, -.75, -.55]); c.key(T(f), hip_h=A.STAND_H, lean=-8, head_p=-16, handR=[.185, -.04, -.30], **w); c.key(T(f + 3.5), hip_h=A.STAND_H - .014, lean=3, head_p=4, handR=[.175, -.04, -.345], **w)
-    c.key(T(488), lean=-2, head_p=0, hip_h=A.STAND_H, handR=[.17, -.04, -.32]); c.key(T(498), handR=REST["handR"], elbowR=REST["elbowR"])
+    for f in (460, 467, 474, 481):                         # shoulders shake, the free arm hangs on the far side
+        c.key(T(f), hip_h=A.STAND_H, lean=-8, head_p=-16); c.key(T(f + 3.5), hip_h=A.STAND_H - .014, lean=3, head_p=4)
+    c.key(T(488), lean=-2, head_p=0, hip_h=A.STAND_H)
     H.pivot(c, T(486), T(496), 4, maxstep=100, direction=1); c.walk(T(496), T(534), [(x, y), (x + 2.5, y - .10)], step=.62, lift=.08, lean=2, arm_swing=30, settle=.1); H.unwrap_feet(c)
     from v12_fake_friends import soften
     soften(c, T, 486); c.smooth(("handL", "head_p", "head_y"), 478, 522, 4); ac = k.done(c); phone(k, ac["fr"], "L", curve([(421, .5), (441, .6), (443, 1), (488, 1), (492, .4)], F)); helper(k, (4.92, 2.94), -125); k.sheets = sheets(F, HE.tolist() + [1.0])
