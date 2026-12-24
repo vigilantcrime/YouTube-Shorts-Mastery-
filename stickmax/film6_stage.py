@@ -32,6 +32,10 @@ def fog_mat(name):
     nt.links.new(f, mx.inputs[0]); nt.links.new(tr.outputs[0], mx.inputs[1]); nt.links.new(ad.outputs[0], mx.inputs[2]); nt.links.new(mx.outputs[0], out.inputs[0]); return m
 
 
+def shade_level(nt):
+    v = nt.nodes.new("ShaderNodeValue"); v.name = "k"; v.outputs[0].default_value = 1.5; return v.outputs[0]
+
+
 def materials():
     P.GREEN = (.70, .62, .50); P.materials(); w = bpy.data.materials["wool"].node_tree.nodes["bsdf"]; w.inputs["Sheen Tint"].default_value = (1.0, .92, .80, 1); w.inputs["Sheen Weight"].default_value = .3   # cream wool
     pr = lambda n, c, **k: principled(n, L_(c), **k)
@@ -45,7 +49,7 @@ def materials():
     # lamp shade: green glass lit from inside, brighter low where the bulb is
     m, nt, out = node_mat("lamp_green"); b = nt.nodes.new("ShaderNodeBsdfPrincipled"); b.inputs["Base Color"].default_value = (*(np.array(GREEN) * .5), 1); b.inputs["Roughness"].default_value = .18; b.inputs["Coat Weight"].default_value = .6
     tc = nt.nodes.new("ShaderNodeTexCoord"); sp = nt.nodes.new("ShaderNodeSeparateXYZ"); nt.links.new(tc.outputs["Object"], sp.inputs[0]); r = ramp(nt, math_node(nt, 'DIVIDE', math_node(nt, 'SUBTRACT', sp.outputs[2], .24), .19), [(0, (1.0,) * 3), (.45, (.52,) * 3), (1, (.16,) * 3)])
-    b.inputs["Emission Color"].default_value = (*GREEN, 1); nt.links.new(math_node(nt, 'MULTIPLY', r.outputs[0], 1.5), b.inputs["Emission Strength"]); nt.links.new(b.outputs[0], out.inputs[0])
+    b.inputs["Emission Color"].default_value = (*GREEN, 1); nt.links.new(math_node(nt, 'MULTIPLY', r.outputs[0], shade_level(nt)), b.inputs["Emission Strength"]); nt.links.new(b.outputs[0], out.inputs[0])
 
 
 def lamp(coll, p, tag, energy=9.0):
@@ -237,6 +241,10 @@ class Stage6(G.Stage):
             for st, o in c["decor"].items(): o.hide_render = sh["cells"].get(k) != st
             if k in sh["cells"]: bpy.data.materials[c["mat"]].node_tree.nodes["em"].inputs["Color"].default_value = (*L_(ROOM_COL[sh["cells"][k]][0]), 1)
         for n, o in self.pr.items(): o.hide_render = n not in [r["kind"] for r in sh["rigid"]]
+        # the clue stays quiet until everybody sees it; the memories show it as it was, lifted in the finish
+        q = (.55, .85, .45) if sh["room"] in ("plain", "rich", "dance", "fame", "best") or "celldim" in sh else (1.4, 1.7, .85)
+        for m_, v_ in (("lamp_green", q[0]), ("little", q[1])): bpy.data.materials[m_].node_tree.nodes["k"].outputs[0].default_value = v_
+        next(n_ for n_ in bpy.data.materials["little_side"].node_tree.nodes if n_.type == 'BSDF_PRINCIPLED').inputs["Emission Strength"].default_value = q[2]; bpy.data.objects["lamp_far"].data.energy = 7.0 if q[0] > 1 else 4.0
         self.fogo = []
         for i, f in enumerate(sh["fog"]):
             V1 = [(0, 0, 0)] + [(.19 * math.cos(a), 0, .19 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 40, endpoint=False)]; F = [(0, 1 + k, 1 + (k + 1) % 40) for k in range(40)]; m = fog_mat(f"fog{i}"); o = P.mesh(f"fog{i}", V1, F, m, self.F); o.location = f["p"]; o.visible_shadow = False; self.fogo.append((o, m, f["s"]))

@@ -77,7 +77,7 @@ class Finish:
             g[..., c] = cv2.warpAffine(np.ascontiguousarray(g[..., c]), np.float32([[s, 0, (1 - s) * W / 2], [0, s, (1 - s) * H / 2]]), (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
         n = cv2.resize(np.random.default_rng(f * 7919).standard_normal((H // 2, W // 2)).astype(np.float32), (W, H), interpolation=cv2.INTER_LINEAR); L = Q.luma(g); g = g + (n * .009 * (.4 + 2.4 * L * (1 - L)))[..., None]
         if sh.get("flash"):                          # memory: the street fades, he does not
-            k = self.friend(sh, i, z); L = Q.luma(g)[..., None]; dim = (L + (g - L) * .16) * np.array((.28, .34, .70), np.float32); g = dim * (1 - k) + np.clip(g * 1.25, 0, 1) * k
+            k = self.friend(sh, i, z); L = Q.luma(g)[..., None]; dim = (L + (g - L) * .16) * np.array((.28, .34, .70), np.float32); g = dim * (1 - k) + np.clip(g * 1.55, 0, 1) * k
         g = np.ascontiguousarray(np.clip(g, 0, 1).astype(np.float32)); f = f0
         if self.words:
             self.words(g, f)

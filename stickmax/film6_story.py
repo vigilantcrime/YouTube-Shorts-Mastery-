@@ -357,7 +357,7 @@ def shot5():
             if S["FR"] is None:
                 S["FR"] = {kk: np.zeros((n, 3)) + (np.array([1., 0, 0]) if kk in ("fb", "hf") else np.array([0, 0, 1.0])) for kk in ("P", "C", "S", "H", "sp", "fb", "lb", "hf", "hu")}
             for kk in S["FR"]: S["FR"][kk][idx] = rr[kk][e]
-            S["vis"][idx] = True; g = (t - 256) / 170; warm = 0.0 if i in me_ids else max(0.0, .95 * (1 - g * 1.15) + rng.uniform(-.12, .12)); S["al"][idx] = min(1, warm)
+            S["vis"][idx] = True; g = (t - 256) / 170; warm = 0.0 if i in me_ids else float(1 - g * 1.05 + rng.uniform(-.3, .3) > .5); S["al"][idx] = min(1, warm)
             S["gd"][idx] = float(i not in me_ids and i % 6 == 1 and g < .62); S["hat"][idx] = float(i not in me_ids and i % 11 == 5)
             dimc[(x, r)][i0] *= .12
             if i0 + 1 < n and t_in > 256: dimc[(x, r)][i0 + 1] *= .55
@@ -375,13 +375,13 @@ def shot5():
             else: ac.update(gold=S["gd"], ghand="R", hat=S["hat"], hatz=np.zeros(n))
             G.quats(ac); k.act.append(ac)
     lights_out(k); cam = k.camera([(256, (-6.0, YF, 9.62), 139, 0, 0)], lens=60, fstop=8.0)
-    d = k.out(cam, None, {c: STYLE[c] for c in BIG}, celldim=dimc, flick=np.floor((F - 256) / 5)); d["shutter"] = .5; return d
+    d = k.out(cam, None, {c: STYLE[c] for c in BIG}, celldim=dimc, flick=np.floor((F - 256) / 5)); d["shutter"] = .24; return d
 
 
 def lights_out(k, e=1.0):
     """light on the front of the house, for the people in the windows only"""
     for z in (6.2, 9.4, 12.5):
-        k.lights.append(dict(loc=(-3.2, -2.5, z + 1.5), aim=(-6.0, YG, z), col=(.86, .86, 1.0), e=420 * e, size=3.0, k=np.ones(k.n)))
+        k.lights.append(dict(loc=(-3.2, -2.5, z + 1.5), aim=(-6.0, YG, z), col=(1.0, .82, .62), e=420 * e, size=3.0, k=np.ones(k.n)))
 
 
 # ------------------------------------------------------------------ 6 and 7: the best room of all
