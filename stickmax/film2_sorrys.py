@@ -305,7 +305,7 @@ def shot8():
     ax = np.array([1.0, 0, 0]); gh = M + d0 * .068 - ax * .012; gw = M - d0 * .068 + ax * .012
     low = np.array([x + .36, y - .26, g + .34]); a = u_(F, 742, 770)[:, None]; hp_ = low + (gh - low) * a + np.array([0, -.04, 0]) * np.sin(np.pi * a)
     he.T["handLw"].dense(k.ts, hp_); he.key(0, wL=1.0, elbowL=[-.35, .62, -.75]); he.key(T(742), handR=[.10, -.17, -.50]); he.key(T(765), handR=REST["handR"])
-    w.T["handRw"].key(0, gw); w.T["wR"].dense(k.ts, u_(F, 782, 804)); w.key(0, elbowR=[-.3, -.6, -.7])
+    w.T["handRw"].key(0, gw); w.T["wR"].dense(k.ts, u_(F, 782, 804)); w.key(0, elbowR=[-.3, -.6, -.7]); w.key(T(742), handR=[.25, .03, -.13]); w.key(T(812), handR=[.25, .03, -.13])
     hh = he.evaluate(k.ts)["handL"]; e = u_(F, 745, 765)[:, None]; dd = A.unit(np.array([.55, -.45, .75]) * (1 - e) + d0 * e); k.prop("flower", hh - dd * .068 + ax * .012, d=dd, hint=(0, -1, .25)); k.pile(98)
     set_heart(k, []); k.heal = np.ones(k.n); one = np.ones(k.n); BT = beat(F - 810); lights(k, (X + .3, Y - .1), warm=1.0, cool=.35); rw = w.evaluate(k.ts)
     k.prop("hammer", rw["handL"], d=np.tile([-.35, -.10, -.95], (k.n, 1)), hint=(-.9, 0, .3), name="hammer")
@@ -449,7 +449,7 @@ def shot6():
     for f, l, hp, hy, tw, hh in ((601, 17, 43, 0, 0, .895), (617, 17, 43, 0, 0, .895), (624, 12, 24, -12, -8, .905), (636, 12, 6, -50, -22, .916), (653, 11, 8, -54, -24, .918), (664, 8, 38, -8, -2, .915), (678, 6, 35, 0, 0, .918), (690, 1, 4, -30, -8, .922), (705, 1, 3, -38, -10, .922)):
         he.key(T(f), lean=l, head_p=hp, head_y=hy, twist=tw, hip_h=hh)
     H.pivot(he, T(622), T(634), -162, width=.105, maxstep=100); H.pivot(he, T(655), T(667), -112, width=.105, maxstep=100); H.unwrap_feet(he)
-    he.key(0, **REST); he.key(T(660), handL=REST["handL"]); he.key(T(676), handL=[.20, .02, -.30], elbowL=[0, .8, -.6]); k.pile(99)
+    he.key(0, **REST); he.key(T(660), handL=REST["handL"]); he.key(T(668), handL=[.23, .24, -.36]); he.key(T(677), handL=[.20, .03, -.25], elbowL=[0, .8, -.6]); k.pile(99)
     wave = curve([(WARM + 2, -.12), (674, .35), (690, 2.2), (705, 2.2)], F, A.sstep); hb = curve([(WARM, 0), (669, 1.6), (677, 1.0), (705, 1)], F, A.sstep); BT = beat(F - 665)
     set_heart(k, []); k.heal = curve([(WARM - 4, 0), (676, 1), (705, 1)], F, A.sstep); k.done(he, alive=np.clip(hb, 0, 1), chill=wave, beat=hb * BT * .8)
     sq = curve([(601, 1), (646, 1), (661, 0), (705, 0)], F); wm = curve([(672, 0), (690, 1), (705, 1)], F, A.sstep)
