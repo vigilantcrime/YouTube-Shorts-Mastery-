@@ -142,7 +142,7 @@ class Take(V12.Take):
     def finish(self, cam, win=.85, wstep=1.0, rain=1.0):
         self.gate()
         if self.u != 8:                               # just enough light on the gate to be found on a second look
-            self.lights.append(dict(loc=(2.55, .9, 2.7), aim=(3.25, GY, .7), col=(.80, .90, 1.0), e=15, size=.8, k=np.ones(self.n), only="gate"))
+            self.lights.append(dict(loc=(2.55, .9, 2.7), aim=(3.25, GY, .7), col=(.80, .90, 1.0), e=9 if self.u != 5 else 7, size=.8, k=np.ones(self.n), only="gate"))
         full = lambda v: np.broadcast_to(np.asarray(v, float), self.n)
         return dict(u=self.u, n=self.n, sub=1, F=self.F, actors=self.act, props=self.props, coins=[], cam=cam, win=full(win), wstep=full(wstep), lights=self.lights, crack=self.crack, heal=self.heal, flash=self.flash)
 
@@ -404,7 +404,7 @@ def shot3():
     # behind the crowd: planks go up one by one
     tp = np.arange(216, 420, 11.0); q = curve([(211, 1), (290, 1), (294, .55), (300, 1), (368, 1), (372, 1.12), (382, .85), (420, .9)], F)
     mender(k, taps=tp, pick=3, squat=q); lights(k, (x, y), warm=.8 * life, cool=1 - .65 * life, rim=.8, back=.9)
-    return k.finish(k.camera([(211, (x - .02, y, 1.42), 565, 7, 2)], focus=np.tile([x, y - .05, 1.5], (k.n, 1)), fstop=.7), win=curve([(211, .85), (420, .5)], F), wstep=(F - 211) / 14.0) | dict(shutter=.9)
+    return k.finish(k.camera([(211, (x - .02, y, 1.42), 565, 7, 2)], focus=np.tile([x, y - .05, 1.5], (k.n, 1)), fstop=.7), win=curve([(211, .85), (420, .5)], F), wstep=(F - 211) / 14.0) | dict(shutter=.24)
 
 
 # ------------------------------------------------------------------ shot 4: number 99
@@ -467,7 +467,7 @@ def shot6():
 
 
 # ------------------------------------------------------------------ shot 7: it was there all along
-FLASH = {9: (3, 126), 10: (5, 291), 11: (6, 470)}
+FLASH = {9: (3, 126), 10: (5, 230), 11: (6, 470)}
 
 
 def flash(u):
