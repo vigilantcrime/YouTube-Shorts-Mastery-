@@ -207,6 +207,8 @@ class Stage:
             if isinstance(d, bpy.types.Mesh) and not d.users and d.name not in self.keep: bpy.data.meshes.remove(d)
         for l in [l for l in bpy.data.lights if l.name.startswith("fx_") and not l.users]: bpy.data.lights.remove(l)
         self.shot = sh; self.act = []; people = []
+        for nm, k in (("jade", 1.0), ("jade_in", .8)):              # before the reveal her plate keeps to itself: same green, deeper
+            bpy.data.materials[nm].node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (*(c * k * (.42 if sh["u"] <= 4 and not sh.get("flash") else 1.0) for c in GREEN), 1)
         for ac in sh["actors"]:
             d = dict(ac=ac); me = bpy.data.meshes.new(ac["name"]); me.vertices.add(self.rig.n); f = self.rig.F; me.loops.add(f.size); me.polygons.add(len(f)); me.loops.foreach_set("vertex_index", f.ravel()); me.polygons.foreach_set("loop_start", np.arange(0, f.size, 3, np.int32)); me.update(calc_edges=True); me.polygons.foreach_set("use_smooth", np.ones(len(f), bool)); me.materials.append(self.fig); d["me"] = me; d["body"] = self._ob(ac["name"], me)
             hm = C.heart_mesh(ac["name"] + "_heart", size=.13, depth=.024, radius=A.R_TORSO * .99); d["hm"] = heart_mat("heart_" + ac["name"]); hm.materials.clear(); hm.materials.append(d["hm"]); d["heart"] = self._ob(ac["name"] + "_heart", hm); people += [d["body"], d["heart"]]

@@ -239,12 +239,12 @@ def shot4():
     # 97 plates: over from her side, empty, on to the stack between them
     gap = np.gradient(TAKE); rng = np.random.default_rng(4); base = np.array([.055, .232, TOP]); y = 0
     for i, t in enumerate(TAKE):
-        g = gap[i]; pre, post = min(9, 1.9 * g), min(9, 2.0 * g); hold = max(g - .6, .5); top = base + np.array([.010 * math.sin(i * .21) + rng.normal(0, .0028), .008 * math.sin(i * .13 + 1) + rng.normal(0, .0028), .0088 * i])
+        g = gap[i]; pre, post = min(9, max(.5 * g, .8)), min(9, 1.4 * g); hold = .35 * g; top = base + np.array([.010 * math.sin(i * .21) + rng.normal(0, .0028), .008 * math.sin(i * .13 + 1) + rng.normal(0, .0028), .0088 * i])
         a = np.clip((F - (t - pre)) / pre, 0, 1); b = A.sstep((F - (t + hold)) / post); p = st + (HIS - st) * (1 - (1 - a) ** 2)[:, None]; p = p * (1 - b)[:, None] + top * b[:, None] + Z * (.14 * np.sin(np.pi * b))[:, None]
         k.plate("white", p, np.clip(1 - (F - (t - 1)) / max(hold + 1, 1), 0, 1) * (F < t + hold), vis=F >= t - pre, stain=np.clip((F - t) / 2, 0, 1), spin=rng.uniform(0, 6.28))
     k.plate("green", HERS); life = curve([(205, 1), (345, 0)], F, A.sstep); cold = curve([(215, 1.9), (348, -.12)], F); BT = beat(F - 1)
     she.done(alive=curve([(300, 1), (345, 0)], F, A.sstep), chill=cold, beat=curve([(230, 1), (338, 0)], F, A.sstep) * BT * .7, bun=1); he.done(alive=1.0, beat=BT * .8); lights(k, warm=1 - .25 * (1 - life), cool=.35 + .35 * (1 - life))
-    yr = .5 - .5 * np.cos(2 * np.pi * (F - 158) / 48.0); day = yr * (F > 158) * (F < 350); d = k.out(k.camera([(151, *CAM1), (360, (.0, -.02, .955), 556, 0, 15)], focus=k.full(np.array([0, -.10, 1.0]))), day=smooth(day, 1), snow=np.clip(1 - 1.8 * day, 0, 1)); d["shutter"] = .8; return d
+    yr = .5 - .5 * np.cos(2 * np.pi * (F - 158) / 48.0); day = yr * (F > 158) * (F < 350); d = k.out(k.camera([(151, *CAM1), (360, (.0, -.02, .955), 556, 0, 15)], focus=k.full(np.array([0, -.10, 1.0]))), day=smooth(day, 1), snow=np.clip(1 - 1.8 * day, 0, 1)); d["shutter"] = .24; return d
 
 
 # ------------------------------------------------------------------ shot 5: he leaves
@@ -253,7 +253,7 @@ def shot5():
     k = Take(5); F = k.F; she = Fig(k, "she", -HX, 0, -12, OLD); she.sit(); she.key(0, elbowR=[-.25, -.8, -.35], elbowL=[-.2, .7, -.5])
     she.pose([(361, 23, 30, 0), (369, 21, 12, 0), (380, 18, 0, 0), (405, 18, 0, 0), (420, 23, 20, 0)], ("lean", "head_p", "twist")); r = she.ev(); w = (u_(F, 361, 376) * (1 - u_(F, 398, 414)))[:, None]; she.hand("R", near_rest(she, .30, -.21) * (1 - w) + wave(she, r, F, 374, 398, 12, amp=.075) * w - she.f * (.09 * np.sin(np.pi * w)) + Z * (.05 * np.sin(np.pi * w))); rest_far(she, r, "L", .24)
     x0, y0 = .74, -.46; he = Fig(k, "he", x0, y0, 184); c = he.c; c.feet_at(0, 0, 0, 184, width=.10); c.key(0, hip_h=A.STAND_H)
-    he.pose([(361, 7, 22, 0), (374, 6, 20, 0), (381, 9, 33, 0), (388, 5, 18, 0), (396, 5, 16, 0)], ("lean", "head_p", "twist")); H.pivot(c, 390 / 30, 403 / 30, 12, maxstep=100); c.walk(403 / 30, 452 / 30, [(0, 0), (.6, .06), (2.5, .5)], step=.58, lift=.07, lean=4, arm_swing=22, settle=.1); H.unwrap_feet(c)
+    he.pose([(361, 7, 22, 0), (374, 6, 20, 0), (381, 9, 33, 0), (388, 5, 18, 0), (396, 5, 16, 0)], ("lean", "head_p", "twist")); H.pivot(c, 390 / 30, 403 / 30, 12, maxstep=100, direction=1); c.walk(403 / 30, 452 / 30, [(0, 0), (.6, .06), (2.5, .5)], step=.58, lift=.07, lean=4, arm_swing=22, settle=.1); H.unwrap_feet(c)
     c.key(403 / 30, head_p=12); c.key(420 / 30, head_p=16); c.T["handL"].k.clear(); c.key(0, handL=[.04, .20, -.555]); r = he.ev(); hR = r["handL"]; fw = r["fb"] * [1, 1, 0]; tl = np.cumsum(np.r_[0, np.diff(hR[:, 0])]) * 0
     k.extra["case"] = dict(p=hR - Z * .33, fw=A.unit(fw), vis=np.ones(k.n, bool))
     he.done(alive=1.0, beat=beat(F - 1) * .7); she.done(alive=0.0, bun=1); lights(k, (.1, -.1), warm=.75, cool=.7)
@@ -265,14 +265,14 @@ OPEN, SEE = 424, 446
 
 
 def shot6():
-    k = Take(6); F = k.F; C = CLOSE_CUP; hx, hy = 1.32, .55; he = Fig(k, "he", hx, hy, 8); c = he.c; c.feet_at(0, 0, 0, 2, width=.10); c.key(0, hip_h=A.STAND_H)
+    k = Take(6); F = k.F; C = CLOSE_CUP; hx, hy = 1.34, .56; he = Fig(k, "he", hx, hy, 8); c = he.c; c.feet_at(0, 0, 0, 2, width=.10); c.key(0, hip_h=A.STAND_H)
     ang = curve([(OPEN, 0), (OPEN + 9, 42), (SEE, 106)], F, lambda x: A.sstep(x)); w_ = C["x1"] - C["x0"]
-    he.pose([(421, 9, 10, 26, 8), (430, 5, 6, 20, 12), (444, 4, 2, 14, 18), (450, 0, -4, 14, 18), (458, 2, 0, 14, 18), (473, 19, 2, 31, 8), (480, 16, 4, 24, 8), (500, 5, 20, -34, -4), (514, 11, 36, -38, -4), (524, 14, 42, -38, -4), (540, 14, 41, -38, -4)], ("lean", "head_p", "twist", "head_y"))
+    he.pose([(421, 9, 10, 26, 8), (430, 5, 6, 20, 12), (444, 4, 2, 14, 18), (450, 0, -4, 14, 18), (458, 2, 0, 14, 18), (473, 14, 2, 31, 4), (480, 12, 4, 24, 4), (500, 5, 20, -34, -4), (514, 11, 36, -38, -4), (524, 14, 42, -38, -4), (540, 14, 41, -38, -4)], ("lean", "head_p", "twist", "head_y"))
     he.pose([(421, .922), (500, .922), (520, .905), (540, .905)], ("hip_h",)); r = he.ev()
     a = np.radians(ang); knob = np.stack([C["x1"] - (w_ - .05) * np.cos(a), C["y0"] - .02 - (w_ - .05) * np.sin(a), np.full(k.n, 1.34)], -1); grip = knob + np.stack([-np.sin(a) * .055, -np.cos(a) * .055, 0 * a], -1)
     side = he.at(r, .10, -.20, -.50); lf = np.stack([-np.sin(np.radians(34 + 0 * F)), 0 * F, 0 * F], -1); hold_c = r["S"] + r["fb"] * .325 - Z * .20                 # the plate held in front of the chest
     out = u_(F, 474, 502)[:, None]; nrm0 = A.unit(np.array([-.05, -1.0, .13])); look = A.unit(-r["fb"] * .10 + Z * .52 + np.array([.12, -.80, 0])); up = A.unit(nrm0 * (1 - out) + look * out); mid = MARK * (1 - out) + hold_c * out + np.array([0, -.16, .02]) * np.sin(np.pi * out); wob = 0
-    ax = A.unit(np.cross(up, Z)); ax = np.where(ax[:, :1] < 0, -ax, ax); eL, eR = mid + ax * (PR_ + .030), mid - ax * (PR_ + .030)
+    ax = A.unit(np.cross(up, Z)); ax = np.where(ax[:, :1] < 0, -ax, ax); eL, eR = mid + ax * (PR_ + .024) - up * .050, mid - up * .022 * out + A.unit(-ax + np.array([.0, 0, -1.0]) * (1 - out)) * (PR_ + .030)
     take = u_(F, 452, 473)[:, None]; let = u_(F, 432, 446)[:, None]; HR = grip * (1 - let) + side * let; HR = HR * (1 - take) + eR * take + (-r["lb"] * .05) * np.sin(np.pi * take); he.hand("R", HR, pole=[-.25, -.75, -.6])
     lt = u_(F, 480, 501)[:, None]; HL = he.at(r, -.13, .16, -.52) * (1 - lt) + eL * lt; he.hand("L", HL, pole=[-.2, .8, -.6])
     # one slow stroke over the clean glaze with the thumb side of his hand
@@ -282,7 +282,7 @@ def shot6():
     chill = curve([(462, 1.9), (520, -.12)], F); he.done(alive=curve([(500, 1), (520, 0)], F, A.sstep), chill=chill, beat=curve([(440, 1), (516, 0)], F, A.sstep) * beat(F - 1) * .7)
     warm = curve([(446, .85), (520, .30)], F, A.sstep); lights(k, (1.55, .3), warm=warm, cool=curve([(446, .4), (520, .95)], F, A.sstep), back=.4); k.lights.append(dict(loc=(1.35, -.55, 2.05), aim=(1.88, 1.0, 1.45), col=(1.0, .86, .66), e=9, size=.35, k=u_(F, OPEN + 6, SEE), set=1))
     fc = curve([(421, (1.55, .55, 1.4)), (440, (1.6, .5, 1.45)), (446, (1.75, .75, 1.5)), (476, (1.75, .75, 1.5)), (494, (1.55, .30, 1.4))], F)
-    return k.out(k.camera([(421, (1.70, .55, 1.37), 600, -10, 3), (478, (1.70, .55, 1.37), 610, -10, 3), (512, (1.64, .45, 1.375), 655, -9, 3), (540, (1.64, .45, 1.375), 665, -9, 3)], focus=fc), door=ang, lamp=curve([(446, 1), (520, .45)], F, A.sstep))
+    return k.out(k.camera([(421, (1.70, .55, 1.37), 600, 8, 3), (478, (1.70, .55, 1.37), 610, 8, 3), (512, (1.61, .45, 1.375), 650, 7, 3), (540, (1.61, .45, 1.375), 660, 7, 3)], focus=fc), door=ang, lamp=curve([(446, 1), (520, .45)], F, A.sstep))
 
 
 # ------------------------------------------------------------------ shot 7: the turn.  Same table, same camera as shot 1
@@ -299,7 +299,7 @@ def shot7():
     c = u_(F, 654, 670)[:, None]; he.hand("R", rest_pt(he, .30) * (1 - c) + np.array([-.022, .150, TOP + .150]) * c + Z * .06 * np.sin(np.pi * c))
     rr = she.ev(); lay = (q + np.array([-.145, -.060, .034]), A.unit(np.array([.62, .28, .10]))); spoon(k, rr["handR"], D, L, she.s, inh * 1.0, lay)
     k.plate("green", q, curve([(622, 1.0), (626, .86), (660, .86), (664, .72)], F)); BT = beat(F - HER_EAT)
-    w1 = curve([(604, -.05), (616, .25), (635, 1.0), (655, 2.7), (690, 2.7)], F, A.sstep); h1 = curve([(616, 0), (635, 1.6), (645, 1.0), (690, 1.0)], F, A.sstep); w2 = curve([(628, -.05), (645, .8), (668, 2.7), (690, 2.7)], F, A.sstep); h2 = curve([(630, 0), (646, 1.5), (655, 1.0), (690, 1.0)], F, A.sstep); sp = curve([(604, 0), (612, .55), (655, .5), (664, 0)], F)
+    w1 = curve([(618, -.05), (626, .30), (636, 1.0), (656, 2.7), (690, 2.7)], F, A.sstep); h1 = curve([(616, 0), (635, 1.6), (645, 1.0), (690, 1.0)], F, A.sstep); w2 = curve([(628, -.05), (645, .8), (668, 2.7), (690, 2.7)], F, A.sstep); h2 = curve([(630, 0), (646, 1.5), (655, 1.0), (690, 1.0)], F, A.sstep); sp = curve([(617, 0), (622, .55), (655, .5), (664, 0)], F)
     she.done(warm=w1, whand="R", spark=sp, alive=np.clip(h1, 0, 1), beat=h1 * BT * .8, bun=1); he.done(warm=w2, whand="L", spark=sp, alive=np.clip(h2, 0, 1), beat=h2 * np.roll(BT, 4) * .8)
     wk = curve([(606, 0), (650, 1)], F, A.sstep); lights(k, warm=.32 + .72 * wk, cool=.95 - .6 * wk, back=.5 + .4 * wk); k.extra["case"] = dict(p=k.full(np.array([1.02, -.42, .27])), fw=k.full(np.array([.35, 1.0, 0])), vis=np.zeros(k.n, bool))
     return k.out(k.camera([(541, *CAM1), (690, CAM1[0], 575, 0, 16)], focus=k.full(np.array([0, -.10, 1.0]))), lamp=.45 + .6 * wk)
