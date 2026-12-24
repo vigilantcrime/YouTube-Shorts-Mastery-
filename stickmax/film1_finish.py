@@ -39,7 +39,7 @@ class Finish:
     @staticmethod
     def her_plate(sh, i, g):
         """soft mask of the green plate where nothing covers it"""
-        p = next(q for q in sh["plates"] if q["kind"] == "green"); th = np.linspace(0, 2 * np.pi, 60); R = V.PR_ * 1.03; q = np.concatenate([V.project(sh, i, p["p"][i] + np.stack([np.cos(th) * R, np.sin(th) * R, 0 * th + h], 1))[:, :2] for h in (0, .022)]); m = np.zeros((H, W), np.uint8); cv2.fillConvexPoly(m, cv2.convexHull(np.int32(q)), 255, cv2.LINE_AA)
+        p = next(q for q in sh["plates"] if q["kind"] == "green"); th = np.linspace(0, 2 * np.pi, 60); R = V.PR_ * .995; q = np.concatenate([V.project(sh, i, p["p"][i] + np.stack([np.cos(th) * R, np.sin(th) * R, 0 * th + h], 1))[:, :2] for h in (.012, .021)]); m = np.zeros((H, W), np.uint8); cv2.fillConvexPoly(m, cv2.convexHull(np.int32(q)), 255, cv2.LINE_AA)
         green = np.clip((g[..., 1] - np.maximum(g[..., 0], g[..., 2] * .9)) * 9 + .25, 0, 1); hi = np.clip((Q.luma(g) - .5) * 4, 0, 1); k = m / 255.0 * np.clip(cv2.GaussianBlur(np.maximum(green, hi).astype(np.float32), (0, 0), 2.0) * 1.5, 0, 1); return cv2.GaussianBlur(k.astype(np.float32), (0, 0), 1.2)[..., None], q.mean(0)
 
     def __call__(self, rgb, z, f):
@@ -53,7 +53,7 @@ class Finish:
         for c, k in ((0, 1.0009), (2, .9991)): g[..., c] = cv2.warpAffine(np.ascontiguousarray(g[..., c]), np.float32([[k, 0, (1 - k) * W / 2], [0, k, (1 - k) * H / 2]]), (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
         n = cv2.resize(np.random.default_rng(f * 7919).standard_normal((H // 2, W // 2)).astype(np.float32), (W, H), interpolation=cv2.INTER_LINEAR); L = Q.luma(g); g = g + (n * .009 * (.4 + 2.4 * L * (1 - L)))[..., None]
         if sh.get("flash"):                          # memory: the room fades, her plate does not
-            k, c = self.her_plate(sh, i, g); L = Q.luma(g)[..., None]; dim = (L + (g - L) * .16) * np.array((.32, .38, .74), np.float32); gl = cv2.resize(cv2.GaussianBlur(cv2.resize(k[..., 0], (270, 480)), (0, 0), 12), (W, H))[..., None]; g = dim * (1 - k) + np.clip(g * 1.35, 0, 1) * k + gl * .16 * np.array((.25, 1.0, .50), np.float32) * (1 - k)
+            k, c = self.her_plate(sh, i, g); L = Q.luma(g)[..., None]; dim = (L + (g - L) * .16) * np.array((.32, .38, .74), np.float32); gl = cv2.resize(cv2.GaussianBlur(cv2.resize(k[..., 0], (270, 480)), (0, 0), 12), (W, H))[..., None]; g = dim * (1 - k) + np.clip(g * 1.18, 0, 1) * k + gl * .10 * np.array((.25, 1.0, .50), np.float32) * (1 - k)
         g = np.ascontiguousarray(np.clip(g, 0, 1).astype(np.float32))
         if self.words: self.words(g, f)
         return (np.clip(g, 0, 1) * 255 + .5).astype(np.uint8)

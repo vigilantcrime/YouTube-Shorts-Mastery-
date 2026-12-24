@@ -71,7 +71,7 @@ class Fig:
 
     def sit(self, swing=0.0):
         """on the chair; feet reach the floor when the legs are long enough, else they dangle"""
-        k = self.k; s = self.s; hz = SEAT + .080 * s; self.c.T["hip_h"].dense(k.ts, hz / s); fz = np.maximum(A.ANK * s, hz - .47 * s)
+        k = self.k; s = self.s; hz = SEAT + .080 * s; self.c.T["hip_h"].dense(k.ts, hz / s); fz = np.maximum(A.ANK * s, hz - (.57 if self.name == "she" else .47) * s)
         for sd, sg in (("L", 1), ("R", -1)):
             fw = .43 * s + (swing * .05 * np.clip((1.0 - s) / (1 - KID), 0, 1) * np.sin(k.F / 30 * 2 * math.pi * 1.1 + (sg > 0) * 1.9) if swing else 0); p = self.f * fw[:, None] + self.l * (.085 * sg) * s[:, None] + Z * (fz + (0 if not swing else .01))[:, None]
             self.c.T["foot" + sd].k.clear(); self.c.T["foot" + sd].dense(k.ts, p / s[:, None])
@@ -254,7 +254,7 @@ def shot5():
     she.pose([(361, 23, 30, 0), (369, 21, 12, 0), (380, 18, 0, 0), (405, 18, 0, 0), (420, 23, 20, 0)], ("lean", "head_p", "twist")); r = she.ev(); w = (u_(F, 361, 376) * (1 - u_(F, 398, 414)))[:, None]; she.hand("R", near_rest(she, .30, -.21) * (1 - w) + wave(she, r, F, 374, 398, 12, amp=.075) * w - she.f * (.09 * np.sin(np.pi * w)) + Z * (.05 * np.sin(np.pi * w))); rest_far(she, r, "L", .24)
     x0, y0 = .74, -.46; he = Fig(k, "he", x0, y0, 184); c = he.c; c.feet_at(0, 0, 0, 184, width=.10); c.key(0, hip_h=A.STAND_H)
     he.pose([(361, 7, 22, 0), (374, 6, 20, 0), (381, 9, 33, 0), (388, 5, 18, 0), (396, 5, 16, 0)], ("lean", "head_p", "twist")); H.pivot(c, 390 / 30, 403 / 30, 12, maxstep=100); c.walk(403 / 30, 452 / 30, [(0, 0), (.6, .06), (2.5, .5)], step=.58, lift=.07, lean=4, arm_swing=22, settle=.1); H.unwrap_feet(c)
-    c.key(403 / 30, head_p=12); c.key(420 / 30, head_p=16); c.T["handR"].k.clear(); c.key(0, handR=[.04, -.19, -.555]); r = he.ev(); hR = r["handR"]; fw = r["fb"] * [1, 1, 0]; tl = np.cumsum(np.r_[0, np.diff(hR[:, 0])]) * 0
+    c.key(403 / 30, head_p=12); c.key(420 / 30, head_p=16); c.T["handL"].k.clear(); c.key(0, handL=[.04, .20, -.555]); r = he.ev(); hR = r["handL"]; fw = r["fb"] * [1, 1, 0]; tl = np.cumsum(np.r_[0, np.diff(hR[:, 0])]) * 0
     k.extra["case"] = dict(p=hR - Z * .33, fw=A.unit(fw), vis=np.ones(k.n, bool))
     he.done(alive=1.0, beat=beat(F - 1) * .7); she.done(alive=0.0, bun=1); lights(k, (.1, -.1), warm=.75, cool=.7)
     return k.out(k.camera([(361, (.07, -.05, 1.0), 510, 0, 13), (420, (.12, -.05, 1.0), 510, 0, 13)], focus=k.full(np.array([0, -.15, 1.2]))), chair_he=.0)
@@ -310,7 +310,7 @@ FLASH = {8: (1, 26), 9: (2, 78), 10: (3, 123)}
 
 
 def flash(u):
-    src, f0 = FLASH[u]; sh = dict(unit(src)); sh["off"] = f0 - RANGE[src][0]; n = sh["n"]; sh["lights"] = [dict(L, e=L["e"] * .5) for L in sh["lights"]] + [dict(loc=(HERS[0] - .1, -.75, 1.9), aim=tuple(HERS), col=(1.0, .92, .80), e=5, size=.25, k=np.ones(n), set=1, spread=35)]
+    src, f0 = FLASH[u]; sh = dict(unit(src)); sh["off"] = f0 - RANGE[src][0]; n = sh["n"]; sh["lights"] = [dict(L, e=L["e"] * .5) for L in sh["lights"]] + [dict(loc=(HERS[0] - .1, -.75, 1.9), aim=tuple(HERS), col=(1.0, .92, .80), e=1.6, size=.25, k=np.ones(n), set=1, spread=35)]
     c = dict(sh["cam"]); c["focus"] = np.linalg.norm(c["loc"] - HERS, axis=1); sh["cam"] = c; sh["flash"] = 1; sh["src"] = src; return sh
 
 
