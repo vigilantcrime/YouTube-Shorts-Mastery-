@@ -1,0 +1,60 @@
+"""Finished pictures + flashbacks + words + sound -> the files to post.
+python film4_deliver.py PNGDIR OUTDIR [--cover 30] [--preview]"""
+import os, sys, argparse, subprocess
+import numpy as np, cv2
+from multiprocessing import Pool
+import film4_year as V, body_v12 as B
+from film4_overlay import Words
+from post import to709
+ap = argparse.ArgumentParser(); ap.add_argument("png"); ap.add_argument("out"); ap.add_argument("--handle", default="@TheStickMaxTV"); ap.add_argument("--cover", type=int, default=30); ap.add_argument("--still", help="f1,f2: only these frames, as pictures"); a = ap.parse_args()
+HERE = os.path.dirname(os.path.abspath(__file__)); WD = {}
+
+
+def load(p):
+    return np.ascontiguousarray(cv2.imread(p)[..., ::-1].astype(np.float32) / 255)
+
+
+def flash(f):
+    """a memory of an earlier frame: everything falls back except the mark on both shoulders and the hand that said stop"""
+    u, i = V.where(f); im = load(f"{a.png}/{V.RANGE[u][0] + i:04d}.png"); sh = V.unit(u); H, W = im.shape[:2]; k = np.zeros((H, W), np.uint8); st = np.zeros((H, W), np.float32); s = lambda z: 1920 * sh["cam"]["lens"][i] / 36 / z
+    se = next(q for q in sh["actors"] if q["name"] == "seller")
+    for nm in ("faR", "hnR"):
+        j = B.PR.index(nm); p, q = V.project(sh, i, se["a"][i, j]), V.project(sh, i, se["b"][i, j]); cv2.line(k, tuple(p[:2].astype(int)), tuple(q[:2].astype(int)), 255, int(2 * B.R0[j] * s(p[2])) + 4, cv2.LINE_AA)
+    for nm in ("he", "seller"):
+        m, d = V.mark(next(q for q in sh["actors"] if q["name"] == nm), i); p = V.project(sh, i, m); cv2.circle(k, tuple(p[:2].astype(int)), int(.075 * s(p[2])), 255, -1, cv2.LINE_AA); cv2.circle(st, tuple(p[:2].astype(int)), int(.05 * s(p[2])), 1.0, -1, cv2.LINE_AA)
+    k = cv2.GaussianBlur(k.astype(np.float32) / 255, (0, 0), 5)[..., None]; L = im @ np.array((.2126, .7152, .0722), np.float32); L = L[..., None]; dim = (L + (im - L) * .16) * np.array((.30, .36, .74), np.float32); x = dim * (1 - k) + np.clip(im * 1.12, 0, 1) * k
+    g = np.clip(im[..., 1] - np.maximum(im[..., 0], im[..., 2]) - .10, 0, 1) * 5; g = np.clip(g, 0, 1) * cv2.GaussianBlur(st, (0, 0), 4); x = x + g[..., None] * np.array((.10, .42, .16), np.float32); halo = cv2.GaussianBlur(g, (0, 0), 16)[..., None] * np.array((.10, 1.0, .35), np.float32) * 1.3; return np.ascontiguousarray(np.clip(x + halo * (1 - x), 0, 1).astype(np.float32))
+
+
+def raw(f):
+    return flash(f) if V.RANGE[8][0] <= f <= V.RANGE[10][1] else load(f"{a.png}/{f:04d}.png")
+
+
+def one(q):
+    f, v = q
+    if v not in WD:
+        cv2.setNumThreads(1); WD[v] = Words(a.handle, v)
+    im = raw(f); WD[v](im, f); return (np.clip(im, 0, 1) * 255 + .5).astype(np.uint8)
+
+
+def enc(out, wav, src=None):
+    inp = ["-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "1080x1920", "-r", "30", "-i", "-"] if src is None else ["-i", src]
+    v = [*to709("yuv420p"), "-c:v", "libx264", "-profile:v", "high", "-preset", "slow", "-crf", "14", "-maxrate", "24M", "-bufsize", "36M", "-threads", "3"] if src is None else ["-c:v", "copy"]
+    return ["nice", "-n", "10", "ffmpeg", "-y", "-loglevel", "error", *inp, "-i", wav, "-map", "0:v", "-map", "1:a", *v, "-c:a", "aac", "-b:a", "320k", "-ar", "48000", "-movflags", "+faststart", "-t", "27", out]
+
+
+if __name__ == "__main__":
+    os.makedirs(a.out, exist_ok=True)
+    if a.still:
+        for f in map(int, a.still.split(",")):
+            cv2.imwrite(f"{a.out}/w{f:04d}.png", one((f, "A"))[..., ::-1])
+        sys.exit()
+    miss = [f for f in range(1, 811) if not V.RANGE[8][0] <= f <= V.RANGE[10][1] and not os.path.exists(f"{a.png}/{f:04d}.png")]; assert not miss, (len(miss), miss[:20])
+    with Pool(3) as p:
+        for v in "AB":
+            e = subprocess.Popen(enc(f"{a.out}/film4_{v}.mp4", f"{HERE}/out/film4/mix.wav"), stdin=subprocess.PIPE)
+            for b in p.imap(one, [(f, v) for f in range(1, 811)], 4):
+                e.stdin.write(b.tobytes())
+            e.stdin.close(); assert e.wait() == 0
+    subprocess.run(enc(f"{a.out}/film4_effects-only.mp4", f"{HERE}/out/film4/sfx_only.wav", f"{a.out}/film4_A.mp4"), check=True); cv2.imwrite(f"{a.out}/cover.png", one((a.cover, "A"))[..., ::-1])
+    open(f"{a.out}/caption.txt", "w").write("Would you sell one year of your life? Tell me the price.\n")

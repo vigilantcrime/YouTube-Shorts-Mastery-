@@ -13,6 +13,11 @@ def street():
     S.make_materials(); Q.materials(); L = S.LIN
     S.mat_room("room_teal", L((90, 120, 255)), .8); S.mat_room("room_warm", L((255, 150, 72)), 1.05); S.mat_room("room_rose", L((255, 110, 62)), .75); S.mat_room("room_violet", L((110, 90, 255)), .9)
     principled("curtain_a", L((130, 34, 34)), rough=.8, sheen=.3, emit=L((255, 110, 62)), es=.22); principled("curtain_b", L((170, 140, 100)), rough=.8, sheen=.3, emit=L((255, 160, 90)), es=.26)
+    for nd in bpy.data.materials["asphalt"].node_tree.nodes:        # the road is damp, never a mirror
+        if nd.type == 'BSDF_PRINCIPLED':
+            for l in list(nd.inputs["Roughness"].links):
+                bpy.data.materials["asphalt"].node_tree.links.remove(l)
+            nd.inputs["Roughness"].default_value = .55; nd.inputs["Coat Weight"].default_value = 0
     for nd in bpy.data.materials["concrete"].node_tree.nodes:      # evenly wet slabs, no mirror patch
         if nd.type == 'VALTORGB' and [round(e.position, 2) for e in nd.color_ramp.elements] == [.52, .60]:
             nd.color_ramp.elements[1].position = 1.0; nd.color_ramp.elements[0].position = .97; nd.name = "dry"
@@ -110,7 +115,7 @@ class Stage:
                 o.rotation_quaternion = q[j]; o.keyframe_insert("rotation_quaternion", frame=1000 + d)
 
     def frame(self, i):
-        sh = self.shot; rig = self.rig; sc = self.sc; n = sh["n"]; dt = 1 / 30.0; self.mark.inputs["Emission Strength"].default_value = .05 + 2.2 * float(sh["glow"][i])
+        sh = self.shot; rig = self.rig; sc = self.sc; n = sh["n"]; dt = 1 / 30.0; self.mark.outputs[0].default_value = .05 + 2.2 * float(sh["glow"][i])
         for d in self.act:
             ac = d["ac"]; vis = ac["vis"][i] if "vis" in ac else True
             for k in ("body", "heart", "bun", "cape", "hood"):

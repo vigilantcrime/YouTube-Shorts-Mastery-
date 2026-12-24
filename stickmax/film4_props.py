@@ -40,8 +40,9 @@ def mark_mat(mat):
     c, s = math.cos(math.pi / 5), math.sin(math.pi / 5); n = np.array([ri * s, R - ri * c]); n /= np.linalg.norm(n)
     d = M('ADD', M('MULTIPLY', M('SUBTRACT', M('MULTIPLY', r, M('COSINE', an)), R), float(n[0])), M('MULTIPLY', M('MULTIPLY', r, M('SINE', an)), float(n[1])))
     k = M('MINIMUM', M('MAXIMUM', M('SUBTRACT', .5, M('DIVIDE', d, .0022)), 0.0), 1.0)
-    b = nt.nodes.new("ShaderNodeBsdfPrincipled"); b.inputs["Base Color"].default_value = (*GREEN, 1); b.inputs["Roughness"].default_value = .45; b.inputs["Emission Color"].default_value = (0.0, 1.0, .22, 1); b.name = "mark"; b.inputs["Emission Strength"].default_value = .05
-    mx = nt.nodes.new("ShaderNodeMixShader"); nt.links.new(k, mx.inputs[0]); nt.links.new(src, mx.inputs[1]); nt.links.new(b.outputs[0], mx.inputs[2]); nt.links.new(mx.outputs[0], out.inputs[0]); return b
+    b = nt.nodes.new("ShaderNodeBsdfPrincipled"); b.inputs["Base Color"].default_value = (*GREEN, 1); b.inputs["Roughness"].default_value = .45; b.inputs["Emission Color"].default_value = (0.0, 1.0, .22, 1); lp = nt.nodes.new("ShaderNodeLightPath"); es = nt.nodes.new("ShaderNodeValue"); es.name = "mark_glow"; es.outputs[0].default_value = .05
+    nt.links.new(M('MULTIPLY', es.outputs[0], lp.outputs["Is Camera Ray"]), b.inputs["Emission Strength"]); k = M('MULTIPLY', k, M('SUBTRACT', 1.0, lp.outputs["Is Glossy Ray"]))      # the gold never mirrors the green
+    mx = nt.nodes.new("ShaderNodeMixShader"); nt.links.new(k, mx.inputs[0]); nt.links.new(src, mx.inputs[1]); nt.links.new(b.outputs[0], mx.inputs[2]); nt.links.new(mx.outputs[0], out.inputs[0]); return es
 
 
 # ------------------------------------------------------------------ the stall and the market behind it
@@ -71,7 +72,7 @@ def stall(sb):
     drape((x0 - .01, y0, 0), (x1, y0, 0), (0, -1, 0), n, .4); drape((x0, y1, 0), (x0, y0 - .01, 0), (-1, 0, 0), 60, 1.7)
     t.box((V.HG[0], V.HG[1], (T + V.HG[2]) / 2), (.215, .215, V.HG[2] - T), "dark_wood"); t.box((V.HG[0], V.HG[1], V.HG[2] - .012), (.235, .235, .018), "table_wood")
     for lx in (x0 - .10, x1 + .1):
-        t.cyl((lx, 1.98, g), (lx, 1.98, 2.72), .032, "dark_wood", 12)
+        t.cyl((lx, 1.98, g), (lx, 1.98, 2.848), .032, "dark_wood", 12)
     canopy(sb.M("canopy"), x0 - .16, x1 + .3, .50, 2.05, 2.64, 2.86, "canopy_a", "canopy_b"); t.cyl((x0 - .16, .51, 2.64), (x1 + .3, .51, 2.64), .020, "dark_wood", 10)
     t.cyl((V.SEL[0], V.SEL[1], g), (V.SEL[0], V.SEL[1], g + .56), .05, "dark_wood", 12); t.cyl((V.SEL[0], V.SEL[1], g + .56), (V.SEL[0], V.SEL[1], g + .608), .17, "dark_wood", 24)
     rng = np.random.default_rng(8)
