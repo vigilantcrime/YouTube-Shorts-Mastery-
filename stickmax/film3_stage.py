@@ -53,7 +53,7 @@ def behind_glass(X, sh, i, count=False):
     for p in sh["props"]:
         if not p["kind"].startswith("phone") or not p["vis"][i]: continue
         w, x, y, z = p["q"][i]; R = np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)], [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)], [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]])
-        l = (X - p["p"][i]) @ R; m = (np.abs(l[:, 0]) < PW / 2) & (np.abs(l[:, 1]) < PL / 2) & (l[:, 2] > 0) & (l[:, 2] < .014); c += int((l[m, 2] > PT / 2 - .001).sum()); X[m] -= l[m, 2:3] * R[:, 2]
+        l = (X - p["p"][i]) @ R; m = (np.abs(l[:, 0]) < PW / 2) & (np.abs(l[:, 1]) < PL / 2) & (l[:, 2] > 0) & (np.linalg.norm(l - np.array([0, -.062, -(A.R_HAND * .86 + PT / 2)]), axis=1) < .10); c = max(c, float(l[m, 2].max()) if m.any() else 0); X[m] -= l[m, 2:3] * R[:, 2]
     return c if count else X
 
 

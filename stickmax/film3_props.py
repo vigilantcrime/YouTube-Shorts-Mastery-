@@ -38,7 +38,7 @@ def materials():
     principled("phone_body", (.010, .011, .016), rough=.22, metal=.6, coat=.7, coat_r=.06); principled("phone_back", (.030, .034, .055), rough=.30, metal=.5, coat=.5)
     principled("lens", (.004, .004, .006), rough=.05, coat=1.0)
     for nm in ("phone_screen", "phone_screen_old"):
-        m, nt, out = node_mat(nm); b = nt.nodes.new("ShaderNodeBsdfPrincipled"); b.inputs["Base Color"].default_value = (.004, .005, .009, 1); b.inputs["Roughness"].default_value = .34; b.inputs["Specular IOR Level"].default_value = .25; b.inputs["Coat Weight"].default_value = 0.0
+        m, nt, out = node_mat(nm); b = nt.nodes.new("ShaderNodeBsdfPrincipled"); b.inputs["Base Color"].default_value = (.004, .005, .009, 1); b.inputs["Roughness"].default_value = .34; b.inputs["Specular IOR Level"].default_value = 0.0; b.inputs["IOR"].default_value = 1.0; b.inputs["Coat Weight"].default_value = 0.0
         if nm == "phone_screen":
             tx = nt.nodes.new("ShaderNodeTexImage"); tx.image = screen_image(); uv = nt.nodes.new("ShaderNodeUVMap"); uv.uv_map = "UVMap"; nt.links.new(uv.outputs[0], tx.inputs[0]); nt.links.new(tx.outputs[0], b.inputs["Emission Color"])
         else: b.inputs["Emission Color"].default_value = (.35, .5, 1, 1)

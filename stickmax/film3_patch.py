@@ -26,6 +26,10 @@ if __name__ == "__main__":
     for f in fr:
         t0 = time.time(); u, sh, i = V.where(f); x0, y0, x1, y1 = box(f)
         if u != cur: st.begin(sh); cur = u
+        if u == 7:                       # a dead phone: no street lamp flashing over it while it drops
+            for m in ("phone_body", "phone_back"):
+                for nd in G.bpy.data.materials[m].node_tree.nodes:
+                    if nd.type == 'BSDF_PRINCIPLED': nd.inputs["Metallic"].default_value = 0; nd.inputs["Coat Weight"].default_value = 0; nd.inputs["Roughness"].default_value = .6; nd.inputs["Specular IOR Level"].default_value = .05
         r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = x0 / W, x1 / W, 1 - y1 / H, 1 - y0 / H; st.frame(i); r.filepath = f"{a.out}/_{f:04d}.exr"; G.bpy.ops.render.render(write_still=True); c, z = G.read_exr(r.filepath); os.remove(r.filepath)
         h, w = z.shape; assert abs(h - (y1 - y0)) < 3 and abs(w - (x1 - x0)) < 3, (z.shape, box(f)); C = np.zeros((H, W, 3), np.float16); Z = np.full((H, W), 60.0, np.float32); h, w = min(h, H - y0), min(w, W - x0); C[y0:y0 + h, x0:x0 + w] = c[:h, :w]; Z[y0:y0 + h, x0:x0 + w] = z[:h, :w]
         OpenEXR.File({"compression": OpenEXR.ZIP_COMPRESSION, "type": OpenEXR.scanlineimage}, {"RGB": C, "Z": Z}).write(f"{a.out}/{f:04d}.exr"); print("frame", f, u, round(time.time() - t0, 1), flush=True)
