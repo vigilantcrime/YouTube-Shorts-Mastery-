@@ -47,6 +47,16 @@ def street():
     ob = sb.build(); G.windows(ob["room"]); S.sky("storm"); S.moon(strength=.55, color=(.36, .52, 1.0)); return ob
 
 
+def behind_glass(X, sh, i, count=False):
+    """a hand that holds a phone stays behind it: nothing of it may come through the screen"""
+    PW, PL, PT = V.PW, V.PL, V.PT; c = 0; X = X.copy()
+    for p in sh["props"]:
+        if not p["kind"].startswith("phone") or not p["vis"][i]: continue
+        w, x, y, z = p["q"][i]; R = np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)], [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)], [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]])
+        l = (X - p["p"][i]) @ R; m = (np.abs(l[:, 0]) < PW / 2) & (np.abs(l[:, 1]) < PL / 2) & (l[:, 2] > 0) & (l[:, 2] < .014); c += int((l[m, 2] > PT / 2 - .001).sum()); X[m] -= l[m, 2:3] * R[:, 2]
+    return c if count else X
+
+
 class Stage(G.Stage):
     def __init__(self, spp=24, res=(1080, 1920)):
         reset(); self.rig = B.Rig(); street(); P3.materials(); self.fig = G.body_mat(); dc = collection("Den"); P3.den(dc, YF, V.WIN, g, V.SEAT_Z); self.door = P3.door_leaf(dc, V.DOOR, g); self.door.location = (V.DOOR[0] + .01, YF + .20, g + .01)
@@ -107,6 +117,7 @@ class Stage(G.Stage):
             moved = np.abs(ac["a"][i1] - ac["a"][i0]).max() + np.abs(ac["b"][i1] - ac["b"][i0]).max(); vel = (q(i1) - q(i0)) / ((i1 - i0) * dt) if moved > 5e-4 else np.zeros_like(Vx)
             if "prev" in ac: vel = (rig.pose(*(z[i] for z in ac["next"])) - rig.pose(*(z[i] for z in ac["prev"]))) / ac["dtv"]
             me = d["me"]; st, hg, sn, off = self.shade(ac, i, Vx); Vx = Vx if off is None else Vx + off
+            if ac["name"] in ("he", "old"): Vx = behind_glass(Vx, sh, i)
             if ac.get("noheart"): hg = hg * 0
             me.vertices.foreach_set("co", Vx.astype(np.float32).ravel()); _attr(me, "st", 'FLOAT_COLOR').data.foreach_set("color", st.astype(np.float32).ravel()); _attr(me, "hg").data.foreach_set("value", hg.astype(np.float32)); _attr(me, "sn").data.foreach_set("value", sn.astype(np.float32))
             _attr(me, "velocity", 'FLOAT_VECTOR').data.foreach_set("vector", (vel / 30.0).astype(np.float32).ravel() * VELK); me.update(); fr = ac["fr"]
