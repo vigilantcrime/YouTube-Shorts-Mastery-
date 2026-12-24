@@ -73,7 +73,7 @@ def gate_pose(f):
 
 
 # ------------------------------------------------------------------ flowers
-ST0, ST1, BLOOM = -.13, .20, .062                     # stem below and above the hold point, bloom radius
+ST0, ST1, BLOOM = -.13, .215, .082                     # stem below and above the hold point, bloom radius
 
 
 def pile_spots(n=POOL, seed=8):
@@ -98,7 +98,7 @@ SPOT = pile_spots()
 
 def slots(r, side, n=NB + 1):
     """flowers in the arms.  Returns hand point and, per slot, hold point and direction"""
-    fb, lb = r["fb"], r["lb"]; base = r["S"] + fb * .205 + lb * (.055 * side) + Z * -.425; ax = A.unit(Z * .88 + fb * .42 + lb * (.20 * side)); e2 = np.cross(ax, lb); out = []
+    fb, lb = r["fb"], r["lb"]; base = r["S"] + fb * .205 + lb * (.055 * side) + Z * -.475; ax = A.unit(Z * .88 + fb * .42 + lb * (.20 * side)); e2 = np.cross(ax, lb); out = []
     for i in range(n):
         s, a = .17 * math.sqrt(i), i * 2.39996 + .6; d = A.unit(ax + s * (math.cos(a) * lb + math.sin(a) * e2)); out.append((base + d * (.035 * math.sin(i * 2.1)), d))
     return base, out
@@ -140,7 +140,10 @@ class Take(V12.Take):
         q = self.F - fr; self.flash += np.where(q < 0, 0, np.exp(-np.clip(q, 0, 99) / 3.2)) * amt
 
     def finish(self, cam, win=.85, wstep=1.0, rain=1.0):
-        self.gate(); full = lambda v: np.broadcast_to(np.asarray(v, float), self.n)
+        self.gate()
+        if self.u != 8:                               # just enough light on the gate to be found on a second look
+            self.lights.append(dict(loc=(2.55, .9, 2.7), aim=(3.25, GY, .7), col=(.80, .90, 1.0), e=15, size=.8, k=np.ones(self.n), only="gate"))
+        full = lambda v: np.broadcast_to(np.asarray(v, float), self.n)
         return dict(u=self.u, n=self.n, sub=1, F=self.F, actors=self.act, props=self.props, coins=[], cam=cam, win=full(win), wstep=full(wstep), lights=self.lights, crack=self.crack, heal=self.heal, flash=self.flash)
 
 
@@ -296,7 +299,7 @@ def shot8():
     he = k.char("he", x, y, HY); he.feet_at(0, x, y, HY, width=.105)
     for f, l, hp, hy, hh, ho in ((742, 40, 20, 0, .52, -.15), (746, 39, 20, 2, .54, -.15), (766, 7, 10, 24, .915, 0), (782, 7, 14, 26, .915, 0), (800, 7, 16, 26, .915, 0), (810, 7, 16, 26, .915, 0)):
         he.key(T(f), lean=l, head_p=hp, head_y=hy, hip_h=hh, hip_off=[ho, 0, 0], twist=4)
-    M = MEET; d0 = A.unit(D0); w = visitor(k, "mender", 1)
+    M = MEET; d0 = A.unit(D0); w = visitor(k, "friend", 1)
     for f, l, hp in ((742, 6, 22), (764, 5, 10), (784, 6, 12), (796, 17, 18), (810, 26, 22)):
         w.key(T(f), lean=l, head_p=hp, hip_h=.915)
     ax = np.array([1.0, 0, 0]); gh = M + d0 * .068 - ax * .012; gw = M - d0 * .068 + ax * .012
@@ -458,7 +461,7 @@ def shot6():
         a = math.radians(yw); lv = np.array([-math.sin(a), math.cos(a)]); p0 = np.array([mx, my]); p1 = p0 + [.17, -.13]; H.foot_step(c, "L", T(664), T(672), p1 + lv * .12, yw); H.foot_step(c, "R", T(671), T(679), p1 - lv * .12, yw); c.T["root"].k.clear(); c.T["root"].dense(k.ts, p0 + (p1 - p0) * u_(F, 664, 680)[:, None])
     dn = u_(F, 645, 660)[:, None]; mender(k, taps=(618, 630, FULL), pick=4, nz=.74, squat=sq, keys=ks, back=bk, warm=wm, ham=lambda r, d: A.unit(d * (1 - dn) + np.array([-.30, .05, -.95]) * dn + np.array([-.5, 0, 0]) * np.sin(np.pi * dn)))
     wk = curve([(FULL, 0), (656, .3), (676, 1), (705, 1)], F, A.sstep); lights(k, (x, y), warm=wk, cool=1 - .7 * wk, rim=.9, back=.6)
-    k.lights.append(dict(loc=(2.3, 1.2, 2.9), aim=(3.2, GY, .8), col=(1.0, .80, .58), e=34, size=.6, k=curve([(612, .15), (634, .55), (FULL, .8), (656, 1), (705, 1)], F), only="gate"))
+    k.lights.append(dict(loc=(2.3, 1.2, 2.9), aim=(3.2, GY, .8), col=(1.0, .80, .58), e=25, size=.6, k=curve([(612, .15), (634, .55), (FULL, .8), (656, 1), (705, 1)], F), only="gate"))
     he_f, ga = np.array([x, y - .1, 1.5]), np.array([3.25, 2.6, .95]); fc = curve([(601, he_f), (627, he_f), (639, ga), (654, ga), (664, he_f), (705, he_f)], F)
     return k.finish(k.camera([(601, (x - .10, y, 1.45), 640, 0, 2.5), (616, (x - .12, y, 1.45), 640, 0, 2.5), (642, (x - .47, y + .1, 1.41), 575, -7, 2), (656, (x - .47, y + .1, 1.41), 575, -7, 2), (672, (x - .42, y, 1.44), 592, -7, 2), (705, (x - .42, y, 1.44), 602, -7, 2)], focus=fc, fstop=curve([(601, .7), (627, 1.2), (654, 1.6), (668, 3.2), (705, 3.2)], F)), win=curve([(601, .3), (660, .3), (690, .8)], F), wstep=23.0)
 

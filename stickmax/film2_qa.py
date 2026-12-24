@@ -6,7 +6,7 @@ def rep(*a):
     global bad; bad += 1; print("  FAULT", *a)
 ft = [B.PR.index("ftL"), B.PR.index("ftR")]; hn = [B.PR.index("hnL"), B.PR.index("hnR")]
 for u in (1, 2, 3, 4, 5, 6, 7, 8, 12):
-    s = V.unit(u); F = s["F"]; print("unit", u, s["n"], "frames, quiet one hidden %.0f%%" % (100 * np.mean([V.covered(s, i) for i in range(0, s["n"], 6)])))
+    s = V.unit(u); F = s["F"]; print("unit", u, s["n"], "frames" if u == 12 else "frames, quiet one hidden %.0f%%" % (100 * np.mean([V.covered(s, i) for i in range(0, s["n"], 6)])))
     P = [ac for ac in s["actors"] if not ac["name"].startswith("crowd")]
     for ac in P:
         a, b = ac["a"], ac["b"]
