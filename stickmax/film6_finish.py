@@ -59,11 +59,12 @@ class Finish:
 
     def __call__(self, rgb, z, f, unit=None, i=None):
         u = unit or next(k for k, (a, b) in V.RANGE.items() if a <= f <= b); sh = V.unit(u); i = f - V.RANGE[u][0] + sh.get('off', 0) if i is None else i; f0 = f; f = f if 'src' not in sh else V.RANGE[sh['src']][0] + i
+        z = cv2.medianBlur(cv2.medianBlur(np.ascontiguousarray(z.astype(np.float32)), 5), 5)          # depth behind glass comes speckled with the glass itself
         if rgb.shape[1] != W:
             rgb = np.maximum(cv2.resize(rgb, (W, H), interpolation=cv2.INTER_CUBIC), 0); z = cv2.resize(z, (W, H), interpolation=cv2.INTER_NEAREST)
         x = rgb * 1.12; m = np.maximum(Q.cmax(x), 1e-6); x = x * np.where(m < .5, np.minimum((m / .5) ** (-.10), 1.7), 1.0)[..., None]           # a touch of fill in the deep shadows
         haze = np.clip(1 - np.exp(-np.clip(z - 6.0, 0, 30) / 34), 0, .35)[..., None] * np.array((.022, .034, .075), np.float32); x = x + haze                       # night air between us and the houses
-        sf = 1.0; rf = 0.0; tt = f / 30.0 * (4.0 if u == 5 else 1.0)
+        sf = 0.0 if u == 10 else 1.0; rf = 0.0; tt = f / 30.0 * (4.0 if u == 5 else 1.0)
         light = cv2.resize(cv2.GaussianBlur(cv2.resize(np.minimum(x, 1.5), (27, 48), interpolation=cv2.INTER_AREA), (0, 0), 1.6), (W, H), interpolation=cv2.INTER_LINEAR)
         if rf > .01:
             x = x + self.w.draw(sh, i, z, tt, "rain", rf)[..., None] * (light * .85 + np.array((.030, .042, .075), np.float32))

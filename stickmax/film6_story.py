@@ -417,7 +417,7 @@ def shot8():
     k.done(c, size=CHILD, at=o, alive=1.0, beat=beat(F, bpm=52) * .8, scarf=())
     for i, x in enumerate((-6.0, -3.1)): watcher(k, f"w{i}", x + (.36 if i == 0 else -.36), FS)
     k.lights += [dict(loc=(LX + 1.2, YF - 2.6, FS + 2.2), aim=(LX, YG + .3, FS + 1), col=(.6, .72, 1.0), e=60, size=1.2, k=np.ones(k.n)), dict(loc=(LX - 3, YF - 3, FS + 2.5), aim=(TX, YG + .4, FS + 1.2), col=COOL_KEY, e=110, size=1.5, k=np.ones(k.n))]
-    cam = k.camera([(549, (LX + .02, YG, FS + 1.36), 290, 0, 0), (600, (LX + .02, YG, FS + 1.36), 345, 0, 0)], lens=60, fstop=2.4)
+    cam = k.camera([(549, (LX + .02, YG, FS + 1.36), 290, 0, 0), (600, (LX + .02, YG, FS + 1.32), 395, 0, 0)], lens=60, fstop=2.4)
     return k.out(cam, None, {(x, 2): STYLE[(x, 2)] for x in (-6.0, -3.1)}, dim=.30)
 
 

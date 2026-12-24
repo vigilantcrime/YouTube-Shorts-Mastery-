@@ -26,7 +26,7 @@ def fog_mat(name):
     m, nt, out = node_mat(name); tc = nt.nodes.new("ShaderNodeTexCoord"); ln = nt.nodes.new("ShaderNodeVectorMath"); ln.operation = 'LENGTH'; nt.links.new(tc.outputs["Object"], ln.inputs[0])
     v = nt.nodes.new("ShaderNodeValue"); v.name = "k"; v.outputs[0].default_value = 0
     r = ramp(nt, math_node(nt, 'DIVIDE', ln.outputs["Value"], .19), [(.30, (1,) * 3), (1.0, (0,) * 3)]); nz = noise(nt, world_pos(nt), 26, 4, .6); q = math_node(nt, 'ADD', math_node(nt, 'MULTIPLY', nz.outputs["Fac"], .7), .55)
-    f = math_node(nt, 'MINIMUM', math_node(nt, 'MULTIPLY', math_node(nt, 'MULTIPLY', r.outputs[0], q), math_node(nt, 'MULTIPLY', v.outputs[0], .46)), .46)
+    f = math_node(nt, 'MINIMUM', math_node(nt, 'MULTIPLY', math_node(nt, 'MULTIPLY', r.outputs[0], q), math_node(nt, 'MULTIPLY', v.outputs[0], .32)), .32)
     d = nt.nodes.new("ShaderNodeBsdfDiffuse"); d.inputs[0].default_value = (.80, .86, .95, 1); e = nt.nodes.new("ShaderNodeEmission"); e.inputs[0].default_value = (.62, .74, 1.0, 1); e.inputs[1].default_value = .32
     ad = nt.nodes.new("ShaderNodeAddShader"); nt.links.new(d.outputs[0], ad.inputs[0]); nt.links.new(e.outputs[0], ad.inputs[1]); tr = nt.nodes.new("ShaderNodeBsdfTransparent"); mx = nt.nodes.new("ShaderNodeMixShader")
     nt.links.new(f, mx.inputs[0]); nt.links.new(tr.outputs[0], mx.inputs[1]); nt.links.new(ad.outputs[0], mx.inputs[2]); nt.links.new(mx.outputs[0], out.inputs[0]); return m
@@ -35,22 +35,22 @@ def fog_mat(name):
 def materials():
     P.GREEN = (.70, .62, .50); P.materials(); w = bpy.data.materials["wool"].node_tree.nodes["bsdf"]; w.inputs["Sheen Tint"].default_value = (1.0, .92, .80, 1); w.inputs["Sheen Weight"].default_value = .3   # cream wool
     pr = lambda n, c, **k: principled(n, L_(c), **k)
-    pr("r_plain", (86, 92, 120), rough=.85); pr("r_plain_floor", (92, 74, 66), rough=.6, coat=.15); pr("r_white", (176, 172, 166), rough=.45, coat=.2); pr("r_ceil", (120, 118, 126), rough=.9)
+    pr("r_plain", (98, 92, 116), rough=.85); pr("r_plain_floor", (92, 74, 66), rough=.6, coat=.15); pr("r_white", (176, 172, 166), rough=.45, coat=.2); pr("r_ceil", (120, 118, 126), rough=.9)
     pr("r_rich", (74, 22, 34), rough=.55, sheen=.4); pr("r_rich_floor", (52, 24, 18), rough=.16, coat=.8, coat_r=.06); pr("r_gold", (0, 0, 0), rough=.24, metal=1.0); bpy.data.materials["r_gold"].node_tree.nodes[1].inputs["Base Color"].default_value = (*P.GOLD, 1)
     pr("r_cloth", (214, 206, 196), rough=.8, sheen=.3); pr("r_chair", (66, 18, 26), rough=.5, sheen=.5); pr("r_dance", (120, 70, 54), rough=.7); pr("r_wood", (140, 82, 48), rough=.22, coat=.6, coat_r=.1); pr("r_dark", (22, 20, 30), rough=.7)
-    pr("r_fame", (48, 36, 72), rough=.7, sheen=.3); pr("r_marble", (34, 30, 40), rough=.08, coat=.9, coat_r=.03); pr("r_carpet", (110, 26, 30), rough=.95, sheen=.6); pr("cell_side", (120, 92, 74), rough=.8); pr("cell_floor", (92, 62, 44), rough=.6)
+    pr("r_fame", (48, 36, 72), rough=.7, sheen=.3); pr("r_marble", (34, 30, 40), rough=.08, coat=.9, coat_r=.03); pr("r_carpet", (110, 26, 30), rough=.95, sheen=.6); pr("cell_side", (150, 104, 74), rough=.8, emit=L_((255, 150, 80)), es=.30); pr("little_side", (190, 140, 100), rough=.8, emit=L_((255, 176, 104)), es=.85); [pr(n_, c_, rough=.6, emit=L_(c_), es=e_) for n_, c_, e_ in (("cell_wood", (142, 74, 40), .55), ("cell_b1", (176, 52, 44), .5), ("cell_b2", (196, 120, 60), .5), ("cell_b3", (232, 200, 160), .6), ("cell_pic", (92, 74, 150), .5))]; pr("cell_floor", (92, 62, 44), rough=.6)
     pr("curt", (96, 62, 40), rough=.9, emit=L_((255, 168, 84)), es=.045); pr("curt_dark", (46, 48, 70), rough=.9, emit=L_((70, 86, 150)), es=.03); pr("door_plain", (104, 72, 52), rough=.5, coat=.3)
     S.mat_emit("fairy", L_((255, 196, 120)), 9.0); S.mat_emit("candle", L_((255, 176, 84)), 14.0); S.mat_emit("marquee", L_((255, 214, 150)), 7.0)
     value_emit("frost", (255, 196, 128), 1.6)
     # lamp shade: green glass lit from inside, brighter low where the bulb is
     m, nt, out = node_mat("lamp_green"); b = nt.nodes.new("ShaderNodeBsdfPrincipled"); b.inputs["Base Color"].default_value = (*(np.array(GREEN) * .5), 1); b.inputs["Roughness"].default_value = .18; b.inputs["Coat Weight"].default_value = .6
-    tc = nt.nodes.new("ShaderNodeTexCoord"); sp = nt.nodes.new("ShaderNodeSeparateXYZ"); nt.links.new(tc.outputs["Object"], sp.inputs[0]); r = ramp(nt, math_node(nt, 'DIVIDE', math_node(nt, 'SUBTRACT', sp.outputs[2], .24), .19), [(0, (1.0,) * 3), (1, (.30,) * 3)])
-    b.inputs["Emission Color"].default_value = (*GREEN, 1); nt.links.new(math_node(nt, 'MULTIPLY', r.outputs[0], 2.6), b.inputs["Emission Strength"]); nt.links.new(b.outputs[0], out.inputs[0])
+    tc = nt.nodes.new("ShaderNodeTexCoord"); sp = nt.nodes.new("ShaderNodeSeparateXYZ"); nt.links.new(tc.outputs["Object"], sp.inputs[0]); r = ramp(nt, math_node(nt, 'DIVIDE', math_node(nt, 'SUBTRACT', sp.outputs[2], .24), .19), [(0, (1.0,) * 3), (.45, (.52,) * 3), (1, (.16,) * 3)])
+    b.inputs["Emission Color"].default_value = (*GREEN, 1); nt.links.new(math_node(nt, 'MULTIPLY', r.outputs[0], 1.5), b.inputs["Emission Strength"]); nt.links.new(b.outputs[0], out.inputs[0])
 
 
 def lamp(coll, p, tag, energy=9.0):
     o = []; V1, F = P.lathe([(0, 0), (.075, 0), (.078, .012), (.060, .022), (.016, .034), (.013, .25), (0, .25)], 32); o.append(P.mesh("lampfoot" + tag, V1, F, "brass", coll))
-    V1, F = P.lathe([(.158, .235), (.160, .245), (.142, .315), (.108, .385), (.060, .425), (.030, .432), (.026, .424), (.055, .416), (.100, .378), (.134, .310), (.150, .245)], 40); o.append(P.mesh("lampshade" + tag, V1, F, "lamp_green", coll))
+    V1, F = P.lathe([(.158, .235)] + [(.160 * math.cos(q) ** .85, .243 + .190 * math.sin(q)) for q in np.linspace(0, 1.42, 18)] + [(.150 * math.cos(q) ** .85, .243 + .180 * math.sin(q)) for q in np.linspace(1.40, 0, 14)], 64); o.append(P.mesh("lampshade" + tag, V1, F, "lamp_green", coll))
     for q in o: q.location = p
     ld = bpy.data.lights.new("lamp" + tag, 'POINT'); ld.energy = energy; ld.color = (1.0, .74, .42); ld.shadow_soft_size = .05; lo = bpy.data.objects.new("lamp" + tag, ld); lo.location = Vector(p) + Vector((0, 0, .21)); coll.objects.link(lo); lo.visible_glossy = False; return o + [lo]
 
@@ -102,11 +102,11 @@ class Stage6(G.Stage):
         for z in (z0 + t / 2, z0 + h - t / 2): fm.box((x, y, z), (w, .07, t), "frame")
         g = sb.M("glass"); yy = YG; g.quad((x - w / 2, yy, z0), (x + w / 2, yy, z0), (x + w / 2, yy, z0 + h), (x - w / 2, yy, z0 + h), "glass")
 
-    def shell(self, name, x, zf, hw, depth, mat, coll):
+    def shell(self, name, x, zf, hw, depth, mat, coll, side="cell_side"):
         """room behind a window: glowing back wall, plain sides"""
         m = MB(); y0, y1 = YF + .30, YF + .30 + depth; z1 = zf + 2.75; m.quad((x - hw, y1, zf), (x + hw, y1, zf), (x + hw, y1, z1), (x - hw, y1, z1), mat)
-        for s in (-1, 1): m.quad((x + s * hw, y0, zf), (x + s * hw, y1, zf), (x + s * hw, y1, z1), (x + s * hw, y0, z1), "cell_side")
-        m.quad((x - hw, y0, zf), (x + hw, y0, zf), (x + hw, y1, zf), (x - hw, y1, zf), "cell_floor"); m.quad((x - hw, y0, z1), (x + hw, y0, z1), (x + hw, y1, z1), (x - hw, y1, z1), "cell_side"); return m.build(name, coll)
+        for s in (-1, 1): m.quad((x + s * hw, y0, zf), (x + s * hw, y1, zf), (x + s * hw, y1, z1), (x + s * hw, y0, z1), side)
+        m.quad((x - hw, y0, zf), (x + hw, y0, zf), (x + hw, y1, zf), (x - hw, y1, zf), "cell_floor"); m.quad((x - hw, y0, z1), (x + hw, y0, z1), (x + hw, y1, z1), (x - hw, y1, z1), side); return m.build(name, coll)
 
     def cell(self, sb, x, r, rng):
         zf = V.floor(r); z0 = zf + V.SILL; self.frame_(sb, x, V.WW, z0, V.WH); C = collection("Cells"); key = (x, r)
@@ -131,12 +131,12 @@ class Stage6(G.Stage):
             for s in (-1, 1): [m.sphere((x + s * 1.02, b - .05, zf + .35 + .30 * k), .042, "marquee", 8, 6) for k in range(8)]
             [m.sphere((x - .84 + .28 * k, b - .05, zf + 2.45), .042, "marquee", 8, 6) for k in range(7)]
         else:
-            s = 1 if (int(abs(x) * 10) + int(zf)) % 2 else -1; m.box((x + s * .62, b - .10, zf + .85), (.62, .26, 1.7), "r_dark"); [m.box((x + s * (.44 + .09 * k), b - .27, zf + 1.22), (.05, .10, .26 + .03 * (k % 3)), ("r_carpet", "r_wood", "r_white")[k % 3]) for k in range(5)]
-            m.box((x - s * .55, b - .02, zf + 1.6), (.5, .03, .64), "r_white"); m.box((x - s * .55, b - .04, zf + 1.6), (.40, .03, .54), "r_fame")
+            s = 1 if (int(abs(x) * 10) + int(zf)) % 2 else -1; m.box((x + s * .62, b - .10, zf + .85), (.62, .26, 1.7), "cell_wood"); [m.box((x + s * (.44 + .09 * k), b - .27, zf + 1.22), (.05, .10, .26 + .03 * (k % 3)), ("cell_b1", "cell_b2", "cell_b3")[k % 3]) for k in range(5)]
+            m.box((x - s * .55, b - .02, zf + 1.6), (.5, .03, .64), "cell_b3"); m.box((x - s * .55, b - .04, zf + 1.6), (.40, .03, .54), "cell_pic")
         o = m.build("decor_" + nm, collection("Cells")); return o
 
     def little(self, sb):
-        self.frame_(sb, V.LX, V.LW, FS + V.LS_, V.LH); C = collection("Little"); value_emit("little", *ROOM_COL["little"]); self.shell("little", V.LX, FS, .68, 1.9, "little", C); m = MB(); m.box((V.LX, YG + .22, FS + V.LS_ - .03), (V.LW + .3, .34, .05), "r_white")
+        self.frame_(sb, V.LX, V.LW, FS + V.LS_, V.LH); C = collection("Little"); value_emit("little", *ROOM_COL["little"]); self.shell("little", V.LX, FS, .68, 1.9, "little", C, "little_side"); m = MB(); m.box((V.LX, YG + .22, FS + V.LS_ - .03), (V.LW + .3, .34, .05), "r_white")
         m.box((V.LX - .30, YF + 2.12, FS + 1.62), (.34, .03, .42), "r_wood"); m.box((V.LX - .30, YF + 2.10, FS + 1.62), (.27, .03, .35), "r_plain"); m.build("little_sill", C); lamp(C, V.LAMP_, "_far", 7.0)
         m = MB(); y = YG + .09; m.quad((V.LX - .5, y, FS + .4), (V.LX + .5, y, FS + .4), (V.LX + .5, y, FS + 2.1), (V.LX - .5, y, FS + 2.1), "curt_dark"); self.lcurt = m.build("little_curtain", collection("Cells"))
 
@@ -148,7 +148,7 @@ class Stage6(G.Stage):
         for x in (a + t / 2, b - t / 2): f.box((x, yf, zc), (t, .07, d - c), frame)
         for z in (c + t / 2, d - t / 2): f.box(((a + b) / 2, yf, FS + z), (w, .07, t), frame)
         for x in bars: f.box((x, yf, zc), (.045, .06, d - c), frame)
-        for x, wd in ((a - .05, .10), (b + .05, .10)): f.box((x, y - .015, zc), (wd, .05, d - c + .2), frame)
+        for x, wd in ((a - .05, .10), (b + .05, .10)): f.box((x, y - .015, zc - .05), (wd, .05, d - c + .1), frame)
         f.box(((a + b) / 2, y - .015, FS + d + .05), (w + .2, .05, .10), frame); o.append(f.build(name + "_frame", coll, bevel=.006))
         g = MB(); g.quad((a, W0 + .012, FS + c), (b, W0 + .012, FS + c), (b, W0 + .012, FS + d), (a, W0 + .012, FS + d), "glass"); o.append(g.build(name + "_glass", coll)); return o
 
@@ -177,9 +177,9 @@ class Stage6(G.Stage):
         m = MB(); fx, fy = V.FR[0], V.FR[1]; m.cyl((fx, fy, FS + .27), (fx, fy, FS + .31), .17, "r_wood", 24); [m.cyl((fx + .11 * math.cos(a), fy + .11 * math.sin(a), FS + .28), (fx + .14 * math.cos(a), fy + .14 * math.sin(a), FS), .016, "r_wood", 8) for a in (.6, 2.7, 4.8)]
         b = V.BACK; x = 1.35; m.box((x, b + .24, FS + .74), (.90, .44, .045), "r_wood"); [m.box((x + sx * .40, b + .24 + sy * .17, FS + .36), (.045, .045, .72), "r_wood") for sx in (-1, 1) for sy in (-1, 1)]
         for xx, s in ((x - .16, 1.0), (x + .16, .72)): m.cyl((xx, b + .25, FS + .765), (xx, b + .25, FS + .765 + .11 * s), .045 * s, "r_cloth", 20)        # two cups, a big one and a small one
-        m.build("plain_things", C, bevel=.004); m = MB(); m.box((V.PD - .48, b + .02, FS + 1.04), (.07, .06, 2.12), "r_white"); m.box((V.PD + .48, b + .02, FS + 1.04), (.07, .06, 2.12), "r_white"); m.box((V.PD, b + .02, FS + 2.09), (1.03, .06, .07), "r_white"); cas = m.build("plain_case", C)
+        m.build("plain_things", C, bevel=.004); m = MB(); m.box((V.PD - .48, b + .02, FS + 1.0275), (.07, .06, 2.055), "r_white"); m.box((V.PD + .48, b + .02, FS + 1.0275), (.07, .06, 2.055), "r_white"); m.box((V.PD, b + .02, FS + 2.09), (1.03, .06, .07), "r_white"); cas = m.build("plain_case", C)
         m = MB(); yb = b - 1.55; m.quad((-2.2, yb, FS), (1.6, yb, FS), (1.6, yb, FS + 2.6), (-2.2, yb, FS + 2.6), "r_dark"); m.quad((-2.2, yb, FS + 2.6), (1.6, yb, FS + 2.6), (1.6, b, FS + 2.6), (-2.2, b, FS + 2.6), "r_dark"); hall = m.build("plain_hall", C); self.light(C, "hall", (V.PD, b - .9, FS + 2.3), (.45, .58, 1.0), 14, .15)
-        self.glowl = self.light(C, "plain_glow", (.5, W0 - 1.9, FS + 2.6), (1.0, .72, .42), 0, area=1.6); self.light(C, "plain_dim", (.9, W0 - 2.6, FS + 2.6), (.62, .70, 1.0), 16, area=1.4)
+        self.glowl = self.light(C, "plain_glow", (.5, W0 - 1.9, FS + 2.6), (1.0, .60, .28), 0, area=1.6); self.light(C, "plain_dim", (.9, W0 - 2.6, FS + 2.6), (.55, .66, 1.0), 34, area=1.4)
         self.R["plain"] = dict(c=C, hide=[q["back"], q["right"], hall, cas]); self.R["plain_back"] = dict(c=C, hide=w)
         # ---- the rich room: a table for ten, laid for one
         C = new("rich"); self.wall("rich", C, -1.9, 4.6, 3.3, [(-1.0, 3.3, .08, 2.85)], "r_rich", "r_gold", bars=(1.9,)); q = self.box_room("rich", C, -1.9, 4.6, W0 - 6.6, 3.3, "r_rich", "r_rich_floor"); m = MB(); tx, y0, y1 = 1.62, W0 - 1.00, W0 - 4.6
@@ -197,7 +197,7 @@ class Stage6(G.Stage):
         m.box((2.35, W0 - .75, FS + .36), (.7, .46, .72), "r_dark"); V1, F = P.lathe([(.02, 0), (.03, .10), (.07, .20), (.16, .30), (.24, .36)], 28); h = P.mesh("horn", V1, F, "r_gold", C); h.location = (2.35, W0 - .78, FS + .82); h.rotation_quaternion = Quaternion((1, 0, 0), math.radians(38)); m.cyl((2.35, W0 - .78, FS + .72), (2.35, W0 - .78, FS + .76), .16, "r_gold", 24)
         m.build("dance_things", C); self.light(C, "dance_l", (.8, W0 - 2.2, FS + 2.8), (1.0, .66, .36), 58, area=1.2); self.R["dance"] = dict(c=C, hide=[q["back"], q["right"]])
         # ---- behind the famous one's door
-        C = new("fame"); D = V.DX; self.wall("fame", C, -2.4, 4.6, 3.1, [(-.42, 3.0, .10, 2.60), (D - .44, D + .44, 0, 2.08)], "r_fame", bars=(2.1,)); q = self.box_room("fame", C, -2.4, 4.6, W0 - 6.6, 3.1, "r_fame", "r_carpet"); m = MB(); [m.box((D + s * .475, W0 - .11, FS + 1.05), (.07, .06, 2.14), "r_gold") for s in (-1, 1)]; m.box((D, W0 - .11, FS + 2.115), (1.02, .06, .07), "r_gold")
+        C = new("fame"); D = V.DX; self.wall("fame", C, -2.4, 4.6, 3.1, [(-.42, 3.0, .10, 2.60), (D - .44, D + .44, 0, 2.08)], "r_fame", bars=(2.1,)); q = self.box_room("fame", C, -2.4, 4.6, W0 - 6.6, 3.1, "r_fame", "r_carpet"); m = MB(); [m.box((D + s * .475, W0 - .11, FS + 1.0425), (.07, .06, 2.085), "r_gold") for s in (-1, 1)]; m.box((D, W0 - .11, FS + 2.115), (1.02, .06, .07), "r_gold")
         [m.sphere((D - .42 + .14 * k, W0 - .15, FS + 2.27), .032, "marquee", 10, 8) for k in range(7)]
         # corridor behind the door: bright, with the crowd pressed against the frosted glass
         m.build("fame_things", C); m = MB(); y = W0 + .46; m.quad((D - .43, y, FS), (D + .43, y, FS), (D + .43, y, FS + 2.1), (D - .43, y, FS + 2.1), "frost"); [m.quad((D + s * .44, W0 + .1, FS), (D + s * .44, y, FS), (D + s * .44, y, FS + 2.1), (D + s * .44, W0 + .1, FS + 2.1), "r_dark") for s in (-1, 1)]; m.quad((D - .44, W0 + .1, FS + 2.09), (D + .44, W0 + .1, FS + 2.09), (D + .44, y, FS + 2.09), (D - .44, y, FS + 2.09), "r_dark"); m.build("fame_hall", C)
@@ -249,5 +249,5 @@ class Stage6(G.Stage):
         for r in sh["rigid"]: self._key(self.pr[r["kind"]], r["p"], r["q"], i, n, 1)
         for o, m, s in self.fogo: m.node_tree.nodes["k"].outputs[0].default_value = float(s[i]); o.hide_render = bool(s[i] < .01)
         if "crowd" in sh: bpy.data.materials["frost"].node_tree.nodes["k"].outputs[0].default_value = 2.0 * float(sh["crowd"][i])
-        self.glowl.data.energy = 95 * float(sh["glow"][i]) if "glow" in sh else 0
+        self.glowl.data.energy = (330 if sh["room"] == "plain_back" else 200) * float(sh["glow"][i]) if "glow" in sh else 0
         super().frame(i)
