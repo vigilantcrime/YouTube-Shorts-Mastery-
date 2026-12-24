@@ -210,7 +210,7 @@ def shot1():
     H = held(PSI); gl = ring_glow(F, -30, 33); k.phone(he, "L", [key_up(1, H), key_up(19, H), key_up(23, ([.42, .02, .045], *H[1:])), key_up(34, DOWNL), key_up(39, DOWNL), key_up(52, HANGL)], glow=gl, swing=.0 * F)
     k.done(he, alive=np.ones(k.n), beat=beat(F - 1) * .8); old(k, 0.0); street_glow(k, 1); lights(k, (x + .1, y), side=-1)
     aim, ppm, az, el = cam1(); tr = lambda dx: (aim[0] + dx, aim[1], aim[2])
-    return k.out(k.camera([(1, aim, ppm, az, el), (36, aim, ppm, az, el), (72, tr(1.0), ppm, on_line(x + 1.0, y, .05), el)], focus=curve([(1, (x + .15, y - .1, 1.7)), (37, (x + .15, y - .1, 1.7)), (72, (x + 1.1, y - .1, 1.7))], F)), den=1.0, win=.95)
+    return k.out(k.camera([(1, aim, ppm, az, el), (36, aim, ppm, az, el), (72, tr(1.0), ppm, on_line(x + 1.0, y, .05), el)], focus=curve([(1, (x + .15, y - .1, 1.7)), (37, (x + .15, y - .1, 1.7)), (72, (x + 1.1, y - .1, 1.7))], F)), den=.62, win=.95)
 
 
 def shot13():
@@ -240,7 +240,7 @@ def shot2():
     r = w.evaluate(k.ts); ctr = r["S"] + r["fb"] * pp[:, :1] + r["lb"] * pp[:, 1:2] + r["sp"] * pp[:, 2:3]; k.prop("papers", ctr, wxyz(rot(A.unit(r["sp"] * .9 - r["fb"] * .42), r["fb"])))
     k.done(w, tie=1, noheart=1); r = he.evaluate(k.ts); sw = 0 * F; k.prop("case", r["handL"], wxyz(rot(r["lb"] * [1, 1, 0], np.tile(Z, (k.n, 1)))))
     k.done(he, alive=np.full(k.n, .98), beat=beat(F - 1) * .75); old(k, .22); street_glow(k, 1); lights(k, (x - .2, y), side=1)
-    a0 = on_line(x, y, -.35); return k.out(k.camera([(61, (x - .20, y, 1.50), 690, a0, 3.5), (110, (x - .24, y, 1.50), 705, a0, 3.5)], focus=np.tile([x, y - .1, 1.6], (k.n, 1))), den=.86)
+    a0 = on_line(x, y, -.35); return k.out(k.camera([(61, (x - .20, y, 1.50), 690, a0, 3.5), (110, (x - .24, y, 1.50), 705, a0, 3.5)], focus=np.tile([x, y - .1, 1.6], (k.n, 1))), den=.54)
 
 
 def dancer(k, nm, x, y, yaw, f0, sd, ph, cup=True, hat="cone"):
@@ -269,7 +269,7 @@ def shot3():
         c = dancer(k, nm, x + dx, y + dy, yw, 111, sd, ph); r = c.evaluate(k.ts); cup(k, r, sd); k.done(c, noheart=1, alive=np.ones(k.n)); import char3d as C
         k.prop(col, r["H"] + r["hu"] * A.HEAD_R * .90, C.quat_frame(r["hf"], r["hu"]))
     old(k, .42); street_glow(k, .9); lights(k, (x, y), side=-1); a0 = on_line(x, y, -.22)
-    return k.out(k.camera([(111, (x + .02, y, 1.54), 625, a0, -1.5), (160, (x + .02, y, 1.54), 640, a0, -1.5)], focus=np.tile([x, y - .1, 1.6], (k.n, 1))), den=.72, party=(x, y))
+    return k.out(k.camera([(111, (x + .02, y, 1.54), 625, a0, -1.5), (160, (x + .02, y, 1.54), 640, a0, -1.5)], focus=np.tile([x, y - .1, 1.6], (k.n, 1))), den=.46, party=(x, y))
 
 
 def shot4():
@@ -290,7 +290,7 @@ def shot4():
     for c in (G1, G2, G3, G4): k.done(c, gold=one, ghand="R", hat=one, hatz=0 * one, noheart=0)
     old(k, .60); street_glow(k, .9); dx = he.evaluate(k.ts)["P"][:, 0]; lights(k, (float(dx.mean()) + .2, y), warm=.9, side=-1, gold=True)
     a0 = on_line(float(dx[0]) + .3, y, .55); a1 = on_line(float(dx[-1]) + .3, y, .30); cm = k.camera([(161, (float(dx[0]) + .30, y, 1.52), 610, a0, 0), (210, (float(dx[0]) + .30, y, 1.52), 610, a1, 0)]); sh = np.stack([dx - dx[0], 0 * dx, 0 * dx], -1); from scipy.ndimage import gaussian_filter1d
-    cm["loc"] = cm["loc"] + gaussian_filter1d(sh, 3, axis=0, mode="nearest"); cm["aim"] = cm["aim"] + gaussian_filter1d(sh, 3, axis=0, mode="nearest"); return k.out(cm, den=.60)
+    cm["loc"] = cm["loc"] + gaussian_filter1d(sh, 3, axis=0, mode="nearest"); cm["aim"] = cm["aim"] + gaussian_filter1d(sh, 3, axis=0, mode="nearest"); return k.out(cm, den=.40)
 
 
 # ---------------------------------------------------------------- years
@@ -317,7 +317,7 @@ def shot5():
                           qh=C.quat_frame(rr["fb"], rr["sp"], forward_axis="-Y"), qhd=C.quat_frame(rr["hf"], rr["hu"]), qc=C.quat_frame(rr["fb"], rr["sp"])))
         t += rng.uniform(9, 17); i += 1
     lights(k, (x + .1, y), warm=.12 + .88 * life, cool=1 - .65 * life, side=-1); aim, ppm, az, el = cam1()
-    return k.out(k.camera([(211, aim, ppm * .93, on_line(x, y, .1), el)], focus=np.tile([x + .1, y - .1, 1.7], (n, 1))), den=curve([(211, .52), (380, .26)], F), snow=curve([(336, 0), (380, .8)], F, A.sstep), win=curve([(211, .85), (380, .55)], F), wstep=(F - 211) / 13.0, shutter=.8)
+    return k.out(k.camera([(211, aim, ppm * .93, on_line(x, y, .1), el)], focus=np.tile([x + .1, y - .1, 1.7], (n, 1))), den=curve([(211, .36), (380, .20)], F), snow=curve([(336, 0), (380, .8)], F, A.sstep), win=curve([(211, .85), (380, .55)], F), wstep=(F - 211) / 13.0, shutter=.24)
 
 
 # ---------------------------------------------------------------- call 99, and then nothing
@@ -329,7 +329,7 @@ def shot6():
     H = held(ps, .40, -.02, -.04, tw=.5); LOW = ([.30, .10, -.32], (-.3, -.5, 1), (.8, -.1, .5), "b"); gl = np.clip((F - 384) / 3, 0, 1) * ring_glow(F, 384, 425)
     k.phone(he, "L", [key_up(381, LOW), key_up(386, LOW), key_up(399, H), key_up(414, H), key_up(426, DOWNL), key_up(430, DOWNL), key_up(441, HANGL)], glow=gl)
     k.done(he, snow=np.full(k.n, .6)); old(k, 1.0); lights(k, (x + .1, y), warm=0, cool=1.0, side=-1)
-    return k.out(k.camera([(381, (x + .20, y - .08, 1.50), 760, on_line(x, y, -.15), 1), (440, (x + .20, y - .08, 1.50), 785, on_line(x, y, -.15), 1)], focus=np.tile([x + .1, y - .1, 1.7], (k.n, 1))), den=.24, snow=.85, win=.55, wstep=13.0)
+    return k.out(k.camera([(381, (x + .20, y - .08, 1.50), 760, on_line(x, y, -.15), 1), (440, (x + .20, y - .08, 1.50), 785, on_line(x, y, -.15), 1)], focus=np.tile([x + .1, y - .1, 1.7], (k.n, 1))), den=.18, snow=.85, win=.55, wstep=13.0)
 
 
 OFF = 452                                                     # the window goes dark behind his back
@@ -343,7 +343,7 @@ def shot7():
     k.done(he, snow=np.full(k.n, .75)); old(k, 1.0, lap=u_(F, 441, 452)); lights(k, (x, y), warm=0, cool=.85, rim=.9, back=.5, side=-1)
     fc = curve([(441, (x, y - .1, 1.7)), (512, (x, y - .1, 1.7)), (530, (x + .4, y + 2.6, 1.7))], F)
     return k.out(k.camera([(441, (x + .10, y - .02, 1.56), 720, on_line(x, y, .28), 1), (498, (x + .10, y - .02, 1.58), 755, on_line(x, y, .28), 1), (526, (x + .30, y, 1.52), 700, on_line(x, y, -1.15), 1), (535, (x + .30, y, 1.52), 705, on_line(x, y, -1.15), 1)], focus=fc),
-                 den=.22 * np.clip((OFF + 3 - F) / 5, 0, 1), snow=.92, win=.30, wstep=13.0)
+                 den=.17 * np.clip((OFF + 3 - F) / 5, 0, 1), snow=.92, win=.30, wstep=13.0)
 
 
 # ---------------------------------------------------------------- the door
@@ -387,7 +387,7 @@ def shot9():
 FLASH = {10: (1, 25), 11: (3, 148), 12: (6, 383)}             # unit -> (source unit, first source frame)
 def flash(u):
     src, f0 = FLASH[u]; sh = dict(unit(src)); sh["off"] = f0 - RANGE[src][0]; sh["lights"] = [dict(L, e=L["e"] * .5) for L in sh["lights"]]; n = sh["n"]
-    c = dict(sh["cam"]); c["focus"] = np.linalg.norm(c["loc"] - np.r_[OLD, 1.2], axis=1); c["fstop"] = np.full(n, 3.2); sh["cam"] = c; sh["flash"] = 1; sh["src"] = src; sh["den"] = np.maximum(sh["den"], .75) + .35; return sh
+    c = dict(sh["cam"]); c["focus"] = np.linalg.norm(c["loc"] - np.r_[OLD, 1.2], axis=1); c["fstop"] = np.full(n, 3.2); sh["cam"] = c; sh["flash"] = 1; sh["src"] = src; sh["den"] = np.maximum(sh["den"], .75) + .45; return sh
 
 
 UNITS = {1: shot1, 2: shot2, 3: shot3, 4: shot4, 5: shot5, 6: shot6, 7: shot7, 8: shot8, 9: shot9, 10: lambda: flash(10), 11: lambda: flash(11), 12: lambda: flash(12), 13: shot13}
