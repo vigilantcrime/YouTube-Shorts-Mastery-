@@ -28,13 +28,13 @@ class Words(W12):
             col = np.array((.30, .42, .95), np.float32) * (1 - hot) + np.array((.95, .06, .07), np.float32) * hot; h = self.heart.shape[0]
             if hot > 0: g = np.zeros((190, 190), np.float32); g[72:72 + h, 72:72 + h] = self.heart; g = cv2.GaussianBlur(g, (0, 0), 17) * 1.2 * hot; r = out[cy - 95:cy + 95, cx - 95:cx + 95]; r[:] = r + g[..., None] * np.array((1.0, .22, .10), np.float32) * (1 - r)
             r = out[cy - h // 2 + 2:cy - h // 2 + 2 + h, cx - h // 2:cx - h // 2 + h]; a = self.heart[..., None] * (.75 + .25 * hot); r[:] = r * (1 - a) + col * a
-        ff = font("roman", 31, 700); w = ff.getlength(name) + 1.6 * len(name); self.text(out, name, "roman", 31, 700, (1.0, .86, .58), cx + 37 + w / 2, y0 + PH / 2 + 11, track=1.6)
-        last = max([c for c in self.chg[name] if c <= f], default=-99); d = f - last; amp = .42 if (name == "HELPED" or f < 211 or f > 420) else .16; sc = 1 + amp * max(0, 1 - d / 9.0) ** 2; fn = font("roman", 74, 700); wid = fn.getlength(str(val))
-        self.text(out, str(val), "roman", 74, 700, (1.0, .80, .42) if hot > .5 else (1.0, .985, .95), x0 + PW - 34 - max(wid, fn.getlength("0")) / 2, y0 + PH / 2 + 26 * sc, 1.0, sc)
+        ff = font("roman", 29, 700); w = ff.getlength(name) + 1.0 * len(name); self.text(out, name, "roman", 29, 700, (1.0, .86, .58), cx + 36 + w / 2, y0 + PH / 2 + 10, track=1.0)
+        last = max([c for c in self.chg[name] if c <= f], default=-99); d = f - last; amp = .42 if (name == "HELPED" or f < 211 or f > 420) else .16; sc = 1 + amp * max(0, 1 - d / 9.0) ** 2; fn = font("roman", 66, 700); wid = fn.getlength(str(val))
+        self.text(out, str(val), "roman", 66, 700, (1.0, .80, .42) if hot > .5 else (1.0, .985, .95), x0 + PW - 30 - max(wid, fn.getlength("0")) / 2, y0 + PH / 2 + 23 * sc, 1.0, sc)
 
     def __call__(self, out, f):
         h = V.helped(f); hot = 0.0 if not h else min(1, (f - V.HELPED + 1) / 7.0); yy = np.arange(OH, dtype=np.float32); shade = lambda k, c, w: k * np.exp(-((yy - c) / w) ** 4)
-        t = f <= 64 or 524 <= f <= 588 or f >= 706; b = shade(.30, 335, 110) + (shade(.42, 500, 125) if t else 0); out *= (1 - np.clip(b, 0, .6))[:, None, None]
+        t = f <= 64 or 524 <= f <= 588 or f >= 742; b = shade(.30, 335, 110) + (shade(.42, 500, 125) if t else 0); out *= (1 - np.clip(b, 0, .6))[:, None, None]
         self.pill(out, "WATCHED", V.watched(f), f); self.pill(out, "HELPED", h, f, hot); a, c = HOOK[self.v]; self.pair(out, a, c, f, 1, 60, first=True)
-        self.pair(out, "99 watched.", "Not one helped.", f, 526, 585); self.pair(out, "The one with nothing", "gave everything.", f, 706, 810, gold=True)
+        self.pair(out, "99 watched.", "Not one helped.", f, 526, 585); self.pair(out, "The one with nothing", "gave everything.", f, 742, 810, gold=True)
         fw = font("italic", 30, 400); self.text(out, self.h, "italic", 30, 400, WHITE, 70 + fw.getlength(self.h) / 2, 1228, .5)

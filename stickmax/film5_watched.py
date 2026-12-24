@@ -418,7 +418,7 @@ def shot13():
     # hands meet at M, then rise with him
     M0 = np.array([3.98, 1.40, g + .68]); M1 = np.array([4.12, 1.27, g + .98]); M = curve([(626, M0), (UP0, M0), (UP1 - 2, M1), (705, M1)], F); of = A.unit(np.array([-.8, -.25, 0])) * .050 
     ho = curve([(626, M0 + [.12, .04, .22]), (640, M0 + [.03, .01, .03]), (GRAB - 2, M0), (GRAB, M0)], F); hm = np.where((F < GRAB)[:, None], ho, M); h.T["handLw"].dense(k.ts, hm - of); h.T["wL"].dense(k.ts, curve([(626, .75), (638, 1)], F)); h.key(0, elbowL=[-.2, .8, -.5], handL=[.3, .1, -.25])
-    U = umbrella(k, UH + np.outer(u_(F, UP0, UP1), [.06, -.10, .16]), UHD + np.outer(u_(F, UP0, UP1), [.02, 0, 0])); h.T["handRw"].dense(k.ts, U["p"]); h.key(0, wR=1.0, elbowR=[-.4, -.7, -.7])
+    U = umbrella(k, UH + np.outer(u_(F, UP0, UP1), [.06, -.10, .16]), UHD + np.outer(u_(F, UP0, UP1), [.31, 0, .06])); h.T["handRw"].dense(k.ts, U["p"]); h.key(0, wR=1.0, elbowR=[-.4, -.7, -.7])
     # he: a finger's lift, the arm comes up, takes the hand, is pulled up on to his own feet
     he = fallen(k, low=1.0, tremble=0); r = he.T; 
     for q in ("lean", "head_p", "twist", "handLw", "handRw", "wR", "footL", "footR", "fyawL", "fyawR", "fpitchL", "fpitchR", "kupL", "kupR"): r[q].k.clear()
@@ -446,7 +446,7 @@ FLASH = {9: (2, 76), 10: (4, 186), 11: (6, 497)}
 
 def flash(u):
     src, f0 = FLASH[u]; sh = dict(unit(src)); sh["off"] = f0 - RANGE[src][0]; n = sh["n"]; h = next(a for a in sh["actors"] if a["name"] == "helper"); c0 = h["fr"]["C"][0]
-    sh["lights"] = [dict(L, e=L["e"] * .5) for L in sh["lights"]] + [dict(loc=(c0[0] + .5, c0[1] - 1.7, 2.3), aim=(c0[0], c0[1], 1.0), col=(1.0, .88, .74), e=34, size=.35, k=np.ones(n), only="helper")]
+    sh["lights"] = [dict(L, e=L["e"] * .5) for L in sh["lights"]] + [dict(loc=(c0[0] + .5, c0[1] - 1.7, 2.3), aim=(c0[0], c0[1], 1.0), col=(1.0, .88, .74), e=17, size=.35, k=np.ones(n), only="helper")]
     c = dict(sh["cam"]); c["focus"] = np.linalg.norm(c["loc"] - h["fr"]["C"], axis=1); c["fstop"] = np.full(n, 2.8); sh["cam"] = c; sh["flash"] = 1; sh["src"] = src; return sh
 
 

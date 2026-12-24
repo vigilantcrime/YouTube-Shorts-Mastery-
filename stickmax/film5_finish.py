@@ -82,7 +82,7 @@ class Finish:
         g = Q.srgb_oetf(np.clip(Q.tonemap_hp(x), 0, 1)).astype(np.float32); g = g + .09 * (g - .5) * 4 * g * (1 - g); L = Q.luma(g)[..., None]; g = g + (1 - L) ** 3 * np.array((.004, .010, .030), np.float32); g = L + (g - L) * 1.07; g = np.clip(g, 0, 1) * self.vig
         for c, s in ((0, 1.0009), (2, .9991)): g[..., c] = cv2.warpAffine(np.ascontiguousarray(g[..., c]), np.float32([[s, 0, (1 - s) * W / 2], [0, s, (1 - s) * H / 2]]), (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
         n = cv2.resize(np.random.default_rng(f * 7919).standard_normal((H // 2, W // 2)).astype(np.float32), (W, H), interpolation=cv2.INTER_LINEAR); L = Q.luma(g); g = g + (n * .009 * (.4 + 2.4 * L * (1 - L)))[..., None]
-        if sh.get("flash"): k = self.friend(sh, i, z); L = Q.luma(g)[..., None]; g = (L + (g - L) * .16) * np.array((.30, .36, .74), np.float32) * (1 - k) + np.clip(g * 1.15, 0, 1) * k
+        if sh.get("flash"): k = self.friend(sh, i, z); L = Q.luma(g)[..., None]; g = (L + (g - L) * .16) * np.array((.30, .36, .74), np.float32) * (1 - k) + np.clip(g * .92, 0, 1) * k
         g = np.ascontiguousarray(np.clip(g, 0, 1).astype(np.float32))
         if self.words: self.words(g, f0)
         return (np.clip(g, 0, 1) * 255 + .5).astype(np.uint8)

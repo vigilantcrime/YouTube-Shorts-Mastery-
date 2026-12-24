@@ -21,7 +21,7 @@ def materials():
     principled("ph_body", (.012, .012, .016), rough=.28, coat=.5, metal=.2); principled("ph_lens", (.004, .004, .006), rough=.05, coat=1.0)
     for nm, col in (("ph_screen", (.80, .90, 1.0)), ("ph_led", (.92, .96, 1.0))):
         m, nt, out = node_mat(nm); e = nt.nodes.new("ShaderNodeEmission"); e.inputs[0].default_value = (*col, 1); oi = nt.nodes.new("ShaderNodeObjectInfo")
-        mu = math_node(nt, 'MULTIPLY', oi.outputs["Object Index"], .01 * (4.2 if nm == "ph_screen" else 34.0)); nt.links.new(mu, e.inputs[1])
+        mu = math_node(nt, 'MULTIPLY', oi.outputs["Object Index"], .01 * (6.0 if nm == "ph_screen" else 62.0)); nt.links.new(mu, e.inputs[1])
         if nm == "ph_screen":                                # a soft picture, no app: lighter top, darker foot
             tc = nt.nodes.new("ShaderNodeTexCoord"); sp = nt.nodes.new("ShaderNodeSeparateXYZ"); nt.links.new(tc.outputs["Object"], sp.inputs[0]); r = ramp(nt, math_node(nt, 'ADD', math_node(nt, 'MULTIPLY', sp.outputs[2], 5.5), .5), [(.0, (.10, .16, .42)), (.35, (.35, .52, .95)), (.8, (.80, .90, 1.0))]); nt.links.new(r.outputs[0], e.inputs[0])
         nt.links.new(e.outputs[0], out.inputs[0])
