@@ -53,7 +53,7 @@ def glass_heart(name="glass_heart"):
     bp = N("ShaderNodeBump"); bp.inputs["Strength"].default_value = .9; bp.inputs["Distance"].default_value = .004; bp.invert = True; Lk(k, bp.inputs["Height"]); Lk(bp.outputs[0], b.inputs["Normal"])
     e0 = N("ShaderNodeEmission"); e0.inputs[0].default_value = (1.0, .012, .016, 1); Lk(beat, e0.inputs[1])
     ec = N("ShaderNodeEmission"); Lk(mix_col(nt, lit, (.80, .90, 1.0), (1.0, .43, .085)), ec.inputs[0])
-    cold = math_node(nt, 'ADD', .95, math_node(nt, 'MULTIPLY', flash, 7.0)); s = math_node(nt, 'ADD', math_node(nt, 'MULTIPLY', cold, math_node(nt, 'SUBTRACT', 1.0, lit)), math_node(nt, 'MULTIPLY', lit, 2.7)); Lk(s, ec.inputs[1])
+    cold = math_node(nt, 'ADD', .95, math_node(nt, 'MULTIPLY', flash, 1.8)); s = math_node(nt, 'ADD', math_node(nt, 'MULTIPLY', cold, math_node(nt, 'SUBTRACT', 1.0, lit)), math_node(nt, 'MULTIPLY', lit, 2.7)); Lk(s, ec.inputs[1])
     ad = N("ShaderNodeAddShader"); Lk(b.outputs[0], ad.inputs[0]); Lk(e0.outputs[0], ad.inputs[1]); mx = N("ShaderNodeMixShader"); Lk(k, mx.inputs[0]); Lk(ad.outputs[0], mx.inputs[1]); Lk(ec.outputs[0], mx.inputs[2]); Lk(mx.outputs[0], out.inputs[0]); return m
 
 
@@ -203,10 +203,10 @@ class Stage:
         far = {"gframe", "picket", "hammer"}
         for d in self.act:
             for o in (d["body"], d["heart"]):
-                if d["ac"]["name"] != "mender" or sh["u"] == 8: fc.objects.link(o)
+                if d["ac"]["name"] != "mender" or sh["u"] == 12: fc.objects.link(o)
                 if d["ac"]["name"] == "mender": gc.objects.link(o)
         for p, x in self.pr:
-            for o in x: (gc if p["kind"] in far else fc).objects.link(o)
+            for o in x: (gc if p["kind"] in far and not (p["kind"] == "hammer" and sh["u"] == 12) else fc).objects.link(o)
         for k, L in enumerate(sh["lights"]):
             if L.get("gold"): continue
             ld = bpy.data.lights.new(f"fx_{k}", 'AREA'); ld.shape = 'DISK'; ld.size = L.get("size", 1.0); ld.color = L["col"]; ld.energy = L["e"]; ld.spread = math.radians(150); lo = self._ob(f"fx_{k}", ld); lo.location = L["loc"]; look_at(lo, L["aim"]); lo.visible_camera = False; lo.light_linking.receiver_collection = gc if L.get("only") else fc; L["_o"] = lo.name
