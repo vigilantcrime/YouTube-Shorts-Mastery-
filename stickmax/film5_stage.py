@@ -36,7 +36,7 @@ G.street = street5
 
 class Stage5(G.Stage):
     def __init__(self, *a, **k):
-        super().__init__(*a, **k); Q.materials(); self.phone = Q.phone_mesh(); self.fixed = collection("Fixed")
+        super().__init__(*a, **k); Q.materials(); self.phone = Q.phone_mesh(); self.phone.use_fake_user = True; self.fixed = collection("Fixed")
         import film5_watched as V
         self.card = Q.cardboard(V.SIT + [.14, -.16], V.SYAW, V.g, self.fixed); self.umb = Q.umbrella(self.fixed); self.sheets = [P.mesh(f"sheet{i}", *Q.sheet_mesh(i), "paper", self.fixed) for i in range(13)]
         for o in self.sheets: o.modifiers.new("s", "SOLIDIFY").thickness = .0008
@@ -46,17 +46,17 @@ class Stage5(G.Stage):
 
     def begin(self, sh):
         for ac in sh["actors"]: ac.setdefault("name", "x")
-        super().begin(sh); self.ph = [self._ob(f"phone{i}", self.phone) for i in range(len(sh["phones"]))]
-        fc = bpy.data.collections["OnlyFigures"]; oc = bpy.data.collections.get("OnlyOne")
+        base = dict(sh, lights=[{k: v for k, v in L.items() if k != "only"} for L in sh["lights"]]); super().begin(base); self.shot = sh; self.ph = [self._ob(f"phone{i}", self.phone) for i in range(len(sh["phones"]))]
+        fc = bpy.data.collections["OnlyFigures"]; oc = bpy.data.collections.get("OnlyOne") or bpy.data.collections.new("OnlyOne")
         for o in (*self.ph, *self.umb, *self.sheets, self.stack, self.card):
             if o.name not in fc.objects: fc.objects.link(o)
-        if oc:
-            for o in list(oc.objects): oc.objects.unlink(o)
-        for L in sh["lights"]:
-            if L.get("only"):
-                for d in self.act:
-                    if d["ac"]["name"] == L["only"]: oc.objects.link(d["body"])
-                for o in self.umb: oc.objects.link(o)
+        for o in list(oc.objects): oc.objects.unlink(o)
+        for L, b in zip(sh["lights"], base["lights"]):
+            L["_o"] = b["_o"]; lo = bpy.data.objects[b["_o"]]
+            if L.get("only"):                                  # one light for one figure and the umbrella
+                for o in [d["body"] for d in self.act if d["ac"]["name"] == L["only"]] + list(self.umb):
+                    if o.name not in oc.objects: oc.objects.link(o)
+                lo.light_linking.receiver_collection = oc
 
     @staticmethod
     def _k(o, p, q, i, n, seg=None, s=1.0):
