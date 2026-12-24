@@ -9,7 +9,7 @@ from stage_v12 import read_exr
 
 L_ = S.LIN; FS, W0, YF, YG = V.FS, V.W0, V.YF, V.YG
 GREEN = L_((38, 214, 110))                       # the lamp of the little window: the only green in the film
-ROOM_COL = dict(amber=((255, 158, 80), 1.5), rose=((255, 122, 78), 1.35), gold=((255, 188, 84), 2.1), dance=((255, 168, 104), 1.7), stage=((255, 206, 140), 2.3), blue=((112, 124, 255), 1.0), little=((255, 176, 104), .85))
+ROOM_COL = dict(amber=((255, 158, 80), 1.5), rose=((255, 122, 78), 1.35), gold=((255, 188, 84), 2.1), dance=((255, 168, 104), 1.7), stage=((255, 206, 140), 2.3), blue=((112, 124, 255), 1.0), little=((255, 184, 110), 1.7))
 
 
 def value_emit(name, col, strength, vary=True):
@@ -39,7 +39,7 @@ def materials():
     pr("r_rich", (74, 22, 34), rough=.55, sheen=.4); pr("r_rich_floor", (52, 24, 18), rough=.16, coat=.8, coat_r=.06); pr("r_gold", (0, 0, 0), rough=.24, metal=1.0); bpy.data.materials["r_gold"].node_tree.nodes[1].inputs["Base Color"].default_value = (*P.GOLD, 1)
     pr("r_cloth", (214, 206, 196), rough=.8, sheen=.3); pr("r_chair", (66, 18, 26), rough=.5, sheen=.5); pr("r_dance", (120, 70, 54), rough=.7); pr("r_wood", (140, 82, 48), rough=.22, coat=.6, coat_r=.1); pr("r_dark", (22, 20, 30), rough=.7)
     pr("r_fame", (48, 36, 72), rough=.7, sheen=.3); pr("r_marble", (34, 30, 40), rough=.08, coat=.9, coat_r=.03); pr("r_carpet", (110, 26, 30), rough=.95, sheen=.6); pr("cell_side", (120, 92, 74), rough=.8); pr("cell_floor", (92, 62, 44), rough=.6)
-    pr("curt", (150, 96, 60), rough=.85, sheen=.4, emit=L_((255, 150, 84)), es=.22); pr("curt_dark", (46, 48, 70), rough=.9, emit=L_((70, 86, 150)), es=.03); pr("door_plain", (104, 72, 52), rough=.5, coat=.3)
+    pr("curt", (96, 62, 40), rough=.9, emit=L_((255, 168, 84)), es=.045); pr("curt_dark", (46, 48, 70), rough=.9, emit=L_((70, 86, 150)), es=.03); pr("door_plain", (104, 72, 52), rough=.5, coat=.3)
     S.mat_emit("fairy", L_((255, 196, 120)), 9.0); S.mat_emit("candle", L_((255, 176, 84)), 14.0); S.mat_emit("marquee", L_((255, 214, 150)), 7.0)
     value_emit("frost", (255, 196, 128), 1.6)
     # lamp shade: green glass lit from inside, brighter low where the bulb is
@@ -113,7 +113,7 @@ class Stage6(G.Stage):
         if (r in (1, 2, 3)) and x in (-8.9, -6.0, -3.1):
             nm = "cell_%g_%d" % key; value_emit(nm, (255, 160, 90), 1.0); self.cells[key] = dict(mat=nm, ob=self.shell(nm, x, zf, 1.18, 2.3, nm, C), decor={})
             for st in {V.STYLE[key]} | ({"gold", "dance", "stage"} if key == (V.TX, 2) else set()): self.cells[key]["decor"][st] = self.decor(st, x, zf, "%s_%g_%d" % (st, x, r))
-        m = MB(); u = rng.random(); cm = "curt" if u < .42 else "curt_dark"; n = 14
+        m = MB(); u = rng.random(); cm = "curt" if u < .30 else "curt_dark"; n = 14
         for i in range(n):                                              # drawn curtain in soft folds
             xa = x - V.WW / 2 + V.WW * i / n; xb = xa + V.WW / n; xm = (xa + xb) / 2; y = YG + .10; m.quad((xa, y, z0 - .1), (xm, y - .035, z0 - .1), (xm, y - .035, z0 + V.WH + .1), (xa, y, z0 + V.WH + .1), cm); m.quad((xm, y - .035, z0 - .1), (xb, y, z0 - .1), (xb, y, z0 + V.WH + .1), (xm, y - .035, z0 + V.WH + .1), cm)
         self.curt[key] = m.build("curtain_%g_%d" % key, C)
@@ -136,7 +136,7 @@ class Stage6(G.Stage):
         o = m.build("decor_" + nm, collection("Cells")); return o
 
     def little(self, sb):
-        self.frame_(sb, V.LX, V.LW, FS + V.LS_, V.LH); C = collection("Little"); value_emit("little", ROOM_COL["little"][0], .85); self.shell("little", V.LX, FS, .68, 1.9, "little", C); m = MB(); m.box((V.LX, YG + .22, FS + V.LS_ - .03), (V.LW + .3, .34, .05), "r_white")
+        self.frame_(sb, V.LX, V.LW, FS + V.LS_, V.LH); C = collection("Little"); value_emit("little", *ROOM_COL["little"]); self.shell("little", V.LX, FS, .68, 1.9, "little", C); m = MB(); m.box((V.LX, YG + .22, FS + V.LS_ - .03), (V.LW + .3, .34, .05), "r_white")
         m.box((V.LX - .30, YF + 2.12, FS + 1.62), (.34, .03, .42), "r_wood"); m.box((V.LX - .30, YF + 2.10, FS + 1.62), (.27, .03, .35), "r_plain"); m.build("little_sill", C); lamp(C, V.LAMP_, "_far", 7.0)
         m = MB(); y = YG + .09; m.quad((V.LX - .5, y, FS + .4), (V.LX + .5, y, FS + .4), (V.LX + .5, y, FS + 2.1), (V.LX - .5, y, FS + 2.1), "curt_dark"); self.lcurt = m.build("little_curtain", collection("Cells"))
 
@@ -173,7 +173,7 @@ class Stage6(G.Stage):
         self.R = {}; new = lambda n: collection("Room_" + n)
         # ---- the first room: small, plain, one lamp
         C = new("plain"); w = self.wall("plain", C, -1.25, 2.3, 2.72, [(-1.0, 1.78, .60, 2.36)], "r_plain"); door = (V.PD - .45, V.PD + .45, FS, FS + 2.05); q = self.box_room("plain", C, -1.25, 2.3, V.BACK, 2.72, "r_plain", "r_plain_floor", door=door)
-        m = MB(); m.box((.39, W0 - .20, FS + .575), (2.95, .30, .05), "r_white"); sill = m.build("plain_sill", C, bevel=.008); lp = lamp(C, (1.10, W0 - .19, FS + .60), "_near", 9.0)
+        m = MB(); m.box((.39, W0 - .20, FS + .575), (2.95, .30, .05), "r_white"); sill = m.build("plain_sill", C, bevel=.008); lp = lamp(C, (.98, W0 - .19, FS + .60), "_near", 9.0)
         m = MB(); fx, fy = V.FR[0], V.FR[1]; m.cyl((fx, fy, FS + .27), (fx, fy, FS + .31), .17, "r_wood", 24); [m.cyl((fx + .11 * math.cos(a), fy + .11 * math.sin(a), FS + .28), (fx + .14 * math.cos(a), fy + .14 * math.sin(a), FS), .016, "r_wood", 8) for a in (.6, 2.7, 4.8)]
         b = V.BACK; x = 1.35; m.box((x, b + .24, FS + .74), (.90, .44, .045), "r_wood"); [m.box((x + sx * .40, b + .24 + sy * .17, FS + .36), (.045, .045, .72), "r_wood") for sx in (-1, 1) for sy in (-1, 1)]
         for xx, s in ((x - .16, 1.0), (x + .16, .72)): m.cyl((xx, b + .25, FS + .765), (xx, b + .25, FS + .765 + .11 * s), .045 * s, "r_cloth", 20)        # two cups, a big one and a small one

@@ -445,12 +445,12 @@ def shot10():
     he.key(T(634), head_y=0); he.key(T(646), head_y=-24); he.key(T(660), head_y=-4); he.key(T(705), head_y=-4, head_r=-5); he.key(T(660), head_r=0)
     # the small friend jumps up from the window and runs to them
     ex = np.array([hx + .40, hy + .06]); s0 = np.array([.86, W0 - .80]); o = np.array([ex[0], ex[1], FS]); q = lambda p: o[:2] + (np.asarray(p) - o[:2]) / CHILD
-    fr = k.char("friend", *q(s0), -150); run(fr, 640, MEET, [tuple(q(s0)), tuple(q((.62, W0 - 1.75))), tuple(ex)], 4, stance=.9, lift=.13, lean=12, swing=26, end_yaw=-172)
+    fr = k.char("friend", *q(s0), -150); run(fr, 640, MEET, [tuple(q(s0)), tuple(q((.62, W0 - 1.75))), tuple(ex)], 4, stance=.9, lift=.13, lean=12, swing=14, end_yaw=-172)
     fr.key(T(634), head_y=20, head_p=-4); fr.key(T(644), head_y=0, head_p=-10); fr.key(T(660), head_p=-14); fr.key(T(672), lean=10, head_p=4, head_y=-26); fr.key(T(705), lean=10, head_p=4, head_y=-26)
-    rh = he.evaluate(k.ts); rf = fr.evaluate(k.ts); w = u_(F, 645, MEET); w2 = u_(F, 661, MEET + 12)
+    rh = he.evaluate(k.ts); rf = fr.evaluate(k.ts); w = u_(F, 641, MEET - 1); w2 = u_(F, 661, MEET + 12)
     for sd, s in (("L", 1), ("R", -1)):                       # small arms round their waist, their arms round the small back
         p = rh["P"] + rh["sp"] * .16 + rh["lb"] * (-s) * .135 + rh["fb"] * .0; fr.T["hand" + sd + "w"].dense(k.ts, o + (p - o) / CHILD); fr.T["w" + sd].dense(k.ts, w); fr.key(0, **{"elbow" + sd: [.1, .9 * s, -.4]})
-        c0 = o + (rf["C"] - rf["fb"] * .125 - rf["sp"] * (.02 if sd == "L" else .20) - rf["lb"] * s * .09 - o) * CHILD; he.T["hand" + sd + "w"].dense(k.ts, c0); he.T["w" + sd].dense(k.ts, w2); he.key(0, **{"elbow" + sd: [.05, 1.3 * s, -.15]})
+        c0 = o + (rf["C"] - rf["fb"] * .125 - rf["sp"] * (.02 if sd == "L" else .0) - rf["lb"] * s * (.11 if sd == "L" else .15) - o) * CHILD + rh["lb"] * s * ((.20 if sd == "L" else .08) * np.sin(math.pi * np.clip((F - 663) / 16.0, 0, 1)))[:, None]; he.T["hand" + sd + "w"].dense(k.ts, c0); he.T["w" + sd].dense(k.ts, w2); he.key(0, **{"elbow" + sd: [.05, 1.3 * s, -.15]})
     warm = curve([(MEET, -.05), (674, .45), (688, 1.3), (702, 2.7)], F, A.sstep); hb = curve([(670, 0), (677, 1.6), (685, 1)], F, A.sstep); BT = beat(F - MEET)
     k.done(he, whand="B", warm=warm, spark=curve([(MEET, 0), (MEET + 4, .8), (690, .5), (700, 0)], F), alive=np.clip(hb, 0, 1), beat=hb * BT * .9, scarf=[(12, 8), .4], snow=curve([(634, .8), (690, .25)], F))
     k.done(fr, size=CHILD, at=o, alive=1.0, beat=np.roll(BT, 4) * .8, scarf=())
