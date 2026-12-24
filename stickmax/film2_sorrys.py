@@ -96,6 +96,9 @@ def pile_spots(n=POOL, seed=8):
 SPOT = pile_spots()
 
 
+SIDE = 2.3                                             # the big bunch: one hand, out at the side, the other arm hangs
+
+
 def slots(r, side, n=NB + 1):
     """flowers in the arms.  Returns hand point and, per slot, hold point and direction"""
     fb, lb = r["fb"], r["lb"]; base = r["S"] + fb * .205 + lb * (.055 * side) + Z * -.475; ax = A.unit(Z * .88 + fb * .42 + lb * (.20 * side)); e2 = np.cross(ax, lb); out = []
@@ -366,9 +369,9 @@ def shot3():
     k = Take(5); F, T = k.F, k.T; x, y = HERO; rng = np.random.default_rng(12)
     ks = [(f, dict(lean=l, head_p=p, hip_h=h)) for f, l, p, h in ((211, 9, 16, .920), (270, 10, 18, .918), (330, 12, 25, .914), (380, 14, 31, .908), (420, 15, 34, .905))] + [(f, dict(head_y=h)) for f, h in ((211, 0), (222, 22), (240, 20), (254, -20), (275, -18), (292, 10), (330, 0), (420, 0))]
     he = k.char("he", x, y, -88); he.feet_at(0, x, y, -88, width=.105); [he.key(T(f), **kw) for f, kw in ks]
-    r = he.evaluate(k.ts); base, sl = slots(r, 0); lb = r["lb"]
+    r = he.evaluate(k.ts); base, sl = slots(r, SIDE); lb = r["lb"]
     for sd, sg in (("L", 1), ("R", -1)):
-        he.T["hand" + sd + "w"].dense(k.ts, base + lb * sg * .058 + Z * (.02 * sg)); he.key(0, **{"w" + sd: 1.0, "elbow" + sd: [-.45, .62 * sg, -.75]})
+        he.T["hand" + sd + "w"].dense(k.ts, base); he.key(0, **({"wL": 1.0, "elbowL": [-.45, .62, -.75]} if sg > 0 else {"wR": 0.0, "handR": REST["handR"]}))
     cold = curve([(232, 1.9), (396, -.12)], F); life = curve([(226, 1), (392, 0)], F, A.sstep); set_heart(k, []); k.flash = .35 * sum(np.where(F < t, 0, np.exp(-np.clip(F - t, 0, 99) / 2.0)) for t in TAKE) * curve([(211, 1), (300, .35), (420, .3)], F); k.flash = np.clip(k.flash, 0, 1.2)
     for i in range(4):
         k.prop("flower", sl[i][0], d=sl[i][1])
@@ -390,7 +393,7 @@ def shot3():
             idx = np.arange(i0, i1 + 1); far = 1.9 + .5 * rng.uniform(); px = x - d * .50; yb = y + rng.uniform(.62, .95)
             c = A.Character("c", x - d * far, yb, 0 if d > 0 else 180, ground=g, dur=40); c.key(0, **REST); tin, tt, tout = .02, pre * SP, (pre + post) * SP
             c.feet_at(0, x - d * far, yb, 0 if d > 0 else 180); c.walk(tin, tt - .12, [(x - d * far, yb), (px, yb - .25)], step=.72, settle=.05); c.walk(tt + .12, tout + .5, [(px, yb - .25), (x + d * .3, yb + .06), (x + d * (far + .9), yb)], step=.75, settle=.05, lean=0, arm_swing=32)
-            sd = "R" if d > 0 else "L"; tp = base[min(max(int(t) - 211, 0), n - 1)] + np.array([-d * .06, .02, .10])
+            sd = "R" if d > 0 else "L"; tp = base[min(max(int(t) - 211, 0), n - 1)] + (np.array([-.36, .10, .08]) if d > 0 else np.array([.07, .02, .10]))
             c.key(0, **{"hand" + sd + "w": tp}); c.key(0, **{"w" + sd: 0.0}); c.key(max(tt - .75, .01), **{"w" + sd: 0.0}); c.key(tt - .05, **{"w" + sd: 1.0}); c.key(tt + .10, **{"w" + sd: 1.0}); c.key(tt + .55, **{"w" + sd: 0.0}); c.key(tt - .05, lean=30, head_p=24); c.key(tt + .12, lean=30, head_p=24); c.key(max(tt - .8, .01), head_p=2); c.key(tt + .7, head_p=0)
             tl = (idx + 211 - t + pre) * SP; al = np.concatenate([tl, tl - HH * 8, tl + HH * 8]); rr = c.evaluate(np.sort(al)); o = np.argsort(np.argsort(al)); a, b, h = B.segs(rr); m = len(idx)
             for q, z in ((0, 0), (-1, 1), (1, 2)):
@@ -413,9 +416,9 @@ def shot4():
     he = k.char("he", x, y, -72); he.feet_at(0, x, y, -72, width=.105)
     for f, l, hp, hy in ((421, 14, 31, 12), (436, 13, 24, 24), (456, 13, 27, 22), (468, 13, 32, 8), (482, 12, 26, 20), (491, 12, 26, 20), (500, 16, 40, 0), (510, 17, 42, 0)):
         he.key(T(f), lean=l, head_p=hp, head_y=hy, hip_h=.906)
-    add(he, k, hip_off=np.stack([jolt(F, DROP99, -.05), jolt(F, DROP99, -.045), 0 * F], -1), twist=jolt(F, DROP99, -22), side=jolt(F, DROP99, -6)); r = he.evaluate(k.ts); base, sl = slots(r, 0); lb = r["lb"]
+    add(he, k, hip_off=np.stack([jolt(F, DROP99, -.05), jolt(F, DROP99, -.045), 0 * F], -1), twist=jolt(F, DROP99, -22), side=jolt(F, DROP99, -6)); r = he.evaluate(k.ts); base, sl = slots(r, SIDE); lb = r["lb"]
     for sd, sg in (("L", 1), ("R", -1)):
-        he.T["hand" + sd + "w"].dense(k.ts, base + lb * sg * .058 + Z * (.02 * sg)); he.key(0, **{"w" + sd: 1.0, "elbow" + sd: [-.45, .62 * sg, -.75]})
+        he.T["hand" + sd + "w"].dense(k.ts, base); he.key(0, **({"wL": 1.0, "elbowL": [-.45, .62, -.75]} if sg > 0 else {"wR": 0.0, "handR": REST["handR"]}))
     w = visitor(k, "last", 1); bow(w, T, 414, 435, 457, 472, 52); barge(w, T, 475, 529, 1); w.key(T(475), head_p=-3)
     tgt = sl[NB][0] + sl[NB][1] * .10 + [.05, -.03, .02]; up = w.T["handRw"]; far = tgt + np.array([.22, -.05, .06]); a = u_(F, 434, T99 - 2)[:, None]; up.dense(k.ts, far + (tgt - far) * a); w.T["wR"].dense(k.ts, u_(F, 424, 434) * (1 - u_(F, T99 + 1, 482))); w.key(0, elbowR=[-.3, -.6, -.7]); w.key(T(421), handR=[.20, -.10, -.25]); w.key(T(440), handR=[.20, -.10, -.25]); w.key(T(474), handR=REST["handR"])
     hw = w.evaluate(k.ts)["handR"]; e = u_(F, T99 - 6, T99)[:, None]; dd = A.unit(A.unit(D0) * (1 - e) + sl[NB][1] * e); k.prop("flower", np.where((F < T99)[:, None], (hw + dd * .02) * (1 - e) + sl[NB][0] * e, sl[NB][0]), d=dd)
@@ -430,9 +433,9 @@ def shot5():
     k = Take(7); F, T = k.F, k.T; x, y = HERO; he = k.char("he", x, y, -84); he.feet_at(0, x, y, -84, width=.105); LET = 528
     for f, l, hp, hh in ((511, 16, 40, .905), (520, 16, 40, .905), (536, 11, 33, .912), (556, 13, 38, .905), (578, 18, 44, .894), (600, 18, 44, .893)):
         he.key(T(f), lean=l, head_p=hp, hip_h=hh)
-    r = he.evaluate(k.ts); base, sl = slots(r, 0); lb = r["lb"]; op = u_(F, LET - 8, LET + 6)[:, None]; dn = u_(F, LET + 6, LET + 34)[:, None]
+    r = he.evaluate(k.ts); base, sl = slots(r, SIDE); lb = r["lb"]; op = u_(F, LET - 8, LET + 6)[:, None]; dn = u_(F, LET + 6, LET + 34)[:, None]
     for sd, sg in (("L", 1), ("R", -1)):
-        he.T["hand" + sd + "w"].dense(k.ts, base + lb * sg * (.058 + .20 * op) + Z * (.02 * sg) - Z * .02 * op); he.T["w" + sd].dense(k.ts, 1 - dn[:, 0]); he.key(0, **{"elbow" + sd: [-.45, .62 * sg, -.75], "hand" + sd: REST["hand" + sd]})
+        he.T["hand" + sd + "w"].dense(k.ts, base + lb * .14 * op - Z * .02 * op); he.T["w" + sd].dense(k.ts, (1 - dn[:, 0]) * (sg > 0)); he.key(0, **{"elbow" + sd: [-.45, .62 * sg, -.75], "hand" + sd: REST["hand" + sd]})
     rr = np.random.default_rng(5)
     for i in range(NB + 1):
         t0 = LET - 3 + [0, 2, 1, 4, 3, 6, 5, 7, 9, 8, 11, 10, 14, 12][i] * 1.0; j = int(t0 - 511); p0, dd0 = sl[i][0][j], sl[i][1][j]; sp, sd = SPOT[98 - NB + i]; tl = math.sqrt(2 * max(p0[2] - sp[2], .1) / 9.81) * 30 * 1.12; u = np.clip((F - t0) / tl, 0, 1)
