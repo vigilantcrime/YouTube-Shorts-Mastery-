@@ -18,12 +18,20 @@ def flash(f):
     """a memory of an earlier frame: everything falls back except the mark on both shoulders and the hand that said stop"""
     u, i = V.where(f); im = load(f"{a.png}/{V.RANGE[u][0] + i:04d}.png"); sh = V.unit(u); H, W = im.shape[:2]; k = np.zeros((H, W), np.uint8); st = np.zeros((H, W), np.float32); s = lambda z: 1920 * sh["cam"]["lens"][i] / 36 / z
     se = next(q for q in sh["actors"] if q["name"] == "seller")
-    for nm in ("faR", "hnR"):
-        j = B.PR.index(nm); p, q = V.project(sh, i, se["a"][i, j]), V.project(sh, i, se["b"][i, j]); cv2.line(k, tuple(p[:2].astype(int)), tuple(q[:2].astype(int)), 255, int(2 * B.R0[j] * s(p[2])) + 4, cv2.LINE_AA)
-    for nm in ("he", "seller"):
-        m, d = V.mark(next(q for q in sh["actors"] if q["name"] == nm), i); p = V.project(sh, i, m); cv2.circle(k, tuple(p[:2].astype(int)), int(.075 * s(p[2])), 255, -1, cv2.LINE_AA); cv2.circle(st, tuple(p[:2].astype(int)), int(.05 * s(p[2])), 1.0, -1, cv2.LINE_AA)
-    k = cv2.GaussianBlur(k.astype(np.float32) / 255, (0, 0), 5)[..., None]; L = im @ np.array((.2126, .7152, .0722), np.float32); L = L[..., None]; dim = (L + (im - L) * .16) * np.array((.30, .36, .74), np.float32); x = dim * (1 - k) + np.clip(im * 1.12, 0, 1) * k
-    g = np.clip(im[..., 1] - np.maximum(im[..., 0], im[..., 2]) - .10, 0, 1) * 5; g = np.clip(g, 0, 1) * cv2.GaussianBlur(st, (0, 0), 4); x = x + g[..., None] * np.array((.10, .42, .16), np.float32); halo = cv2.GaussianBlur(g, (0, 0), 16)[..., None] * np.array((.10, 1.0, .35), np.float32) * 1.3; return np.ascontiguousarray(np.clip(x + halo * (1 - x), 0, 1).astype(np.float32))
+    def cap(q, nm, v, grow):
+        j = B.PR.index(nm); p, r = V.project(sh, i, q["a"][i, j]), V.project(sh, i, q["b"][i, j]); t = np.linspace(0, 1, 24)
+        for w in t:
+            c = p * (1 - w) + r * w; R = B.R0[j] * (1 - w) + B.R1[j] * w; cv2.circle(k, (int(c[0] * 16), int(c[1] * 16)), int(max(R * s(c[2]) + grow, 1) * 16), v, -1, cv2.LINE_AA, 4)
+    he = next(q for q in sh["actors"] if q["name"] == "he")
+    for nm in ("uaR", "faR", "hnR"):
+        cap(se, nm, 255, 1)
+    for nm in B.PR:                                                 # the buyer stands in front of that arm
+        cap(he, nm, 0, 1)
+    for q in (he, se):
+        m, d = V.mark(q, i); p = V.project(sh, i, m); cv2.circle(st, tuple(p[:2].astype(int)), int(.06 * s(p[2])), 1.0, -1, cv2.LINE_AA)
+    p, r = V.project(sh, i, V.HG + V.Z * .02), V.project(sh, i, V.HG + V.Z * (V.HGH - .03)); w = .085 * s(p[2]); y, x_ = np.mgrid[0:H, 0:W]; k[(np.abs(x_ - p[0]) < w) & (y < p[1]) & (y > r[1]) & (im[..., 0] - im[..., 2] < .42)] = 0        # the sand stays dark
+    k = cv2.GaussianBlur(k.astype(np.float32) / 255, (0, 0), 2.5)[..., None]; L = im @ np.array((.2126, .7152, .0722), np.float32); L = L[..., None]; dim = (L + (im - L) * .16) * np.array((.30, .36, .74), np.float32); x = dim * (1 - k) + np.clip(im * 1.12, 0, 1) * k
+    g = np.clip(im[..., 1] - np.maximum(im[..., 0], im[..., 2]) - .10, 0, 1) * 5; g = np.clip(g, 0, 1) * cv2.GaussianBlur(st, (0, 0), 4); x = x * (1 - g[..., None]) + np.clip(im * 1.25, 0, 1) * g[..., None]; halo = cv2.GaussianBlur(g, (0, 0), 16)[..., None] * np.array((.10, 1.0, .35), np.float32) * 1.3; return np.ascontiguousarray(np.clip(x + halo * (1 - x), 0, 1).astype(np.float32))
 
 
 def raw(f):

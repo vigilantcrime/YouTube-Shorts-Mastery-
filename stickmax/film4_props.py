@@ -6,7 +6,7 @@ import anim as A, body_v12 as B, set3d as S, props_v12 as P
 import film4_year as V
 
 SAND = (1.0, 0.84, 0.62)
-GREEN = (0.0, 0.62, 0.16)                       # the mark: the only green in the film
+GREEN = (0.0, 0.30, 0.085)                       # the mark: the only green in the film
 
 
 # ------------------------------------------------------------------ materials

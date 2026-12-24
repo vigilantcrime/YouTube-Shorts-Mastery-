@@ -288,7 +288,7 @@ def shot4():
         k.coin(p, A.unit(d), vis)
     life = curve([(200, 1), (330, 0)], F, A.sstep); light(k, (3.9, 1.1), warm=.25 + .65 * life, cool=1 - .6 * life, rim=.9, back=.4 + .5 * life); m = u(364, 376)
     return k.out(k.camera([(157, *CAMW), (376, *CAMW)], focus=flat([3.7, 1.05, 1.5], n), fstop=1.0), years=np.array([years(f) for f in F], float), stream=np.clip((F - 158) / 4, 0, 1) * np.clip((369 - F) / 4, 0, 1), heapL=cnt, heapR=(NH * (1 - prog ** 1.15 * .94)).astype(int),
-                 floor=curve([(185, 0), (366, 1)], F, lambda v: np.clip(v, 0, 1)), snow=curve([(215, 0), (362, .9)], F, A.sstep), tsnow=0.0, win=curve([(157, .62), (330, .18)], F), wstep=(F - 157) / 13.0 + 1, stall=np.stack([1 - u(286, 291), 1 - u(322, 327)], -1), shutter=.8)
+                 floor=curve([(185, 0), (366, 1)], F, lambda v: np.clip(v, 0, 1)), snow=curve([(215, 0), (362, .9)], F, A.sstep), tsnow=0.0, win=curve([(157, .62), (330, .18)], F), wstep=(F - 157) / 13.0 + 1, stall=np.stack([1 - u(286, 291), 1 - u(322, 327)], -1), shutter=.24)
 
 
 # ------------------------------------------------------------------ the low point
@@ -365,7 +365,7 @@ def project(sh, i, p):
 
 
 # ------------------------------------------------------------------ the mark: on the front corner of the right shoulder
-MA, MR_ = math.radians(52), .042                                    # angle from the front towards the outside; radius of the star
+MA, MR_ = math.radians(52), .037                                    # angle from the front towards the outside; radius of the star
 
 
 def mark(ac, i):

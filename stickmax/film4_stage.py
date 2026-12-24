@@ -115,7 +115,7 @@ class Stage:
                 o.rotation_quaternion = q[j]; o.keyframe_insert("rotation_quaternion", frame=1000 + d)
 
     def frame(self, i):
-        sh = self.shot; rig = self.rig; sc = self.sc; n = sh["n"]; dt = 1 / 30.0; self.mark.outputs[0].default_value = .05 + 2.2 * float(sh["glow"][i])
+        sh = self.shot; rig = self.rig; sc = self.sc; n = sh["n"]; dt = 1 / 30.0; self.mark.outputs[0].default_value = .015 + 2.2 * float(sh["glow"][i])
         for d in self.act:
             ac = d["ac"]; vis = ac["vis"][i] if "vis" in ac else True
             for k in ("body", "heart", "bun", "cape", "hood"):
@@ -130,7 +130,10 @@ class Stage:
                 mv = np.abs(ac["a"][i1] - ac["a"][i0]).max() + np.abs(ac["b"][i1] - ac["b"][i0]).max(); vel = (pose(i1) - pose(i0)) / ((i1 - i0) * dt) if mv > 5e-4 else np.zeros_like(W)
             me = d["me"]; st, hg, sn, off = G.Stage.shade(self, ac, i, W); mk = np.full((rig.n, 3), 9.0)
             if ac["name"] in ("he", "seller"):
-                c, nd = V.mark(ac, i); up = A.unit(np.cross(np.cross(nd, V.Z), nd)); sd = np.cross(up, nd); q = W - c; m = (np.linalg.norm(q, axis=1) < .085) & (q @ nd > -.045); mk[m] = np.stack([q @ sd, q @ up, 0 * q[:, 0]], -1)[m]
+                c, nd = V.mark(ac, i); up = A.unit(np.cross(np.cross(nd, V.Z), nd)); sd = np.cross(up, nd); q = W - c; m = (np.linalg.norm(q, axis=1) < .085) & (q @ nd > -.045) & (q @ nd < .035); j = np.where(m)[0]
+                if len(j):                                          # the mark is on the shoulder only: never on a hand that touches it
+                    dd = lambda names: B.cone(W[j][:, None], *(ac[z][i, [B.PR.index(w_) for w_ in names]][None] for z in "ab"), *(z[[B.PR.index(w_) for w_ in names]][None] for z in (B.R0, B.R1)))[0].min(1); m[j[dd(("hnL", "faL", "hnR", "faR")) < dd(("torso", "neck", "uaR"))]] = False
+                mk[m] = np.stack([q @ sd, q @ up, 0 * q[:, 0]], -1)[m]
                 if off is not None:
                     w = np.clip((np.linalg.norm(q, axis=1) - .05) / .03, 0, 1); sn = sn * w; off = off * w[:, None]
             if off is not None:
