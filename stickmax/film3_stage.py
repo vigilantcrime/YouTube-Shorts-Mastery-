@@ -119,7 +119,7 @@ class Stage(G.Stage):
             v = not bool(p["vis"][i]); o.hide_render = v
             for c in o.children: c.hide_render = v
             if not v: self._key(o, p["p"], p["q"], i, n, 1, p["s"])
-        gl = float(sh["glow"][i]); bpy.data.materials["phone_screen"].node_tree.nodes["on"].outputs[0].default_value = 2.3 * gl; self.pl.data.energy = 2.6 * gl
+        gl = float(sh["glow"][i]); bpy.data.materials["phone_screen"].node_tree.nodes["on"].outputs[0].default_value = 2.3 * gl; self.pl.data.energy = 2.6 * gl * float(np.clip((sh["phl"][i][2] - .75) / .55, .12, 1) if sh["phl"] is not None else 1)          # a hanging phone lights the pavement, not the hip
         if sh["phl"] is not None: self.pl.location = sh["phl"][i]
         den, lw = float(sh["den"][i]), float(sh["lampw"][i])
         for m in ("den_wall", "den_shade", "den_curtain"): bpy.data.materials[m].node_tree.nodes["den"].outputs[0].default_value = den
