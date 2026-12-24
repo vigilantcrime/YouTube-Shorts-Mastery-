@@ -94,4 +94,4 @@ if __name__ == "__main__":
     if not a.nowords: from film5_words import Words
     F = Finish(None if a.nowords else Words(a.handle, a.version)); os.makedirs(a.out, exist_ok=True)
     if a.frames == "all": a.frames = ",".join(sorted(p[:4] for p in os.listdir(a.raw) if p.endswith(".exr") and p[0] != "_"))
-    for f in map(int, a.frames.split(",")): cv2.imwrite(f"{a.out}/{f:04d}.png", F(*read_exr(f"{a.raw}/{f:04d}.exr"), f)[..., ::-1])
+    for f in [int(q) for q in a.frames.split(",") if not os.path.exists(f"{a.out}/{int(q):04d}.png")]: cv2.imwrite(f"{a.out}/{f:04d}.png", F(*read_exr(f"{a.raw}/{f:04d}.exr"), f)[..., ::-1])

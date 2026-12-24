@@ -39,7 +39,7 @@ class Fig(A.Character):
     def within(self, sd, ts, frac=.975, until=None):
         """a held-out hand never asks for more than the arm is long"""
         for _ in range(2):
-            r = self.evaluate(ts); S_ = r["sho" + sd]; d = r["T"]["hand" + sd + "w"] - S_; L = np.linalg.norm(d, axis=1, keepdims=True); k = np.minimum(1, frac * (A.UA + A.FA) / L); k = k if until is None else np.where((ts * 30 < until)[:, None], k, 1); tr = self.T["hand" + sd + "w"]; tr.k.clear(); tr.dense(ts, S_ + d * k)
+            r = self.evaluate(ts); S_ = r["sho" + sd]; d = r["T"]["hand" + sd + "w"] - S_; L = np.linalg.norm(d, axis=1, keepdims=True); fr = frac if until is None else (frac + (.999 - frac) * u_(ts * 30, until, until + 12))[:, None]; k = np.minimum(1, fr * (A.UA + A.FA) / L); tr = self.T["hand" + sd + "w"]; tr.k.clear(); tr.dense(ts, S_ + d * k)
 
     def _solve(self, ts, T, P, f, l, u, breath):
         n = len(ts); R = A.rot_axis; lean = np.radians(T["lean"][:, 0]) + np.radians(.6) * breath; side = np.radians(T["side"][:, 0]); tw = np.radians(T["twist"][:, 0])
@@ -233,7 +233,7 @@ def shot1():
     c.key(T(-2), elbowL=[-.1, .8, -.6]); c.key(T(60), elbowL=[.2, .8, -.6], handL=[.35, .25, -.05])
     c.re("twist", TWS + [(18, 0), (36, -3)])
     for f, hy in ((-6, 40), (1, 45), (7, 35), (18, 0), (37, 0)): c.key(T(f), head_y=hy)
-    c.smooth(("handL", "handR", "lean", "hip_h", "head_p", "yaw", "root"), 34, 64, 1.5); c.within("L", k.ts); ac = k.done(c, **warmed(k))
+    c.smooth(("handL", "handR", "lean", "hip_h", "head_p", "yaw", "root"), 34, 64, 1.5); c.smooth(("wR", "elbowR", "handR"), 35, 60, 2.2); c.within("L", k.ts); ac = k.done(c, **warmed(k))
     # ---- the one on the cardboard: takes hold, looks up, looks after him
     s.T["handLw"].dense(k.ts, U["p"] + U["d"] * .04); s.key(0, elbowL=[.1, .9, -.4]); s.T["wL"].k.clear(); s.T["wL"].dense(k.ts, np.ones(k.n))
     for f, hp_, hy, ln in ((1, -8, 18, 4), (12, -12, 16, 2), (24, -2, 32, 5), (40, 6, 46, 8), (72, 8, 48, 9)): s.key(T(f), head_p=hp_, head_y=hy, lean=ln)
@@ -254,7 +254,7 @@ def shot12():
     c.T["handR"].k.clear(); c.T["elbowR"].k.clear(); c.key(T(-80), **STK); c.key(T(-2), elbowL=[-.1, .8, -.6])
     U, hp = pass_over(k, c, s, t)
     # before the handing over he holds it over both of them
-    q = 1 - A.ease((t + 44) / 26.0); p = U["p"] + np.outer(q, [-.08, .04, .05]); d = U["d"] + np.outer(q, [.06, -.04, 0]); U = umbrella(k, p, d); hp = U["p"] + U["d"] * GRIP
+    q = 1 - A.ease((t + 44) / 26.0); p = U["p"] + np.outer(np.exp(-((t + 12) / 6.0) ** 2), [-.035, 0, 0]) + np.outer(q, [-.11, .04, .06]); d = U["d"] + np.outer(q, [.06, -.04, 0]); U = umbrella(k, p, d); hp = U["p"] + U["d"] * GRIP
     c.T["handLw"].dense(k.ts, hp); c.T["wL"].dense(k.ts, np.ones(k.n))
     c.re("twist", [(-68, 40), (-20, 36)] + TWS)
     for f, hy in ((-68, 50), (-20, 52), (-8, 46), (1, 45)): c.key(T(f), head_y=hy)
@@ -272,20 +272,20 @@ def shot2():
     """one looks, and steps over him"""
     import v4_helpers as H
     k = Take(2); F, T = k.F, k.T; he = fallen(k, reach=curve([(73, (3.98, 1.46, g + .74)), (92, (3.98, 1.46, g + .74)), (112, (3.84, 1.24, g + .80))], F)); 
-    d = np.array([-.7071, -.7071]); cr = HE + D0 * .62; st = cr - d * 1.72; c = k.char("one", *st, -135); c.feet_at(0, *st, -135); c.key(0, **REST)
-    c.walk(T(56), T(124), [tuple(st), tuple(cr + d * 1.58)], step=.66, lift=.10, first="L", lean=4, arm_swing=24, settle=.1, speed_curve=lambda u: u - .045 * np.sin(2 * np.pi * u) * 1.0); H.unwrap_feet(c)
+    d = np.array([-.7071, -.7071]); cr = HE + D0 * .62; cr = cr + np.array([.7071, -.7071]) * .06; st = cr - d * 1.74; c = k.char("one", *st, -135); c.feet_at(0, *st, -135); c.key(0, **REST)
+    c.walk(T(61), T(129), [tuple(st), tuple(cr + d * 1.56)], step=.66, lift=.10, first="L", lean=4, arm_swing=24, settle=.1, speed_curve=lambda u: u - .045 * np.sin(2 * np.pi * u) * 1.0); H.unwrap_feet(c)
     for sd in "LR":                                          # high over the legs
         tr = c.T["foot" + sd].k; ks = sorted(tr); s = np.array([(tr[t][:2] - cr) @ d for t in ks]); air = np.array([tr[t][2] for t in ks]) > g + A.ANK + .012
         last = -9.0
         for t, q, a in zip(ks, s, air):
             if not a: last = q
-            elif last < 0: tr[t] = tr[t] + np.array([0, 0, .34 * math.exp(-(abs(q + .06) / .30) ** 4)])
+            elif last < 0: tr[t] = tr[t] + np.array([0, 0, .33 * math.exp(-(abs(q + .06) / .30) ** 4)])
     for f, p, y, ln in ((66, 5, 0, 4), (76, 8, 10, 4), (84, 34, 26, 13), (98, 40, 18, 15), (106, 14, 0, 4), (118, -4, 0, 1)): c.key(T(f), head_p=p, head_y=y)
     ad = curve([(70, 0), (84, 9), (98, 11), (107, 0), (118, -2)], F); r = c.T["lean"].sample(k.ts); c.T["lean"].clear(T(73), T(118)); c.T["lean"].dense(k.ts, r[:, 0] + ad)
     sp = curve([(80, 0), (92, 1), (100, 1), (112, 0)], F); r = c.T["handL"].sample(k.ts), c.T["handR"].sample(k.ts)
     for nm, q, sg in (("handL", r[0], 1), ("handR", r[1], -1)): c.T[nm].clear(T(73), T(118)); c.T[nm].dense(k.ts, q * (1 - sp[:, None]) + np.array([.06, .36 * sg, -.42]) * sp[:, None])
     k.done(he, **warmed(k)); k.done(c); s = k.char("helper", *SIT, SYAW); seated(k, s); s.T["handLw"].key(0, US); s.key(0, wL=1.0, elbowL=[.1, .9, -.4], head_p=6, head_y=46, lean=8); umbrella(k, US, UD_SIT); k.done(s); k.sheets = sheets(F, HE.tolist() + [1.0])
-    lights(k, (3.7, 1.0), z=.8, warm=.9, cool=.6, side=1); return k.out(k.camera([(73, (3.55, 1.12, .93), 418, 52, 7), (118, (3.55, 1.12, .93), 426, 52, 7)], focus=np.tile([3.6, 1.1, .8], (k.n, 1)), fstop=1.4))
+    lights(k, (3.7, 1.0), z=.8, warm=.9, cool=.6, side=1); return k.out(k.camera([(73, (3.55, 1.12, .93), 418, 52, 7), (118, (3.55, 1.12, .93), 426, 52, 7)], focus=np.tile([3.6, 1.1, .8], (k.n, 1)), fstop=.95))
 
 
 def shot3():
@@ -296,10 +296,10 @@ def shot3():
     for f, ln, p, tw, hy in ((130, 3, 10, 0, 0), (135, 12, 24, 10, 0), (140, 12, 24, 10, 0), (144, 6, 16, 8, 0), (148, 13, 25, 11, 0), (152, 6, 12, 8, 0), (156, 13, 25, 11, 0), (164, 11, 22, 10, 0)): c.key(T(f), head_p=p, head_y=hy)
     c.T["lean"].clear(T(126), 99); c.T["twist"].clear(T(126), 99); [c.key(T(f), lean=a, twist=b) for f, a, b in ((136, 11, 10), (141, 12, 10), (145, 7, 8), (149, 13, 11), (153, 7, 8), (157, 13, 11), (164, 11, 10))]; c.T["handL"].clear(T(127), 99); c.T["handR"].clear(T(127), 99); c.key(T(134), handR=REST["handR"])
     tip = HE + [-.36, .36]; sh = np.array([x + .1, y - .08, g + 1.33]); dr = A.unit(np.r_[tip, g + .98] - sh)
-    ex = curve([(125, 0), (138, 1), (164, 1)], F); jab = .53 + .05 * (np.exp(-((F - 140) / 2.5) ** 2) + np.exp(-((F - 148) / 2.5) ** 2) + np.exp(-((F - 156) / 2.5) ** 2)); c.T["handRw"].dense(k.ts, sh + dr * jab[:, None]); c.T["wR"].dense(k.ts, ex); c.key(T(120), elbowR=[-.1, -.8, -.5])
+    ex = curve([(125, 0), (138, 1), (164, 1)], F); jab = .565 + .05 * (np.exp(-((F - 140) / 2.5) ** 2) + np.exp(-((F - 148) / 2.5) ** 2) + np.exp(-((F - 156) / 2.5) ** 2)); c.T["handRw"].dense(k.ts, sh + dr * jab[:, None]); c.T["wR"].dense(k.ts, ex); c.key(T(120), elbowR=[-.1, -.8, -.5])
     c.key(T(140), handL=[.12, .21, -.36], elbowL=[-.7, .7, -.2]); c.key(T(164), handL=[.12, .21, -.36])
     c.smooth(("handL", "handR", "lean", "twist", "head_p"), 112, 163, 1.8); k.done(he, **warmed(k)); k.done(c); helper(k, (1.50, 2.52), -10); k.sheets = sheets(F, HE.tolist() + [1.0])
-    lights(k, (3.9, 1.1), z=.8, warm=.85, cool=.7, side=-1); return k.out(k.camera([(119, (3.36, 1.12, .93), 424, -12, 4), (164, (3.36, 1.12, .93), 432, -12, 4)], focus=np.tile([3.2, 1.1, .9], (k.n, 1)), fstop=1.4), wstep=1.0)
+    lights(k, (3.9, 1.1), z=.8, warm=.85, cool=.7, side=-1, back=.35); return k.out(k.camera([(119, (3.36, 1.12, .93), 424, -12, 4), (164, (3.36, 1.12, .93), 432, -12, 4)], focus=np.tile([3.2, 1.1, .9], (k.n, 1)), fstop=.95), wstep=1.0)
 
 
 def film_pose(c, t0, t1, sd="R", T=lambda f: f / 30.0, out=.36, hi=.02):
@@ -313,7 +313,7 @@ def shot4():
     c.key(T(172), handL=REST["handL"]); c.key(T(186), handL=[.35, .07, .0], elbowL=[-.1, .7, -.75]); c.key(T(210), handL=[.35, .07, .0])
     for f, ln, p in ((165, 8, 34), (172, 8, 34), (184, -1, 6), (194, 6, 12), (210, 8, 14)): c.key(T(f), lean=ln, head_p=p)
     k.done(he, **warmed(k)); ac = k.done(c); phone(k, ac["fr"], "R", curve([(165, .5), (181, .6), (184, 1), (210, 1)], F)); helper(k, (3.40, 3.12), -25); k.sheets = sheets(F, HE.tolist() + [1.0])
-    lights(k, (3.9, 1.0), z=.8, warm=.8, cool=.8, side=-1); return k.out(k.camera([(165, (3.78, 1.05, .93), 430, 27, 12), (210, (3.78, 1.05, .93), 438, 27, 12)], focus=np.tile([4.2, 1.0, .9], (k.n, 1)), fstop=1.4))
+    lights(k, (3.9, 1.0), z=.8, warm=.8, cool=.8, side=-1, back=.6); return k.out(k.camera([(165, (3.78, 1.05, .93), 430, 27, 12), (210, (3.78, 1.05, .93), 438, 27, 12)], focus=np.tile([4.2, 1.0, .9], (k.n, 1)), fstop=.95))
 
 
 # ------------------------------------------------------------------ time-lapse: 4 to 98
@@ -364,7 +364,7 @@ def shot5():
         ac = dict(name=f"crowd{s}", a=AC[0][0], b=AC[0][1], h=AC[0][2], prev=AC[-1], next=AC[1], dtv=2 * H_, fr=FR, alive=np.zeros(n), beat=np.zeros(n), vis=vis, seg=seg); quats(ac); k.act.append(ac); k.phones.append(dict(p=pp, q=pq, n=pn, on=on, vis=vis, seg=seg))
     k.sheets = sheets(F, HE.tolist() + [1.0]); amt = np.array([sum(p["on"][i] for p in k.phones) for i in range(n)]) / 13.0
     lights(k, (3.6, 1.2), z=.7, warm=.7 * curve([(230, 1), (396, 0)], F, A.sstep), cool=.8, extra=[dict(loc=(3.6, 2.9, 2.5), aim=(3.6, 1.2, .3), col=(.80, .90, 1.0), e=46, size=1.6, k=amt), dict(loc=(3.2, -.7, 2.6), aim=(3.6, 1.3, .3), col=(.80, .90, 1.0), e=22, size=1.2, k=amt)])
-    d = k.out(k.camera([(211, (3.60, 1.2, .93), 418, 0, 13)], focus=np.tile([3.6, 1.1, .5], (n, 1)), fstop=1.6), win=curve([(211, .85), (420, .5)], F), wstep=(F - 211) / 14.0); d["shutter"] = .9; return d
+    d = k.out(k.camera([(211, (3.60, 1.2, .93), 418, 0, 13)], focus=np.tile([3.6, 1.1, .5], (n, 1)), fstop=1.1), win=curve([(211, .85), (420, .5)], F), wstep=(F - 211) / 14.0); d["shutter"] = .9; return d
 
 
 # ------------------------------------------------------------------ number 99
@@ -384,7 +384,7 @@ def shot6():
     H.pivot(c, T(486), T(496), 4, maxstep=100, direction=1); c.walk(T(496), T(534), [(x, y), (x + 2.5, y - .10)], step=.62, lift=.08, lean=2, arm_swing=30, settle=.1); H.unwrap_feet(c)
     from v12_fake_friends import soften
     soften(c, T, 486); c.smooth(("handL", "head_p", "head_y"), 478, 522, 4); ac = k.done(c); phone(k, ac["fr"], "L", curve([(421, .5), (441, .6), (443, 1), (488, 1), (492, .4)], F)); helper(k, (4.92, 2.94), -125); k.sheets = sheets(F, HE.tolist() + [1.0])
-    lights(k, (4.0, 1.1), z=.8, warm=0, cool=1.0, side=-1); return k.out(k.camera([(421, (3.92, 1.1, .93), 424, 3, 8), (510, (3.96, 1.1, .93), 434, 3, 8)], focus=np.tile([4.2, 1.15, .9], (k.n, 1)), fstop=1.3), win=.5, wstep=15.0)
+    lights(k, (4.0, 1.1), z=.8, warm=0, cool=1.0, side=-1); return k.out(k.camera([(421, (3.92, 1.1, .93), 424, 3, 8), (510, (3.96, 1.1, .93), 434, 3, 8)], focus=np.tile([4.2, 1.15, .9], (k.n, 1)), fstop=.95), win=.5, wstep=15.0)
 
 
 # ------------------------------------------------------------------ nobody

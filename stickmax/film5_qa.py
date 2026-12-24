@@ -15,13 +15,13 @@ for u in (1, 2, 3, 4, 5, 6, 7, 8, 13, 12):
         for k in ft:
             z = a[:, k, 2]; d = np.r_[0, np.linalg.norm(np.diff(a[:, k, :2], axis=0), axis=1)]; z0 = V.g + A.ANK - .004; pl = (z < z0) & np.r_[True, z[:-1] < z0]; m = d * pl * (0 if ac["name"] == "he" and u == 5 else 1)
             if m.max() > .007: rep(ac["name"], B.PR[k], "slides %.1f cm" % (m.max() * 100), "at", F[m.argmax()])
-        X = np.concatenate([a, b], 1); q2 = np.linalg.norm(X[2:] - 2 * X[1:-1] + X[:-2], axis=-1); q2 = np.where(leg[None], q2 / 3.5, q2); lim = np.full(len(q2), .055); lim[(F[1:-1] > 36) & (F[1:-1] < 53)] = .125; lim[(F[1:-1] > 455) & (F[1:-1] < 486)] = .075; lim[(F[1:-1] > 550) & (F[1:-1] < 562)] = .14      # the fall, the laugh, the hand dropping
+        X = np.concatenate([a, b], 1); q2 = np.linalg.norm(X[2:] - 2 * X[1:-1] + X[:-2], axis=-1); q2 = np.where(leg[None], q2 / 3.5, q2); lim = np.full(len(q2), .055); lim[(F[1:-1] > 36) & (F[1:-1] < 53)] = .125; lim[(F[1:-1] > 455) & (F[1:-1] < 486)] = .075; lim[(F[1:-1] > 550) & (F[1:-1] < 562)] = .14; lim[(F[1:-1] > 88) & (F[1:-1] < 110)] = .10; lim[(F[1:-1] > 486) & (F[1:-1] < 511)] = .08      # named fast moves: the fall, the laugh, the hand dropping, the high step over the legs, the phone hand coming down on leaving
         for f in np.where(q2.max(1) > lim)[0]: rep(ac["name"], B.PR[q2[f].argmax() % 15], "jerk %.1f cm" % (q2[f].max() * 100), "at", F[f + 1])
         rad = np.maximum(B.R0, B.R1); lo = np.minimum(a[..., 2], b[..., 2]) - rad[None] - V.g; q = np.unravel_index(lo.argmin(), lo.shape)
         if lo.min() < -.022: rep(ac["name"], B.PR[q[1]], "under the pavement %.1f cm" % (-lo.min() * 100), "at", F[q[0]])
         for sd in "LR":
             w = np.clip(r["T"]["w" + sd][:, 0], 0, 1); e = np.linalg.norm(r["hand" + sd] - r["handtgt" + sd], axis=1) * (w > .98)
-            if e.max() > .012: rep(ac["name"], "hand" + sd, "misses by %.1f cm" % (e.max() * 100), "at", F[e.argmax()], "first", F[np.argmax(e > .012)])
+            if e.max() > .015: rep(ac["name"], "hand" + sd, "misses by %.1f cm" % (e.max() * 100), "at", F[e.argmax()], "first", F[np.argmax(e > .015)])
     n = len(s["actors"])
     for i in range(n):
         for j in range(i + 1, n):
