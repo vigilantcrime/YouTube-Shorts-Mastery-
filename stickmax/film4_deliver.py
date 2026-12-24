@@ -3,7 +3,7 @@ python film4_deliver.py PNGDIR OUTDIR [--cover 30] [--preview]"""
 import os, sys, argparse, subprocess
 import numpy as np, cv2
 from multiprocessing import Pool
-import film4_year as V, body_v12 as B
+import film4_year as V, body_v12 as B, anim as A
 from film4_overlay import Words
 from post import to709
 ap = argparse.ArgumentParser(); ap.add_argument("png"); ap.add_argument("out"); ap.add_argument("--handle", default="@TheStickMaxTV"); ap.add_argument("--cover", type=int, default=30); ap.add_argument("--still", help="f1,f2: only these frames, as pictures"); a = ap.parse_args()
@@ -31,7 +31,10 @@ def flash(f):
         m, d = V.mark(q, i); p = V.project(sh, i, m); cv2.circle(st, tuple(p[:2].astype(int)), int(.06 * s(p[2])), 1.0, -1, cv2.LINE_AA)
     p, r = V.project(sh, i, V.HG + V.Z * .02), V.project(sh, i, V.HG + V.Z * (V.HGH - .03)); w = .085 * s(p[2]); y, x_ = np.mgrid[0:H, 0:W]; k[(np.abs(x_ - p[0]) < w) & (y < p[1]) & (y > r[1]) & (im[..., 0] - im[..., 2] < .42)] = 0        # the sand stays dark
     k = cv2.GaussianBlur(k.astype(np.float32) / 255, (0, 0), 2.5)[..., None]; L = im @ np.array((.2126, .7152, .0722), np.float32); L = L[..., None]; dim = (L + (im - L) * .16) * np.array((.30, .36, .74), np.float32); x = dim * (1 - k) + np.clip(im * 1.12, 0, 1) * k
-    g = np.clip(im[..., 1] - np.maximum(im[..., 0], im[..., 2]) - .10, 0, 1) * 5; g = np.clip(g, 0, 1) * cv2.GaussianBlur(st, (0, 0), 4); x = x * (1 - g[..., None]) + np.clip(im * 1.25, 0, 1) * g[..., None]; halo = cv2.GaussianBlur(g, (0, 0), 16)[..., None] * np.array((.10, 1.0, .35), np.float32) * 1.3; return np.ascontiguousarray(np.clip(x + halo * (1 - x), 0, 1).astype(np.float32))
+    g = np.clip(im[..., 1] - np.maximum(im[..., 0], im[..., 2]) - .035, 0, 1) * 9; g = np.clip(g, 0, 1) * cv2.GaussianBlur(st, (0, 0), 4); m, d = V.mark(he, i); up = A.unit(np.cross(np.cross(d, V.Z), d)); sd = np.cross(up, d); r = [V.MR_ * (1 if q % 2 == 0 else .5) for q in range(10)]
+    pt = np.array([V.project(sh, i, m + sd * r[q] * np.sin(q * np.pi / 5) + up * r[q] * np.cos(q * np.pi / 5))[:2] for q in range(10)]); pg = np.zeros((H, W), np.uint8); cv2.fillPoly(pg, [(pt * 16).astype(np.int32)], 255, cv2.LINE_AA, 4)
+    g = np.maximum(g, pg.astype(np.float32) / 255); im = im * (1 - pg[..., None] / 255.0) + np.array((.10, .52, .27), np.float32) * (pg[..., None] / 255.0)        # the whole star, also where the light hits it
+    x = x * (1 - g[..., None]) + np.clip(im * 1.25 + np.array((.03, .30, .12), np.float32), 0, 1) * g[..., None]; halo = cv2.GaussianBlur(g, (0, 0), 16)[..., None] * np.array((.10, 1.0, .35), np.float32) * 1.3; return np.ascontiguousarray(np.clip(x + halo * (1 - x), 0, 1).astype(np.float32))
 
 
 def raw(f):
