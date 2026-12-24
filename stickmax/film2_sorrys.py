@@ -346,7 +346,7 @@ def visit_b():
     H.pivot(w, T(145), T(155), 6, maxstep=100, direction=1); w.walk(T(155), T(187), [(X + D, Y - .17), (X + D + 2.2, Y - .1)], step=.55, lift=.07, lean=-2, arm_swing=32, settle=.1); H.unwrap_feet(w); soften(w, T, 150, 187)
     crack_fx(k, he, HIT[2:3], (-.4, -.6, 0)); lights(k, (X + .3, Y - .1), warm=.9, cool=.35, side=1); one = np.ones(k.n)
     k.done(he, alive=one * .97, beat=beat(F - 1) * .7); k.done(w, **dead(k)); mender(k, taps=(118, 131, 144, 157), pick=2)
-    return k.finish(k.camera([(111, (X + .34, Y - .05, 1.47), 610, 27, -1), (160, (X + .34, Y - .05, 1.47), 622, 27, -1)], focus=np.tile([X + .2, Y - .1, 1.5], (k.n, 1)), fstop=.7), win=.86, wstep=11.0)
+    return k.finish(k.camera([(111, (X + .34, Y - .05, 1.47), 606, 20, -2), (160, (X + .34, Y - .05, 1.47), 618, 20, -2)], focus=np.tile([X + .2, Y - .1, 1.5], (k.n, 1)), fstop=.7), win=.86, wstep=11.0)
 
 
 def visit_c():

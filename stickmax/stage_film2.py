@@ -48,8 +48,8 @@ def glass_heart(name="glass_heart"):
     sp = N("ShaderNodeSeparateColor"); Lk(tx.outputs[0], sp.inputs[0])
     on = math_node(nt, 'MINIMUM', math_node(nt, 'MAXIMUM', math_node(nt, 'MULTIPLY', math_node(nt, 'SUBTRACT', amt, sp.outputs[1]), 60.0), 0.0), 1.0)
     k = math_node(nt, 'MULTIPLY', sp.outputs[0], on); lit = math_node(nt, 'MINIMUM', math_node(nt, 'MAXIMUM', math_node(nt, 'MULTIPLY', math_node(nt, 'SUBTRACT', math_node(nt, 'MULTIPLY', heal, 1.15), sp.outputs[1]), 8.0), 0.0), 1.0)
-    b = N("ShaderNodeBsdfPrincipled"); col = mix_col(nt, alive, (0.014, 0.024, 0.095), (0.90, 0.030, 0.036)); Lk(col, b.inputs["Base Color"])
-    b.inputs["Roughness"].default_value = .06; b.inputs["IOR"].default_value = 1.47; b.inputs["Transmission Weight"].default_value = .30; b.inputs["Coat Weight"].default_value = 1.0; b.inputs["Coat Roughness"].default_value = .03
+    b = N("ShaderNodeBsdfPrincipled"); col = mix_col(nt, alive, (0.006, 0.007, 0.022), (0.90, 0.030, 0.036)); Lk(col, b.inputs["Base Color"])
+    b.inputs["Roughness"].default_value = .06; b.inputs["IOR"].default_value = 1.47; Lk(math_node(nt, 'MULTIPLY', alive, .30), b.inputs["Transmission Weight"]); b.inputs["Coat Weight"].default_value = 1.0; b.inputs["Coat Roughness"].default_value = .03
     bp = N("ShaderNodeBump"); bp.inputs["Strength"].default_value = .9; bp.inputs["Distance"].default_value = .004; bp.invert = True; Lk(k, bp.inputs["Height"]); Lk(bp.outputs[0], b.inputs["Normal"])
     e0 = N("ShaderNodeEmission"); e0.inputs[0].default_value = (1.0, .012, .016, 1); Lk(beat, e0.inputs[1])
     ec = N("ShaderNodeEmission"); Lk(mix_col(nt, lit, (.80, .90, 1.0), (1.0, .43, .085)), ec.inputs[0])
