@@ -359,7 +359,7 @@ def shot5():
             for kk in S["FR"]: S["FR"][kk][idx] = rr[kk][e]
             S["vis"][idx] = True; g = (t - 256) / 170; warm = 0.0 if i in me_ids else float(1 - g * 1.05 + rng.uniform(-.3, .3) > .5); S["al"][idx] = min(1, warm)
             S["gd"][idx] = float(i not in me_ids and i % 6 == 1 and g < .62); S["hat"][idx] = float(i not in me_ids and i % 11 == 5)
-            dimc[(x, r)][i0] *= .12
+            dimc[(x, r)][i0] *= .12 if t_in > 256 else 1.0          # lit from the first frame
             if i0 + 1 < n and t_in > 256: dimc[(x, r)][i0 + 1] *= .55
         import stage_v12 as G
         for who, S in AC.items():
