@@ -339,10 +339,10 @@ def visit_b():
     he, sl = hero(k, X, Y, -62, [(111, dict(lean=7, head_p=16, head_y=26, twist=3)), (124, dict(lean=6, head_p=22, head_y=10)), (133, dict(lean=5, head_p=10, head_y=26)), (145, dict(lean=7, head_p=32, head_y=0)), (160, dict(lean=9, head_p=35, head_y=0))], "R", 2)
     add(he, k, hip_off=np.stack([jolt(F, 138, -.05), 0 * F, 0 * F], -1), lean=jolt(F, 138, -8), twist=jolt(F, 138, -7))
     w = visitor(k, "v3", 1, d=D); bow(w, T, 90, 100, 121, 130, 42)
-    for f, l, hp, tw in ((130, 3, 6, 0), (138, 17, 10, 16), (142, 17, 10, 16), (152, 2, -4, 0)): w.key(T(f), lean=l, head_p=hp, twist=tw)
+    for f, l, hp, tw in ((130, 3, 6, 0), (138, 21, 10, 20), (142, 21, 10, 20), (154, 2, -4, 0)): w.key(T(f), lean=l, head_p=hp, twist=tw)
     give(k, he, "L", w, "R", MEET + [-.02, 0, 0], 121, sl[2], D0, start=1, settle=12, away=6)
-    r = he.evaluate(k.ts); hp = r["P"] + r["sp"] * (A.LS * .76 - .06) + r["fb"] * (A.R_TORSO + .10) + np.array([.02, 0, 0]); lo = w.T["handRw"].at(0).copy(); mid = lo + np.array([.16, .02, -.22]); q1, q2 = u_(F, 122, 130)[:, None], u_(F, 128, 138)[:, None]
-    w.T["handRw"].k.clear(); w.T["handRw"].dense(k.ts, (lo + (mid - lo) * q1) * (1 - q2) + hp * q2); w.T["wR"].k.clear(); w.T["wR"].dense(k.ts, 1 - u_(F, 141, 160))
+    r = he.evaluate(k.ts); hp = r["P"] + r["sp"] * (A.LS * .76 - .06) + r["fb"] * (A.R_TORSO + .10) + np.array([.02, 0, 0]); lo = w.T["handRw"].at(0).copy(); mid = lo + np.array([.16, .02, -.22]); q1, q2 = u_(F, 122, 135)[:, None], u_(F, 125, 138)[:, None]
+    w.T["handRw"].k.clear(); w.T["handRw"].dense(k.ts, (lo + (mid - lo) * q1) * (1 - q2) + hp * q2); w.T["wR"].k.clear(); w.T["wR"].dense(k.ts, 1 - u_(F, 139, 166))
     H.pivot(w, T(145), T(155), 6, maxstep=100, direction=1); w.walk(T(155), T(187), [(X + D, Y - .17), (X + D + 2.2, Y - .1)], step=.55, lift=.07, lean=-2, arm_swing=32, settle=.1); H.unwrap_feet(w); soften(w, T, 150, 187)
     crack_fx(k, he, HIT[2:3], (-.4, -.6, 0)); lights(k, (X + .3, Y - .1), warm=.9, cool=.35, side=1); one = np.ones(k.n)
     k.done(he, alive=one * .97, beat=beat(F - 1) * .7); k.done(w, **dead(k)); mender(k, taps=(118, 131, 144, 157), pick=2)
@@ -416,8 +416,8 @@ def shot4():
     add(he, k, hip_off=np.stack([jolt(F, DROP99, -.05), jolt(F, DROP99, -.045), 0 * F], -1), twist=jolt(F, DROP99, -22), side=jolt(F, DROP99, -6)); r = he.evaluate(k.ts); base, sl = slots(r, 0); lb = r["lb"]
     for sd, sg in (("L", 1), ("R", -1)):
         he.T["hand" + sd + "w"].dense(k.ts, base + lb * sg * .058 + Z * (.02 * sg)); he.key(0, **{"w" + sd: 1.0, "elbow" + sd: [-.45, .62 * sg, -.75]})
-    w = visitor(k, "last", 1); bow(w, T, 414, 435, 459, 471, 46); barge(w, T, 475, 529, 1); w.key(T(475), head_p=-3)
-    tgt = sl[NB][0] + sl[NB][1] * .10 + [.05, -.03, .02]; up = w.T["handRw"]; far = tgt + np.array([.22, -.05, .06]); a = u_(F, 434, T99 - 2)[:, None]; up.dense(k.ts, far + (tgt - far) * a); w.T["wR"].dense(k.ts, u_(F, 424, 434) * (1 - u_(F, T99 + 2, 474))); w.key(0, elbowR=[-.3, -.6, -.7]); w.key(T(421), handR=[.20, -.10, -.25]); w.key(T(440), handR=[.20, -.10, -.25]); w.key(T(474), handR=REST["handR"])
+    w = visitor(k, "last", 1); bow(w, T, 414, 435, 457, 472, 52); barge(w, T, 475, 529, 1); w.key(T(475), head_p=-3)
+    tgt = sl[NB][0] + sl[NB][1] * .10 + [.05, -.03, .02]; up = w.T["handRw"]; far = tgt + np.array([.22, -.05, .06]); a = u_(F, 434, T99 - 2)[:, None]; up.dense(k.ts, far + (tgt - far) * a); w.T["wR"].dense(k.ts, u_(F, 424, 434) * (1 - u_(F, T99 + 1, 482))); w.key(0, elbowR=[-.3, -.6, -.7]); w.key(T(421), handR=[.20, -.10, -.25]); w.key(T(440), handR=[.20, -.10, -.25]); w.key(T(474), handR=REST["handR"])
     hw = w.evaluate(k.ts)["handR"]; e = u_(F, T99 - 6, T99)[:, None]; dd = A.unit(A.unit(D0) * (1 - e) + sl[NB][1] * e); k.prop("flower", np.where((F < T99)[:, None], (hw + dd * .02) * (1 - e) + sl[NB][0] * e, sl[NB][0]), d=dd)
     for i in range(NB):
         k.prop("flower", sl[i][0], d=sl[i][1])
