@@ -9,6 +9,7 @@
 | The real friend was noticed too early | He sat in clear view beside the main man | Cameras moved so he is mostly hidden behind the main man or the crowd |
 | The single coin could not be read in the jar | It lay flat, edge to the camera | It leans on the back of the glass, face to the camera, with a soft glow |
 | Time-lapse crowd covered the main man | People passed in front | Everyone passes behind him |
+| Time-lapse crowd smeared into torn gold shapes | Very long motion blur on people moving at 8x speed | Shutter cut from 0.9 to 0.24 of a frame |
 | Time-lapse fade looked grey | Straight blend from warm to blue | Cold climbs from feet and hands, heart goes last |
 | Flashbacks looked grey | Colour removed | Midnight-blue tint, friend kept lit |
 | "Thank you." sat on their heads | The camera was still tilting | Words start at frame 657 |

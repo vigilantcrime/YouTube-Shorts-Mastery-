@@ -410,7 +410,7 @@ def shot3():
         G.quats(ac); k.act.append(ac)
     cnt = np.array([98 - fake(f) for f in F]); lit = .6 + 6.0 * (cnt / 98) ** .8 * (cnt > 0); lights(k, (x, y), warm=.8 * life, cool=1 - .65 * life, rim=.8, back=.9)
     fl = (F - 211) / 14.0; d = k.out(k.camera([(211, (x, y, 1.525), 620, -8, 1)], focus=np.tile([x, y - .05, 1.6], (k.n, 1)), fstop=1.2), curve([(296, 0), (405, .9)], F, A.sstep), cnt + 1, lit, rim=curve([(330, 0), (415, .8)], F, A.sstep),
-                                           win=curve([(211, .85), (420, .5)], F), wstep=fl); d["shutter"] = .9; return d
+                                           win=curve([(211, .85), (420, .5)], F), wstep=fl); d["shutter"] = .24; return d
 
 
 # ------------------------------------------------------------------ brief shot 4: the only laugh
