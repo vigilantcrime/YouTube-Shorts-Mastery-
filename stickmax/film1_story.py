@@ -271,9 +271,11 @@ def shot6():
     he.pose([(421, .922), (500, .922), (520, .905), (540, .905)], ("hip_h",)); r = he.ev()
     a = np.radians(ang); knob = np.stack([C["x1"] - (w_ - .05) * np.cos(a), C["y0"] - .02 - (w_ - .05) * np.sin(a), np.full(k.n, 1.34)], -1); grip = knob + np.stack([-np.sin(a) * .055, -np.cos(a) * .055, 0 * a], -1)
     side = he.at(r, .10, -.20, -.50); lf = np.stack([-np.sin(np.radians(34 + 0 * F)), 0 * F, 0 * F], -1); hold_c = r["S"] + r["fb"] * .325 - Z * .20                 # the plate held in front of the chest
-    out = u_(F, 474, 502)[:, None]; nrm0 = A.unit(np.array([-.05, -1.0, .13])); look = A.unit(-r["fb"] * .10 + Z * .52 + np.array([.12, -.80, 0])); up = A.unit(nrm0 * (1 - out) + look * out); mid = MARK * (1 - out) + hold_c * out + np.array([0, -.16, .02]) * np.sin(np.pi * out); wob = 0
-    ax = A.unit(np.cross(up, Z)); ax = np.where(ax[:, :1] < 0, -ax, ax); eL, eR = mid + ax * (PR_ + .024) - up * .050, mid - up * .022 * out + A.unit(-ax + np.array([.0, 0, -1.0]) * (1 - out)) * (PR_ + .030)
-    take = u_(F, 452, 473)[:, None]; let = u_(F, 432, 446)[:, None]; HR = grip * (1 - let) + side * let; HR = HR * (1 - take) + eR * take + (-r["lb"] * .05) * np.sin(np.pi * take); he.hand("R", HR, pole=[-.25, -.75, -.6])
+    out = u_(F, 474, 502)[:, None]; nrm0 = A.unit(np.array([-.05, -1.0, .13])); look = A.unit(-r["fb"] * .10 + Z * .52 + np.array([.12, -.80, 0])); up = A.unit(nrm0 * (1 - out) + look * out); mid = MARK * (1 - out) + hold_c * out + np.array([0, -.20, .055]) * np.sin(np.pi * np.clip(out * 1.0, 0, 1) ** .62); wob = 0
+    ax = A.unit(np.cross(up, Z)); ax = np.where(ax[:, :1] < 0, -ax, ax); eL, eR = mid + ax * (PR_ + .024) - up * .050, mid - up * .022 * out + A.unit(-ax + np.array([.0, 0, -.32]) * (1 - out)) * (PR_ + .030)
+    take = u_(F, 452, 473)[:, None]; let = u_(F, 432, 446)[:, None]; HR = grip * (1 - let) + side * let; HR = HR * (1 - take) + eR * take + (-r["lb"] * .05 + Z * .15 - np.array([0, .05, 0])) * np.sin(np.pi * take); he.hand("R", HR)
+    for q_, p_ in ((421, [-.25, -.75, -.6]), (455, [-.25, -.75, -.6]), (467, [-.1, -.95, .25]), (479, [-.1, -.95, .25]), (495, [-.25, -.75, -.6]), (540, [-.25, -.75, -.6])):
+        c.key(q_ / 30, elbowR=p_)                             # the elbow comes up while he reaches over the shelf
     lt = u_(F, 480, 501)[:, None]; HL = he.at(r, -.13, .16, -.52) * (1 - lt) + eL * lt; he.hand("L", HL, pole=[-.2, .8, -.6])
     # one slow stroke over the clean glaze with the thumb side of his hand
     k.plate("green", mid - up * .006, n=up)
