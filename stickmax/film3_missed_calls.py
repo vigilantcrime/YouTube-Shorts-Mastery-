@@ -325,7 +325,7 @@ def shot6():
     k = Take(6); F, T = k.F, lambda f: f / 30; x, y = HERO; ps = -46; he = k.char("he", x, y, ps)
     for f, ln, hp, hy, tw in ((381, 11, 24, 6, 0), (388, 11, 24, 6, 0), (400, 10, 22, -4, -4), (418, 11, 25, -4, -4), (427, 12, 22, 4, 0), (440, 14, 27, 10, 2)):
         he.key(T(f), lean=ln, head_p=hp, head_y=hy, twist=tw, hip_h=.910)
-    he.key(T(381), handR=REST["handR"], elbowR=[-.4, -.7, -.6], elbowL=[-.2, .7, -.7]); he.key(T(396), handR=REST["handR"]); he.key(T(408), handR=[.27, -.20, -.10]); he.key(T(413), handR=[.275, -.195, -.09]); he.key(T(431), handR=REST["handR"])      # almost
+    he.key(T(381), handR=REST["handR"], elbowR=[-.4, -.7, -.6], elbowL=[-.2, .7, -.7]); he.key(T(396), handR=REST["handR"]); he.key(T(408), handR=[.27, -.20, -.10]); he.key(T(413), handR=[.275, -.195, -.09]); he.key(T(436), handR=REST["handR"])      # almost
     H = held(ps, .40, -.02, -.04, tw=.5); LOW = ([.30, .10, -.32], (-.3, -.5, 1), (.8, -.1, .5), "b"); gl = np.clip((F - 384) / 3, 0, 1) * ring_glow(F, 384, 425)
     k.phone(he, "L", [key_up(381, LOW), key_up(386, LOW), key_up(399, H), key_up(414, H), key_up(426, DOWNL), key_up(430, DOWNL), key_up(441, HANGL)], glow=gl)
     k.done(he, snow=np.full(k.n, .6)); old(k, 1.0); lights(k, (x + .1, y), warm=0, cool=1.0, side=-1)
@@ -350,7 +350,7 @@ def shot7():
 def shot8():
     k = Take(8); F, T = k.F, lambda f: f / 30; xd = 2.36; he = k.char("he", 4.9, 1.6, 140); from v4_helpers import unwrap_feet
     p0, p1 = (4.30, 3.20), (2.60, 5.17); he = A.Character("he", *p0, 130.6, ground=g, dur=40); he.key(0, breathe=1.0, **REST); he.feet_at(0, *p0, 130.6)
-    gait(he, T(528), T(561), [p0, p1], 6, stance=.46, lift=.05, heel=.20, yaw1=96, lean=15, swing=25, bob=.03, ease=(.05, .22)); gait(he, T(571), T(606), [p1, (2.44, 5.7), (2.46, 6.65)], 4, stance=.62, lift=.07, lean=7, swing=14)
+    gait(he, T(528), T(561), [p0, p1], 6, stance=.46, lift=.05, heel=.20, yaw1=96, lean=15, swing=19, bob=.03, ease=(.05, .22)); gait(he, T(571), T(606), [p1, (2.44, 5.7), (2.46, 6.65)], 4, stance=.62, lift=.07, lean=7, swing=14)
     he.key(T(536), head_p=-4, head_y=0); he.key(T(556), head_p=2); he.key(T(566), head_p=10); he.key(T(576), head_p=2); he.key(T(590), head_p=4, head_y=-14)
     da = 78 * A.ease((F - 566) / 17.0); hx, lx, _ = DOOR; an = np.radians(da); lat = np.stack([hx + (lx - hx - .10) * np.cos(an), YF + .20 + (lx - hx - .10) * np.sin(an), np.full(k.n, 1.20)], -1); nrm = np.stack([np.sin(an), -np.cos(an), 0 * an], -1)
     knob = lat + nrm * (.055 + A.R_HAND * .9); he.T["handRw"].dense(k.ts, knob); he.T["wR"].dense(k.ts, u_(F, 547, 562) * (1 - u_(F, 566, 578))); he.key(0, elbowR=[-.1, -.6, -.8])
