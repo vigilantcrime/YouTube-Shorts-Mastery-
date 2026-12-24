@@ -14,6 +14,24 @@ The finished example is video 12, "How many fake friends to find a real one?": `
 
 It must work on mute. If a beat needs words to be understood, fix the acting.
 
+## Choosing the next story
+
+Every film must pass all five before any modelling starts:
+
+1. **A question everyone has asked about their own life**, short enough to read in one second. Format that has held viewers best so far: "How many ... until / to find ...?"
+2. **One strong feeling**: betrayal, loyalty, regret, being unseen, a parent's sacrifice, loneliness, pride, envy, forgiveness, or time running out.
+3. **A score that makes people wait**: one side climbs, the other stays at 0 until the end.
+4. **A twist that was in plain sight**, so people watch again.
+5. **Someone to send it to.** Finish the sentence "Send this to the person who ...". If it does not finish easily, choose another story.
+
+Mix for each batch of six: four close to what is working (same format, new feeling and new question), one with a new question type, one with a new setting or ending. Change one main thing at a time, so the numbers can say what helped. Never tell the same story twice.
+
+Ideas not yet made: how many favours until they say thank you; how many times he said "I'm fine"; how many people clap when you win; how many invitations until they stop asking; how many times did Dad wait up; how many friends when the money is gone; how many second chances is too many; who still calls when you have nothing to give; how many goodbyes before the last one.
+
+Turning viewers into followers: same hero, same world and same question format every time, so it reads as a series. The caption is one line of feeling, then one short reason to follow (for example "A new question every day."), which must stay true.
+
+Judge a film against others at the same age, in this order: left in the first 3 seconds, share of the film watched, sends and saves per view, then followers gained. High early exits: change frame 1 and the title. Good start but short watch: change the middle. Watched but not sent: change the feeling or the ending.
+
 ## Picture
 
 - 1080x1920, 30 fps, about 27 s (810 frames). Full Blender scene on every frame, fixed noise seed, 24 samples plus denoise.
