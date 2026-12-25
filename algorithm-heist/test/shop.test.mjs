@@ -27,7 +27,7 @@ test('checkout stays shut until every setting is in', async () => {
 test('checkout asks Stripe for the price in the settings', async () => {
   open(); mock(200, { url: 'https://checkout.stripe.com/c/x' }); const r = await call(checkout, { method: 'POST' });
   assert.equal(r.json.url, 'https://checkout.stripe.com/c/x'); const p = new URLSearchParams(sent[0][1].body);
-  assert.equal(p.get('line_items[0][price_data][unit_amount]'), String(config.price)); assert.equal(p.get('line_items[0][price_data][currency]'), 'gbp'); assert.equal(p.get('mode'), 'payment');
+  assert.equal(p.get('line_items[0][price_data][unit_amount]'), String(config.price)); assert.equal(p.get('line_items[0][price_data][currency]'), 'gbp'); assert.equal(p.get('mode'), 'payment'); assert.equal(sent[0][1].headers['stripe-version'], '2024-06-20');
   assert.equal(p.get('success_url'), 'https://shop.example/delivered.html?session_id={CHECKOUT_SESSION_ID}'); assert.equal(p.get('metadata[product]'), config.product);
   mock(500, { error: { message: 'secret detail' } }); const bad = await call(checkout, { method: 'POST' }); assert.equal(bad.status, 502); assert.ok(!bad.raw.includes('secret'));
 });

@@ -1,6 +1,6 @@
 # The Algorithm Heist
 
-The shop: a scroll film, a sales page, Stripe Checkout and instant delivery. It has no dependencies.
+The shop: one unbroken film that plays as you scroll, with the whole sales page on top of it, then Stripe Checkout and instant delivery. It has no dependencies.
 
 ## Open it
 
@@ -14,11 +14,19 @@ Until steps 2 and 3 are done, the buy buttons say that checkout isn't open and n
 
 Price, currency, refund days and support email are in `site.config.json`.
 
+## Looking after buyers
+
+- **Lost link:** in Stripe, open the payment, copy the Checkout Session ID (it starts `cs_live_`) and send `https://your-site/delivered.html?session_id=THAT_ID`.
+- **Refund:** refund it in full in Stripe. The link stops working by itself.
+- **Receipts:** turn on emails for successful payments in Stripe's settings.
+- **Tax:** VAT on digital sales depends on where the buyer lives. Ask an accountant before you sell abroad.
+
 ## How it works
 
 | Part | Where |
 |---|---|
-| Pages, film frames, free skill | `site/` |
+| Pages and free skill | `site/` |
+| The film: 237 frames each for wide and tall screens, sharper stills for the pauses, opening boxes, the dial and the gold name | `site/film/` |
 | Builds `public/` | `npm run build` |
 | Starts Stripe Checkout | `api/checkout.js` |
 | Checks the order with Stripe, then opens a file | `api/deliver.js` |
