@@ -84,6 +84,6 @@ Never call a film finished if a check failed. Say which one.
 Version A, version B (same film, different opening words), effects-only, `cover.png` (important things y 280-1240), `caption.txt`. H.264, 30 fps, AAC, under 100 MB.
 Videos and the song never go into this repository.
 
-## Render speed (measured 25 Dec 2026)
+## Render quality
 
-About 85% of render time is light sampling. For new films use 16 samples and `cycles.denoising_prefilter = "FAST"`: about 40% less work, and no visible difference in a side-by-side still. Prove it once per film with a ten-frame test (no flicker or crawling). Never mix settings inside a shot. If a test shows flicker, go back to 24 and ACCURATE.
+The user decided on 25 Dec 2026: do not cut the light calculations. Every film uses 24 samples and the `ACCURATE` denoising prefilter. Save time elsewhere: test before a full render, and redo only faulty frames or areas.
