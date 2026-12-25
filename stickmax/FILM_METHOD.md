@@ -87,3 +87,5 @@ Videos and the song never go into this repository.
 ## Render quality
 
 The user decided on 25 Dec 2026: do not cut the light calculations. Every film uses 24 samples and the `ACCURATE` denoising prefilter. Save time elsewhere: test before a full render, and redo only faulty frames or areas.
+
+Light must be good on a phone in daylight: under about 8% of the picture near black (below 12 of 255) and a median brightness near 50 across the film, as in video 12. The hero is always the best-lit thing, with a clear edge light against the background. Check this on the stills, before the full render.
