@@ -57,3 +57,19 @@ for u in V.UNITS:
     print("  highest head at y %.0f" % min(V.project(s, i, a["fr"]["H"][i] + V.Z * A.HEAD_R)[1] for i in range(s["n"]) for a in AC if "vis" not in a))
 S = [(V.fine(f), V.asked(f)) for f in range(1, 811)]; assert all(b[0] >= a[0] and b[1] >= a[1] for a, b in zip(S, S[1:])) and S[0] == (0, 0) and S[371][0] == 98 and S[-1] == (99, 1)
 a, b = V.unit(11), V.unit(1); print("loop: body step", {y["name"]: round(float(np.abs(x["a"][-1] - y["a"][0]).max()), 4) for y in b["actors"] for x in a["actors"] if x["name"] == {"he": "sitter", "quiet": "he"}.get(y["name"], y["name"])}, "| faults:", bad)
+# side views: no round hand over hips or chest, seen from the camera
+for u in (1, 2, 3, 6, 11):
+    s = V.unit(u)
+    for ac in s["actors"]:
+        if ac["name"] == "sitter" or (ac["name"] == "he" and u != 11): continue
+        hit = []
+        for i in range(s["n"]):
+            if "vis" in ac and not ac["vis"][i]: continue
+            v = A.unit((s["cam"]["loc"][i] - ac["fr"]["P"][i]) * [1, 1, 0])
+            if abs(v @ ac["fr"]["f"][i]) > .60: continue
+            q = lambda p: V.project(s, i, p); h0, c0 = q(ac["fr"]["P"][i]), q(ac["fr"]["C"][i]); k = 1920 * s["cam"]["lens"][i] / 36 / h0[2]
+            for sd in "LR":
+                h = q(ac["fr"]["hand" + sd][i]); ab = c0[:2] - h0[:2]; t = np.clip((h[:2] - h0[:2]) @ ab / (ab @ ab), 0, 1); d = np.linalg.norm(h[:2] - h0[:2] - ab * t) / k
+                near = (s["cam"]["loc"][i] - ac["fr"]["hand" + sd][i]) @ v < (s["cam"]["loc"][i] - ac["fr"]["P"][i]) @ v
+                if d < (.13 if near else .10) and near: hit.append(int(s["F"][i]))
+        if hit: print("  side view, hand over the body:", u, ac["name"], len(hit), hit[:3], hit[-1])

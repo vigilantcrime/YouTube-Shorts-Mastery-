@@ -14,9 +14,8 @@ def draw(f):
     for ac in sh["actors"]:
         if "vis" in ac and not ac["vis"][i]: continue
         if "warm" in ac: al = np.clip(ac["warm"][i] / 2.4, 0, 1)
-        elif "chill" in ac: al = np.clip((ac["chill"][i] + .1) / 1.95, 0, 1)
         else: al = ac["alive"][i]
-        col0 = np.array((200, 90, 30)) * (1 - al) + np.array((165, 200, 235)) * al
+        col0 = np.array((205, 140, 80)) * (1 - ac["deep"][i]) + np.array((200, 70, 20)) * ac["deep"][i] if "deep" in ac else np.array((200, 90, 30)); col0 = col0 * (1 - al) + np.array((165, 200, 235)) * al
         for j, p in enumerate(B.PR):
             a, b = P(ac["a"][i, j]), P(ac["b"][i, j]); z = (a[2] + b[2]) / 2; col = tuple(int(v) for v in col0 * (0.75 + .25 * np.clip((8 - z) / 3, 0, 1)))
             def ln(a=a, b=b, r=B.R0[j], col=col, z=z):
