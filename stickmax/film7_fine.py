@@ -9,7 +9,7 @@ g = 0.0
 Z = np.array([0, 0, 1.0])
 RANGE = {1: (1, 64), 2: (65, 116), 3: (117, 168), 4: (169, 372), 5: (373, 452), 6: (453, 545), 7: (546, 640), 8: (641, 652), 9: (653, 664), 10: (665, 676), 11: (677, 810)}
 FLASH = {8: (1, 40), 9: (2, 99), 10: (3, 152)}                      # unit -> (source unit, first source frame), same cameras
-SEAT, HX, SX, SY = .44, 0.0, .66, .08                               # bench height; the two places on it
+SEAT, HX, SX, SY = .44, 0.0, .63, .08                               # bench height; the two places on it
 BX0, BX1 = -.36, 1.06                                               # ends of the bench
 PEL = SEAT + .02 + .085
 QP = np.array([1.62, 3.40])                                         # where the quiet one has stopped, from the first frame on
@@ -292,7 +292,7 @@ def shot6():
     k = Take(6); F, T = k.F, k.T; n = k.n; he = sit(k)
     k.body(he, [(453, 44, 52, 0, 0, 0), (460, 42, 47, 6, 0, 0), (474, 12, 2, 34, 7, 0), (484, 12, 4, 36, 7, 0), (496, 16, 20, 22, 4, 0), (512, 18, 24, 18, 3, 0), (530, 15, 8, 40, 7, 0), (545, 16, 10, 40, 7, 0)])
     kl, kr = knee(k, he, "L"), knee(k, he, "R"); k.hands(he, "R", [(0, kr), (900, kr)], elbow=[-.30, -.70, -.45])
-    up = np.array([.255, -.265, .965]); he.key(-20, elbowL=[-.25, .75, -.60]); hp = curve([(461, kl[0]), (476, up)], F); hp = hp + Z * (.02 * np.sin(np.pi * u_(F, 461, 476)))[:, None]; w0 = u_(F, 461, 470)[:, None]; hp = np.where((F < 470)[:, None], kl * (1 - w0) + hp * w0, hp); hp = np.where((F >= 484)[:, None], held(F, up), hp)
+    up = np.array([.255, -.265, .965]); he.key(T(488), elbowL=[-.25, .75, -.60]); he.key(T(526), elbowL=[-.60, .20, -.75]); hp = curve([(461, kl[0]), (476, up)], F); hp = hp + Z * (.02 * np.sin(np.pi * u_(F, 461, 476)))[:, None]; w0 = u_(F, 461, 470)[:, None]; hp = np.where((F < 470)[:, None], kl * (1 - w0) + hp * w0, hp); hp = np.where((F >= 484)[:, None], held(F, up), hp)
     he.T["handLw"].k.clear(); he.T["handLw"].dense(k.ts, hp); he.T["wL"].k.clear(); he.T["wL"].key(-20, 1.0); th = curve([(464, 0), (474, 1), (481, 1), (491, 0)], F)
     k.done(he, alive=np.zeros(n), deep=np.ones(n), thumb=("L", th), snow=k.full(.55))
     fr = arrive(k, hp); k.done(fr, scarf=[(12, 8), .3], snow=k.full(.35)); light(k, (HX + .3, 0), warm=.22, cool=1.0, rim=.7)
@@ -306,21 +306,21 @@ def arrive(k, hp):
         H4.foot_step(fr, "L", T(490), T(498), np.array([SX + .10, -.40]), 272, lift=.03); H4.foot_step(fr, "R", T(498), T(506), np.array([SX - .10, -.41]), 262, lift=.03)
     k.body(fr, [(466, 3, 6, 0, 0, 0), (482, 12, 24, 0, 8, 0), (494, 14, 26, 0, 8, 0), (504, 16, 24, -6, 4, 0), (517, 27, 14, -12, 0, 0), (532, 11, 8, -32, -8, 0), (545, 11, 10, -34, -8, 0)]); H4.unwrap_feet(fr)
     fr.key(T(478), hip_off=[0, 0, 0]); c = hp + OVER * np.array([1, 1, 1]) + Z * (.030 * (1 - u_(F, 482, 492)))[:, None]; r = None
-    k.hands(fr, "R", [(0, ("W",)), (462, ("W",)), (TOUCH, c, .10), (900, c)], elbow=[-.30, -.30, -.90]); rr = fr.evaluate(k.ts); kn = rr["kneeL"] + np.array([0, .035, .134])
+    k.hands(fr, "R", [(0, ("W",)), (462, ("W",)), (TOUCH, c, .10), (900, c)], elbow=[-.30, -.30, -.90]); fr.key(T(505), elbowR=[-.30, -.30, -.90]); fr.key(T(532), elbowR=[-.70, .15, -.70]); rr = fr.evaluate(k.ts); kn = rr["kneeL"] + np.array([0, .035, .134])
     k.hands(fr, "L", [(0, ("W",)), (464, ("W",)), (489, hp + np.array([.105, -.065, -.010]), .02), (502, hp + np.array([.105, -.065, -.010])), (531, kn, .08), (900, kn)], elbow=[-.30, .70, -.45]); return fr
 
 
 def shot7():
     """his body gives first; then the warmth, from the held hand to the heart"""
     k = Take(7); F, T = k.F, k.T; n = k.n; he = sit(k)
-    k.body(he, [(546, 16, 12, 38, 7, 0), (551, 15, 14, 34, 6, 0), (570, 22, 32, 6, 0, 10), (590, 21, 28, 6, 0, 13), (606, 15, 18, 8, 0, 13), (640, 15, 17, 8, 0, 13)]); he.key(T(551), head_r=0); he.key(T(572), head_r=-13); he.key(T(640), head_r=-14)
-    kr = knee(k, he, "R"); k.hands(he, "R", [(0, kr), (900, kr)], elbow=[-.30, -.70, -.45]); he.key(-20, elbowL=[-.25, .75, -.60]); he.T["handLw"].k.clear(); he.T["handLw"].key(-20, HOLD); he.T["wL"].k.clear(); he.T["wL"].key(-20, 1.0)
+    k.body(he, [(546, 16, 12, 38, 7, 0), (551, 15, 14, 34, 6, 0), (566, 34, 46, 4, 0, 0), (574, 34, 44, 4, 0, 3), (600, 27, 32, -4, 0, 19), (640, 28, 33, -4, 0, 20)]); he.key(T(568), head_r=0); he.key(T(600), head_r=14); he.key(T(640), head_r=15)
+    kr = knee(k, he, "R"); k.hands(he, "R", [(0, kr), (900, kr)], elbow=[-.30, -.70, -.45]); he.key(-20, elbowL=[-.60, .20, -.75]); he.T["handLw"].k.clear(); he.T["handLw"].key(-20, HOLD); he.T["wL"].k.clear(); he.T["wL"].key(-20, 1.0)
     warm = curve([(GLOW, -.05), (574, .45), (590, 1.1), (612, 2.7), (640, 2.7)], F, A.sstep); hb = curve([(574, 0), (581, 1.6), (590, 1.05), (640, 1.05)], F, A.sstep); BT = beat(F - TICK); sp = curve([(GLOW - 1, 0), (GLOW + 3, .8), (604, .6), (614, 0)], F)
     k.done(he, whand="L", deep=np.ones(n), warm=warm, spark=sp, alive=np.clip(hb, 0, 1), beat=hb * BT, snow=k.full(.5))
     fr = sit(k, "quiet", 262, SX); fr.key(-20, hip_h=PEL, footL=[SX + .10, -.40, g + A.ANK], footR=[SX - .10, -.41, g + A.ANK], fyawL=272, fyawR=262)
-    k.body(fr, [(546, 11, 10, -34, -8, 0), (560, 11, 10, -34, -8, 0), (580, 11, 16, -26, -8, 4), (640, 11, 16, -26, -8, 4)]); fr.key(T(560), head_r=0); fr.key(T(584), head_r=7); kn = knee(k, fr, "L"); k.hands(fr, "L", [(0, kn), (900, kn)], elbow=[-.30, .70, -.45]); fr.key(-20, elbowR=[-.30, -.30, -.90]); fr.T["handRw"].k.clear(); fr.T["handRw"].key(-20, HOLD + OVER); fr.T["wR"].k.clear(); fr.T["wR"].key(-20, 1.0)
+    k.body(fr, [(546, 11, 10, -34, -8, 0), (560, 11, 10, -34, -8, 0), (570, 11, 20, -34, -8, 0), (598, 7, 12, -16, -6, -3), (640, 7, 12, -16, -6, -3)]); fr.key(T(574), head_r=0); fr.key(T(606), head_r=11); kn = knee(k, fr, "L"); k.hands(fr, "L", [(0, kn), (900, kn)], elbow=[-.30, .70, -.45]); fr.key(-20, elbowR=[-.70, .15, -.70]); fr.T["handRw"].k.clear(); fr.T["handRw"].key(-20, HOLD + OVER); fr.T["wR"].k.clear(); fr.T["wR"].key(-20, 1.0)
     k.done(fr, beat=curve([(580, 0), (590, 1)], F, A.sstep) * np.roll(BT, 4) * .8, scarf=[(10, 7), .2], snow=k.full(.3)); w = curve([(GLOW, 0), (600, 1)], F, A.sstep); light(k, (HX + .3, 0), warm=.22 + .8 * w, cool=1 - .8 * w, rim=.7 + .3 * w)
-    return k.out(k.camera([(546, (.33, 0, 1.08), 680, -4, 2), (640, (.33, 0, 1.08), 712, -4, 2)], focus=np.tile([HX + .2, -.05, 1.1], (n, 1))), **{**WINTER, "sun": .22 + .6 * w, "fall": .6})
+    return k.out(k.camera([(546, (.33, 0, 1.08), 680, -4, 2), (640, (.33, 0, 1.075), 790, -4, 2)], focus=np.tile([HX + .2, -.05, 1.1], (n, 1))), **{**WINTER, "sun": .22 + .6 * w, "fall": .6})
 
 
 UNITS = {1: lambda: loop(1), 2: shot2, 3: shot3, 4: shot4, 5: shot5, 6: shot6, 7: shot7, 11: lambda: loop(11)}

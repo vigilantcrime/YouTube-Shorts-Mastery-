@@ -6,7 +6,7 @@ from overlay_v12 import Words as W12, PH, PY
 import film7_fine as V
 
 HOOK = {"A": ("How many \u201cI\u2019m fine\u201ds", "until someone asks again?"), "B": ("99 people asked.", "Count who asks again.")}
-PX, PWS = {"FINE": 68, "ASKED AGAIN": 436}, {"FINE": 350, "ASKED AGAIN": 576}
+PX, PWS = {"FINE": 66, "ASKED AGAIN": 454}, {"FINE": 372, "ASKED AGAIN": 560}
 LOW, SAME, EVERY, END = (404, 450), (576, 636), (641, 676), (714, 810)
 
 
@@ -40,8 +40,8 @@ class Words(W12):
         self.text(out, val, "roman", 74, 700, rgb, x0 + pw - 36 - max(wid, fn.getlength("0")) / 2, y0 + PH / 2 + 26 * sc, 1.0, sc)
 
     def __call__(self, out, f):
-        hot = min(1, (f - V.TICK + 1) / 7.0) if f >= V.TICK else 0.0; yy = np.arange(OH, dtype=np.float32); sh = lambda k, c, w: k * np.exp(-((yy - c) / w) ** 4); t = max([np.clip(min((f - a + 6) / 6, (b + 6 - f) / 6), 0, 1) if b < 810 else np.clip((f - a + 6) / 6, 0, 1) for a, b in ((-9, 58), LOW, (SAME[0], EVERY[1]), END)])
-        out *= (1 - np.clip(sh(.30, 335, 110) + sh(.50, 505, 125) * t, 0, .66))[:, None, None]          # soft dark band, so words read over the sky
+        hot = min(1, (f - V.TICK + 1) / 7.0) if f >= V.TICK else 0.0; yy = np.arange(OH, dtype=np.float32); sh = lambda k, c, w: k * np.exp(-((yy - c) / w) ** 2); t = max([np.clip(min((f - a + 6) / 6, (b + 6 - f) / 6), 0, 1) if b < 810 else np.clip((f - a + 6) / 6, 0, 1) for a, b in ((-9, 58), LOW, (SAME[0], EVERY[1]), END)])
+        out *= (1 - np.clip(sh(.16, 335, 150) + sh(.30, 480, 230) * t, 0, .42))[:, None, None]          # soft dark band, so words read over the sky
         self.pill(out, "FINE", f); self.pill(out, "ASKED AGAIN", f, hot)
         self.pair(out, *HOOK[self.v], f, 1, 58, first=True); self.pair(out, "Everyone asked once.", "Nobody asked again.", f, *LOW); self.pair(out, "One person", "asked again.", f, *SAME); self.pair(out, "They had stopped", "every single time.", f, *EVERY); self.pair(out, "Be the one", "who asks again.", f, *END, gold=True)
         fw = font("italic", 30, 400); self.text(out, self.h, "italic", 30, 400, WHITE, 70 + fw.getlength(self.h) / 2, 1228, .5)
