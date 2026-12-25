@@ -57,7 +57,7 @@ class Finish:
         if rgb.shape[1] != W:
             rgb = np.maximum(cv2.resize(rgb, (W, H), interpolation=cv2.INTER_CUBIC), 0); z = cv2.resize(z, (W, H), interpolation=cv2.INTER_NEAREST)
         x = rgb * 1.12; m = np.maximum(Q.cmax(x), 1e-6); x = x * np.where(m < .5, np.minimum((m / .5) ** (-.10), 1.7), 1.0)[..., None]           # a touch of fill in the deep shadows
-        wn = float(V.winter(sh['year'][i])); h = cv2.GaussianBlur(np.clip(1 - np.exp(-np.clip(z - 8.0, 0, 40) / 32), 0, .5).astype(np.float32), (0, 0), 3.0)[..., None]; x = x * (1 - h * .7) + h * (np.array((.46, .37, .25), np.float32) * (1 - wn) + np.array((.24, .30, .40), np.float32) * wn)      # morning air between the trees
+        wn = float(V.winter(sh['year'][i])); h = cv2.GaussianBlur(np.clip(1 - np.exp(-np.clip(z - 8.0, 0, 40) / 36), 0, .40).astype(np.float32), (0, 0), 3.0)[..., None]; x = x * (1 - h * .7) + h * (np.array((.66, .57, .40), np.float32) * (1 - wn) + np.array((.24, .30, .40), np.float32) * wn)      # morning air between the trees
         sf = float(sh['fall'][i]); tt = t / 30.0
         light = cv2.resize(cv2.GaussianBlur(cv2.resize(np.minimum(x, 1.5), (27, 48), interpolation=cv2.INTER_AREA), (0, 0), 1.6), (W, H), interpolation=cv2.INTER_LINEAR)
         if sf > .01:
