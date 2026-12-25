@@ -6,7 +6,7 @@ from multiprocessing import Pool
 from film2_overlay import Words, HOOK
 from film2_grade import lift
 from post import to709
-ap = argparse.ArgumentParser(); ap.add_argument("png"); ap.add_argument("out"); ap.add_argument("--handle", default="@TheStickMaxTV"); ap.add_argument("--cover", type=int, default=505); a = ap.parse_args()
+ap = argparse.ArgumentParser(); ap.add_argument("png"); ap.add_argument("out"); ap.add_argument("--handle", default="@TheStickMaxTV"); ap.add_argument("--cover", type=int, default=590); a = ap.parse_args()
 HERE = os.path.dirname(os.path.abspath(__file__)); W = {}
 
 
