@@ -32,6 +32,14 @@ Turning viewers into followers: same hero, same world and same question format e
 
 Judge a film against others at the same age, in this order: left in the first 3 seconds, share of the film watched, sends and saves per view, then followers gained. High early exits: change frame 1 and the title. Good start but short watch: change the middle. Watched but not sent: change the feeling or the ending.
 
+## The director's standard (from the user, 25 Dec 2026)
+
+- Every shot needs a deliberate composition, movement, light, focus of attention, timing and continuity with its neighbours. If you cannot say in one line what a shot makes the viewer feel, cut it or change it.
+- The picture tells the story. Never use static text, simple zooms or stock transitions in its place.
+- Test before spending: stick preview, one still per shot, ten frames in a row, and only then the full render.
+- Keep what has passed. Repair only the faulty frames, or only the faulty part of the picture.
+- Judge the rendered frames with your eyes, not the code or the log. A clean render of an unattractive film is a failure.
+
 ## Picture
 
 - 1080x1920, 30 fps, about 27 s (810 frames). Full Blender scene on every frame, fixed noise seed, 24 samples plus denoise.
