@@ -458,7 +458,7 @@ def shot10():
     rh = he.evaluate(k.ts); rf = fr.evaluate(k.ts); w = u_(F, 652, MEET + 3); w2 = u_(F, 640, 657); Cf = o + (rf["C"] - o) * CHILD
     for sd, s in (("L", 1), ("R", -1)):                       # small arms round their neck, their arms round the small back
         p = rh["C"] + rh["sp"] * .05 - rh["fb"] * .04 - rh["lb"] * s * .165; fr.T["hand" + sd + "w"].dense(k.ts, o + (p - o) / CHILD); fr.T["w" + sd].dense(k.ts, w); fr.key(0, **{"elbow" + sd: [.1, .9 * s, -.2]})
-        far = Cf + fw_3(fw, .10) + lf_3(lf, .30 * s) + [0, 0, .06]; near = Cf - rf["fb"] * .115 - rf["lb"] * s * .035 - rf["sp"] * (.02 if sd == "L" else .10); m_ = u_(F, 662, MEET + 8)[:, None]
+        far = Cf + fw_3(fw, .10) + lf_3(lf, .30 * s) + [0, 0, .06]; So = rh["C"] + lf_3(lf, .11 * s); d_ = far - So; far = So + d_ * np.minimum(1, .53 / np.linalg.norm(d_, axis=1))[:, None]; near = Cf - rf["fb"] * .115 - rf["lb"] * s * .035 - rf["sp"] * (.02 if sd == "L" else .10); m_ = u_(F, 662, MEET + 8)[:, None]
         he.T["hand" + sd + "w"].dense(k.ts, far * (1 - m_) + near * m_ + lf_3(lf, s) * (.07 * np.sin(math.pi * m_))); he.T["w" + sd].dense(k.ts, w2); he.key(0, **{"elbow" + sd: [.05, 1.3 * s, -.15]})
     warm = curve([(MEET, -.05), (674, .45), (688, 1.3), (702, 2.7)], F, A.sstep); hb = curve([(670, 0), (677, 1.6), (685, 1)], F, A.sstep); BT = beat(F - MEET)
     k.done(he, whand="B", warm=warm, spark=curve([(MEET, 0), (MEET + 4, .8), (690, .5), (700, 0)], F), alive=np.clip(hb, 0, 1), beat=hb * BT * .9, scarf=[(12, 8), .4], snow=curve([(634, .8), (690, .25)], F))
