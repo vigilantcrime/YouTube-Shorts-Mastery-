@@ -7,7 +7,7 @@ import film4_year as V, body_v12 as B, anim as A
 from film4_overlay import Words
 from post import to709
 ap = argparse.ArgumentParser(); ap.add_argument("png"); ap.add_argument("out"); ap.add_argument("--handle", default="@TheStickMaxTV"); ap.add_argument("--cover", type=int, default=30); ap.add_argument("--still", help="f1,f2: only these frames, as pictures"); a = ap.parse_args()
-HERE = os.path.dirname(os.path.abspath(__file__)); WD = {}; LIFT = .84        # a gentle lift for phones in daylight: median near 50
+HERE = os.path.dirname(os.path.abspath(__file__)); WD = {}; LIFT = .78        # a gentle lift for phones in daylight: median near 50
 
 
 def load(p):
