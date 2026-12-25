@@ -1,0 +1,25 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "node scripts/build.mjs",
+  "outputDirectory": "public",
+  "installCommand": "true",
+  "framework": null,
+  "functions": {
+    "api/checkout.js": { "maxDuration": 15, "includeFiles": "site.config.json" },
+    "api/deliver.js": { "maxDuration": 15, "includeFiles": "{vault/**,site.config.json}" }
+  },
+  "headers": [
+    { "source": "/(.*)", "headers": [
+      { "key": "X-Content-Type-Options", "value": "nosniff" },
+      { "key": "X-Frame-Options", "value": "DENY" },
+      { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+      { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=()" }
+    ] },
+    { "source": "/delivered.html", "headers": [
+      { "key": "Referrer-Policy", "value": "no-referrer" },
+      { "key": "X-Robots-Tag", "value": "noindex" },
+      { "key": "Cache-Control", "value": "no-store" }
+    ] },
+    { "source": "/(film|fonts|img)/(.*)", "headers": [ { "key": "Cache-Control", "value": "public, max-age=604800, stale-while-revalidate=2592000" } ] }
+  ]
+}

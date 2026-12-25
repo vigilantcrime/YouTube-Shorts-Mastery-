@@ -1,0 +1,6 @@
+public/
+node_modules/
+.env*
+!.env.example
+.vercel/
+*.key
