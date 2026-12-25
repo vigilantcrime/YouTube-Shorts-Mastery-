@@ -120,8 +120,8 @@ def light(k, c, warm=1.0, cool=.35, rim=1.0, back=1.0, side=-1, gold=1.0):
 
 
 # ------------------------------------------------------------------ the two of them
-STOP = np.array([3.99, 1.25, 1.565])
-VIA1, VIA2 = np.array([4.50, 1.18, 1.36]), np.array([4.32, 1.24, 1.62])             # its way there: round the hourglass, never through it                                # the seller's free hand: palm out, over the hourglass, towards the buyer
+OFFER = np.array([4.350, 1.135, 1.130])                            # the seller's free hand: low, elbow at the body, open beside the hourglass: this, for that
+SEL_EL, OLD_EL = [-.55, -.12, -.72], [-.90, 0, -.40]             # elbow while it offers / while it rests
 LREST, RREST = np.array([4.68, 1.09, 1.19]), np.array([4.47, 1.16, TOP + .064])
 
 
@@ -169,7 +169,7 @@ def loop(u):
     k.hands(he, "L", [(-112, ("W",)), (64, ("W",))])
     se = seller(k, [(-151, 26, 34, -8, 0), (-122, 25, 32, -8, 0), (-102, 25, 30, -8, 0), (-88, 20, 12, -63, 0), (-70, 20, 12, -63, 0), (-52, 23, 12, -63, 4), (-30, 22, 12, -63, 3), (-14, 26, 13, -63, 5), (4, 23, 13, -63, 4), (12, 26, 14, -63, 6), (40, 23, 15, -63, 3), (52, 24, 27, -40, 2), (64, 24, 28, -38, 2)])
     add(se, k, "head_y", shake(F, -44, 6, 12)); r = se.evaluate(k.ts); H = r["H"]
-    k.hands(se, "R", [(-151, RREST), (-76, RREST), (-66, VIA1), (-59, VIA2), (-50, STOP + [.02, 0, 0]), (-32, STOP + [.03, .01, 0]), (-14, STOP + [-.03, .01, .05]), (3, STOP), (11, STOP + [-.04, -.01, .04]), (22, STOP + [-.03, -.01, .03]), (44, STOP + [-.03, -.02, -.01]), (64, STOP + [0, 0, -.05])], elbow=[-.90, 0, -.40])
+    k.hands(se, "R", [(-151, RREST), (-76, RREST), (-54, OFFER + [0, 0, .01], .02), (-32, OFFER + [.01, .01, -.01]), (-14, OFFER + [0, -.02, .02]), (3, OFFER), (11, OFFER + [0, -.025, .02]), (22, OFFER + [0, -.02, .015]), (44, OFFER + [0, 0, -.005]), (64, OFFER + [.01, .01, -.015])], elbow=OLD_EL); se.key(T(-76), elbowR=OLD_EL); se.key(T(-54), elbowR=SEL_EL)
     lft = r["lb"]; k.hands(se, "L", [(-151, H + lft * .27 - r["hf"] * .10 + Z * .02), (-143, H + lft * .26 - r["hf"] * .08 + Z * .06), (-126, H + lft * .25 + r["hf"] * .13 + Z * .05, .03), (-104, LREST, .03), (6, LREST), (14, LREST + [.03, .02, -.03]), (23, LREST + [-.09, -.03, .10]), (36, LREST, .02), (64, LREST)], elbow=[-.25, .55, -.8])
     # the coin: from the seller's fingers in a high arc into his open hand
     a, b0 = LREST + [-.10, -.05, .17], hR + Z * .072; q = np.clip((F - 20) / (T1 - 20.0), 0, 1)[:, None]; p = a * (1 - q) + b0 * q + Z * (4 * .30 * q * (1 - q)); spin = (F - 20) * .95
@@ -188,7 +188,7 @@ def shot2():
     up = Z * .055; k.hands(he, "R", [(60, [3.92, .90, 1.10]), (76, m + up + [-.085, -.02, .008], .05), (80, m + up + [-.085, -.02, .008]), (94, h + up + [-.075, -.02, .016]), (110, h + up + [-.075, -.02, .016])], elbow=[-.30, -.65, -.70])
     k.x["_"] = 0; k.hands(he, "L", [(60, np.array([3.87, 1.12, TOP + .066])), (84, np.array([3.87, 1.12, TOP + .066])), (98, h + up + [-.06, .09, .07], .05), (110, h + up + [-.06, .09, .07])])
     se = seller(k, [(65, 25, 24, -40, 3), (76, 27, 20, -63, 5), (90, 24, 13, -63, 4), (110, 23, 14, -63, 3)]); add(se, k, "head_y", shake(F, 84, 110, 9))
-    k.hands(se, "R", [(60, STOP), (72, STOP + [.05, .05, -.02]), (80, STOP + [.05, .06, -.02]), (94, STOP + [-.03, -.01, .0]), (110, STOP + [-.03, -.01, .0])], elbow=[-.90, 0, -.40])
+    k.hands(se, "R", [(60, OFFER), (72, OFFER + [0, .06, .01]), (80, OFFER + [0, .06, .01]), (94, OFFER + [0, -.02, .015]), (110, OFFER + [0, -.01, .005])], elbow=SEL_EL)
     k.hands(se, "L", [(60, a + [.095, .02, .068]), (63, a + [.095, .02, .068]), (75, m + [.115, .06, .070]), (79, m + [.13, .07, .08]), (93, LREST, .04), (110, LREST)], elbow=[-.25, .55, -.8])
     k.coin(flat([3.84, .81, TOP + CT / 2], n), flat([0, 0, 1], n), np.ones(n, bool)); light(k, (4.0, 1.1), warm=.95, cool=.35, side=-1); BT = beat(F)
     k.done(he, alive=np.ones(n), beat=BT * .75, gold=curve([(65, .094), (93, .094), (107, .150)], F), ghand="R"); seller_done(k, se)
@@ -204,7 +204,7 @@ def shot3():
     for sd, s in (("R", -1), ("L", 1)):
         k.hands(he, sd, [(108, [3.98, .95 + .14 * s, 1.14]), (120, gr(m, s) + [.0, 0, .07], .02), (125, gr(m, s)), (141, gr(h, s)), (145, gr(h, s) + Z * .012), (150, gr(h, s)), (156, gr(h, s))], elbow=[-.30, -.70 if sd == "R" else .70, -.55])
     se = seller(k, [(111, 27, 22, -42, 3), (121, 29, 20, -44, 5), (132, 26, 16, -63, 6), (156, 24, 17, -63, 3)]); add(se, k, "head_y", shake(F, 128, 156, 10))
-    k.hands(se, "R", [(108, STOP + [.04, .04, 0]), (117, STOP + [.08, .10, -.0]), (126, STOP + [.08, .10, -.0]), (140, STOP + [-.05, -.01, .0]), (148, STOP + [-.02, 0, .0]), (156, STOP + [-.04, -.01, .0])], elbow=[-.90, 0, -.40])
+    k.hands(se, "R", [(108, OFFER + [0, .03, -.005]), (117, OFFER + [0, .03, -.01]), (126, OFFER + [0, .03, -.01]), (140, OFFER + [0, -.02, .015]), (148, OFFER), (156, OFFER + [0, -.01, .01])], elbow=SEL_EL)
     k.hands(se, "L", [(108, a + [.17, .06, .07]), (110, a + [.17, .06, .07]), (121, m + [.18, .07, .07]), (125, m + [.21, .08, .10]), (140, LREST, .04), (156, LREST)], elbow=[-.25, .55, -.8])
     k.coin(flat([3.84, .81, TOP + CT / 2], n), flat([0, 0, 1], n), np.ones(n, bool)); light(k, (4.0, 1.1), warm=.9, cool=.4, side=-1); BT = beat(F)
     k.done(he, alive=np.ones(n), beat=BT * .7, gold=curve([(111, .150), (139, .150), (153, .215)], F), ghand="R"); seller_done(k, se)
@@ -231,7 +231,7 @@ def shot4():
     gd = curve([(157, .215), (330, 1.0)], F, lambda v: np.clip(v, 0, 1) ** 1.15); hb = curve([(200, 1), (268, 0)], F, A.sstep); sn = curve([(215, 0), (360, .55)], F, lambda v: np.clip(v, 0, 1))
     k.done(he, alive=np.ones(n), beat=beat(F) * .7 * hb, gold=gd, ghand="R", snow=sn)
     se = seller(k, [(157, 24, 17, -63, 3), (300, 24, 20, -63, 3), (376, 25, 26, -44, 2)]); add(se, k, "head_y", shake(F, 175, 350, 7, 22))
-    k.hands(se, "R", [(157, STOP), (330, STOP), (344, STOP), (354, VIA2), (362, VIA1), (374, RREST)], elbow=[-.90, 0, -.40]); tl = 2 * np.pi * (F - 160) / 15
+    k.hands(se, "R", [(157, OFFER), (344, OFFER), (370, RREST)], elbow=SEL_EL); se.key(T(344), elbowR=SEL_EL); se.key(T(370), elbowR=OLD_EL); tl = 2 * np.pi * (F - 160) / 15
     k.hands(se, "L", [(157, LREST + np.stack([-.10 * (.5 - .5 * np.cos(tl)), -.03 * (.5 - .5 * np.cos(tl)), .05 * np.sin(tl)], -1) * (1 - u(350, 366))[:, None])], elbow=[-.25, .55, -.8]); seller_done(k, se)
     # those who love him: they wait, they call, they go
     one = np.ones(n); wait = []
@@ -322,8 +322,8 @@ def shot6():
     pin = pt - A.unit(HG + Z * .20 - pt) * (.045 * (1 - tp))[:, None]
     k.hands(he, "R", [(437, ("W",)), (451, gr(-1), .03), (482, gr(-1)), (496, pin, .08), (518, pin), (529, NEARH)], elbow=[-.30, -.70, -.55]); k.hands(he, "L", [(437, ("W",)), (451, gr(1), .03), (482, gr(1)), (498, np.array([3.84, 1.05, TOP + .066]), .03), (530, np.array([3.84, 1.05, TOP + .066]))], elbow=[-.30, .70, -.55])
     k.done(he, alive=np.ones(n), gold=np.ones(n), ghand="R", snow=k.full(.55))
-    se = seller(k, [(437, 25, 28, -44, 2), (456, 24, 30, -30, 2), (480, 23, 26, -28, 0), (500, 22, 16, -63, 0), (512, 22, 14, -63, 0), (530, 22, 14, -63, 0)]); add(se, k, "head_y", shake(F, 505, 531, 15, 12)); no = STOP + [.03, .02, .02] + shake(F, 506, 530, 1, 11)[:, None] * [.075, -.02, 0]
-    k.hands(se, "R", [(437, RREST + [.01, .05, 0]), (484, RREST + [.01, .05, 0]), (492, VIA1), (498, VIA2), (506, no), (530, no)], elbow=[-.90, 0, -.40]); k.hands(se, "L", [(437, LREST + [0, 0, -.16])]); seller_done(k, se)
+    se = seller(k, [(437, 25, 28, -44, 2), (456, 24, 30, -30, 2), (480, 23, 26, -28, 0), (500, 22, 16, -63, 0), (512, 22, 14, -63, 0), (530, 22, 14, -63, 0)]); add(se, k, "head_y", shake(F, 505, 531, 15, 12)); no = OFFER + [.035, -.01, .015] + shake(F, 506, 530, 1, 11)[:, None] * [.035, 0, 0]
+    k.hands(se, "R", [(437, RREST + [.01, .05, 0]), (484, RREST + [.01, .05, 0]), (503, no, .02), (530, no)], elbow=OLD_EL); se.key(T(484), elbowR=OLD_EL); se.key(T(503), elbowR=SEL_EL); k.hands(se, "L", [(437, LREST + [0, 0, -.16])]); seller_done(k, se)
     light(k, (3.9, 1.1), warm=.18, cool=1.0, rim=.9, back=.35)
     return k.out(k.camera([(437, (4.00, 1.02, 1.36), 590, 0, 6), (530, (4.02, 1.02, 1.37), 625, 0, 6)], focus=flat([3.95, 1.05, 1.5], n), fstop=1.0), **{**COLD, "heapLp": PUSH * q})
 
@@ -337,7 +337,7 @@ def shot7():
     k.hands(he, "L", [(531, np.array([3.84, 1.05, TOP + .066])), (574, FARH), (587, np.array([3.93, 1.04, 1.40])), (597, pr(r), .04), (622, pr(r))], elbow=[-.05, .75, -.65])
     k.done(he, alive=np.ones(n), gold=np.ones(n), ghand="R", snow=k.full(.55))
     se = seller(k, [(531, 22, 14, -63, 0), (538, 24, 24, -40, 0), (552, 14, 4, -44, 0), (560, 12, 2, -44, 0), (586, 12, 4, -44, 0), (597, 16, 30, 20, 8), (606, 16, 30, 20, 8), (615, 13, 6, -44, 0), (622, 13, 6, -44, 0)]); se.key(T(531), head_y=-63)
-    k.hands(se, "R", [(531, STOP + [.05, .01, 0]), (538, VIA2), (546, VIA1), (554, RREST + [.01, .05, 0]), (570, RREST + [.01, .05, 0]), (590, RREST + [0, .05, 0]), (622, RREST + [0, .05, 0])], elbow=[-.90, 0, -.40]); r = se.evaluate(k.ts); H = r["H"]
+    k.hands(se, "R", [(531, OFFER + [.035, -.01, .015]), (552, RREST + [.01, .05, 0]), (570, RREST + [.01, .05, 0]), (590, RREST + [0, .05, 0]), (622, RREST + [0, .05, 0])], elbow=SEL_EL); se.key(T(531), elbowR=SEL_EL); se.key(T(552), elbowR=OLD_EL); r = se.evaluate(k.ts); H = r["H"]
     hd = lambda a, b, c: H + r["lb"] * a + r["hf"] * b + r["hu"] * c
     k.hands(se, "L", [(531, LREST - Z * .16), (533, LREST - Z * .16), (543, hd(.20, .16, .08), .02), (556, hd(.25, -.12, .06), .02), (570, LREST - Z * .12), (584, LREST - Z * .12), (597, pr(r), .05), (622, pr(r))], elbow=[-.05, .75, -.65])
     seller_done(k, se, hood=curve([(543, 0), (560, 1.0)], F)); w = curve([(G_, 0), (G_ + 14, 1)], F, A.sstep); light(k, (3.95, 1.1), warm=.18 + .35 * w, cool=1.0, rim=.9, back=.35 + .4 * w)

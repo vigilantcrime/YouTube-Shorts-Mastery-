@@ -3,6 +3,7 @@ import sys, os, json, numpy as np, cv2
 from multiprocessing import Pool
 import film4_finish as FN, post as Q
 P, OLD, NEW = sys.argv[1:4]; HERE = os.path.dirname(os.path.abspath(__file__)); RECT = json.load(open(f"{HERE}/farm/film4_rects.json")); ST = {}
+CAP = float(os.environ.get("CAP", 2.5))
 ramp = np.concatenate([np.linspace(0, 1.2, 1500), np.linspace(1.21, 40, 1500)]).astype(np.float32)
 
 
@@ -12,7 +13,8 @@ def fwd(x):
 
 def one(f):
     if not ST: cv2.setNumThreads(1); ST["F"] = FN.Finish(None); ST["lut"] = fwd(ramp)
-    fn = ST["F"]; old = cv2.imread(f"{OLD}/{f:04d}.png")[..., ::-1]; g = old.astype(np.float32) / 255 / fn.vig; x = np.interp(g, ST["lut"], ramp).astype(np.float32); z = np.full((1920, 1080), 6.0, np.float32); m = np.zeros((1920, 1080), np.float32); d = np.load(f"{P}/{f:04d}.npz")
+    fn = ST["F"]; old = cv2.imread(f"{OLD}/{f:04d}.png")[..., ::-1]; g = old.astype(np.float32) / 255 / fn.vig; x = np.minimum(np.interp(g, ST["lut"], ramp), CAP).astype(np.float32);        # clipped highlights must not be blown up: they would add a false red glow
+    z = np.full((1920, 1080), 6.0, np.float32); m = np.zeros((1920, 1080), np.float32); d = np.load(f"{P}/{f:04d}.npz")
     for k, (x0, y0, x1, y1) in enumerate(RECT[str(f)]):
         c = d[f"c{k}"].astype(np.float32); assert c.shape[:2] == (y1 - y0, x1 - x0), (f, c.shape, x0, y0, x1, y1); x[y0:y1, x0:x1] = c; z[y0:y1, x0:x1] = d[f"z{k}"]
         e = np.full(c.shape[:2], 99.0, np.float32); yy, xx = np.mgrid[0:y1 - y0, 0:x1 - x0]
