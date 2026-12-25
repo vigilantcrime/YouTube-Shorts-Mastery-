@@ -7,7 +7,7 @@ import film4_year as V, body_v12 as B, anim as A
 from film4_overlay import Words
 from post import to709
 ap = argparse.ArgumentParser(); ap.add_argument("png"); ap.add_argument("out"); ap.add_argument("--handle", default="@TheStickMaxTV"); ap.add_argument("--cover", type=int, default=30); ap.add_argument("--still", help="f1,f2: only these frames, as pictures"); a = ap.parse_args()
-HERE = os.path.dirname(os.path.abspath(__file__)); WD = {}
+HERE = os.path.dirname(os.path.abspath(__file__)); WD = {}; LIFT = .84        # a gentle lift for phones in daylight: median near 50
 
 
 def load(p):
@@ -45,7 +45,7 @@ def one(q):
     f, v = q
     if v not in WD:
         cv2.setNumThreads(1); WD[v] = Words(a.handle, v)
-    im = raw(f); WD[v](im, f); return (np.clip(im, 0, 1) * 255 + .5).astype(np.uint8)
+    im = np.ascontiguousarray(np.clip(raw(f), 0, 1) ** LIFT).astype(np.float32); WD[v](im, f); return (np.clip(im, 0, 1) * 255 + .5).astype(np.uint8)
 
 
 def enc(out, wav, src=None):
@@ -68,4 +68,4 @@ if __name__ == "__main__":
                 e.stdin.write(b.tobytes())
             e.stdin.close(); assert e.wait() == 0
     subprocess.run(enc(f"{a.out}/film4_effects-only.mp4", f"{HERE}/out/film4/sfx_only.wav", f"{a.out}/film4_A.mp4"), check=True); cv2.imwrite(f"{a.out}/cover.png", one((a.cover, "A"))[..., ::-1])
-    open(f"{a.out}/caption.txt", "w").write("Would you sell one year of your life? Tell me the price.\n")
+    open(f"{a.out}/caption.txt", "w").write("How much gold for one year of your life?\nSend this to someone who never stops working.\nFollow for the next question.\n")
