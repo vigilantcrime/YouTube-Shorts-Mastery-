@@ -1,21 +1,25 @@
-"""Which part of a frame changes with the new grip: python film2_patch_rects.py OLD_MODULE_DIR  -> farm/film2_rects.json"""
+"""Which part of every frame differs from the version already drawn: python film2_patch_rects.py OLD_MODULE_DIR  -> farm/film2_rects.json"""
 import sys, json, numpy as np
 import film2_sorrys as V, body_v12 as B
 sys.path.append(sys.argv[1]); import film2_sorrys_old as O
-out = {}; UP = 45; DN = 80
-def pts(sh, i, ch, fl, who="he"):
-    ac = next(a for a in sh["actors"] if a["name"] == who); P = [(p, B.R0[j]) for j in ch for e in range(max(i - 1, 0), min(i + 2, sh["n"])) for p in (ac["a"][e, j], ac["b"][e, j])]
-    P += [(p["p"][e] + p["d_"][e] * s, .09 if s > 0 else .03) for p in fl for e in range(max(i - 1, 0), min(i + 2, sh["n"])) for s in (V.ST0, V.ST1)]
-    return [(V.project(sh, i, p), r) for p, r in P]
-from mathutils import Quaternion, Vector
-for f in list(range(1, 211)) + list(range(601, 718)):
-    who = "mender" if 601 <= f < 706 else "he"; u = next(k for k, (a, b) in V.RANGE.items() if a <= f <= b); n, o = V.unit(u), O.unit(u); i = f - V.RANGE[u][0] + n.get("off", 0); h = [next(a for a in s["actors"] if a["name"] == who) for s in (n, o)]
-    e = np.abs(h[0]["a"][i] - h[1]["a"][i]).max(1) + np.abs(h[0]["b"][i] - h[1]["b"][i]).max(1); ch = [j for j in range(15) if e[j] > .002]; fl = [], []
-    for p, q in zip([p for p in n["props"] if p["kind"] in ("flower", "hammer")], [p for p in o["props"] if p["kind"] in ("flower", "hammer")]):
-        if np.abs(p["p"][i] - q["p"][i]).max() + np.abs(p["q"][i] - q["q"][i]).max() > .002:
-            for l, x in zip(fl, (p, q)): x["d_"] = np.array([Quaternion(z) @ Vector((0, 0, 1)) for z in x["q"]]); l.append(x)
-    P = pts(n, i, ch, fl[0], who) + pts(o, i, ch, fl[1], who)
+from scipy.spatial.transform import Rotation as Rt
+SIDE_, UP, DN = 56, 48, 80; out = {}
+EXT = dict(flower=[((0, 0, V.ST0), .02), ((0, 0, V.ST1), .10)], hammer=[((0, 0, -.08), .03), ((0, -.09, .235), .03), ((0, .07, .235), .03)], picket=[((0, 0, 0), .06), ((0, 0, 1), .06)], gframe=[((0, 0, 0), .05), ((.8, 0, 1), .05)], shard=[((0, 0, 0), .03)])
+def body(s, ac, i, js): return [(p, B.R0[j]) for j in js for e in range(max(i - 1, 0), min(i + 2, s["n"])) for p in (ac["a"][e, j], ac["b"][e, j])]
+def prop(s, p, i): return [(p["p"][e] + Rt.from_quat(np.roll(p["q"][e], -1)).as_matrix() @ np.array(v), r) for e in range(max(i - 1, 0), min(i + 2, s["n"])) for v, r in EXT[p["kind"]]]
+for f in range(1, 811):
+    u = next(k for k, (a, b) in V.RANGE.items() if a <= f <= b); n, o = V.unit(u), O.unit(u); i = f - V.RANGE[u][0] + n.get("off", 0); P = []
+    for a in n["actors"]:
+        b = next(x for x in o["actors"] if x["name"] == a["name"])
+        if "vis" in a and not (a["vis"][i] or b["vis"][i]): continue
+        d = np.abs(a["a"][i] - b["a"][i]).max(1) + np.abs(a["b"][i] - b["b"][i]).max(1); js = np.where(d > .002)[0]
+        for s, x in ((n, a), (o, b)): P += body(s, x, i, js)
+    assert len(n["props"]) == len(o["props"])
+    for a, b in zip(n["props"], o["props"]):
+        if not (a["vis"][i] or b["vis"][i]) or np.abs(a["p"][i] - b["p"][i]).max() + min(np.abs(a["q"][i] - b["q"][i]).max(), np.abs(a["q"][i] + b["q"][i]).max()) < .002: continue
+        P += prop(n, a, i) + prop(o, b, i)
     if not P: continue
-    R = [(q[0], q[1], r * 1920 * n["cam"]["lens"][i] / 36 / q[2]) for q, r in P]; b = [min(x - r for x, y, r in R) - UP, min(y - r for x, y, r in R) - UP, max(x + r for x, y, r in R) + UP, max(y + r for x, y, r in R) + DN]
-    c = lambda v, m: int(np.clip(v, 0, m)); out[f] = [c(b[0] // 8 * 8, 1080), c(b[1] // 8 * 8, 1920), c(b[2] // 8 * 8 + 8, 1080), c(b[3] // 8 * 8 + 8, 1920)]
-json.dump(out, open("farm/film2_rects.json", "w"), separators=(",", ":")); a = [(r[2] - r[0]) * (r[3] - r[1]) / 1080 / 1920 for r in out.values()]; print(len(out), "frames, share of the picture %.0f%%, most %.0f%%" % (100 * np.mean(a), 100 * max(a)), out[1], out[180])
+    R = [(q[0], q[1], r * 1920 * n["cam"]["lens"][i] / 36 / q[2]) for p, r in P for q in [V.project(n, i, p)]]; b = [min(x - r for x, y, r in R) - SIDE_, min(y - r for x, y, r in R) - UP, max(x + r for x, y, r in R) + SIDE_, max(y + r for x, y, r in R) + DN]
+    c = lambda v, m: int(np.clip(v, 0, m)); r = [c(b[0] // 8 * 8, 1080), c(b[1] // 8 * 8, 1920), c(b[2] // 8 * 8 + 8, 1080), c(b[3] // 8 * 8 + 8, 1920)]
+    out[f] = [0, 0, 1080, 1920] if u in (9, 10, 11) or (r[2] - r[0]) * (r[3] - r[1]) > .6 * 1080 * 1920 else r
+json.dump(out, open("farm/film2_rects.json", "w"), separators=(",", ":")); ar = {f: (r[2] - r[0]) * (r[3] - r[1]) / 1080 / 1920 for f, r in out.items()}; fr = sorted(out); print(len(out), "frames; not:", [x for x in range(1, 811) if x not in out][:3], "sum", sum(ar.values())); print({k: (round(np.mean([ar.get(f, 0) for f in range(a, b + 1)]), 2)) for k, (a, b) in V.RANGE.items()}, fr[0])

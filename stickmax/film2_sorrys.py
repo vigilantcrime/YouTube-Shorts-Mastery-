@@ -53,7 +53,7 @@ def _rot(ax, deg):
     return np.array([[1, 0, 0], [0, c, -s], [0, s, c]]) if ax == "x" else (np.array([[c, 0, s], [0, 1, 0], [-s, 0, c]]) if ax == "y" else np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]]))
 
 
-GROUND = {2: ((3.02, 2.36, g + .014), 8), 3: ((2.98, 2.17, g + .014), -12), 4: ((3.30, 2.50, g + .014), 20)}      # where the pickets lie: centre, angle
+GROUND = {2: ((3.02, 2.36, g + .014), 8), 3: ((2.98, 2.17, g + .014), -12), 4: ((2.90, 2.00, g + .014), -10)}      # where the pickets lie: centre, angle
 
 
 def gate_pose(f):
@@ -161,34 +161,65 @@ def set_heart(k, hits, f0=None):
 
 
 # ------------------------------------------------------------------ the quiet one
-def hammer_time(F, taps, raise_=8):
+IDLE = .10
+
+
+def hammer_time(F, taps):
     """0 = hammer drawn back, 1 = on the nail"""
-    s = np.zeros(len(F)) + .25
+    s = np.full(len(F), IDLE); last = -1e9
     for t in taps:
-        s = np.maximum(s * (np.abs(F - t) > 60), 0) if False else s
-        up = u_(F, t - raise_ - 5, t - 5); dn = np.clip((F - (t - 4)) / 4.0, 0, 1) ** 2; m = (F >= t - raise_ - 5) & (F <= t); s[m] = (s[m] * (1 - up[m])) * (1 - dn[m]) + dn[m]
-        m = (F > t); s[m] = 1 - .75 * u_(F[m], t + 1, t + 9)
+        t0 = max(t - 13, last + 1); m = F >= t0; v0 = 1.0 if last > 0 and t0 == last + 1 else IDLE; up = u_(F[m], t0, t - 5); dn = np.clip((F[m] - (t - 5)) / 5.0, 0, 1) ** 2; s[m] = v0 * (1 - up) * (F[m] < t - 5) + dn
+        m = F > t; s[m] = 1 - (1 - IDLE) * u_(F[m], t + 1, t + 9); last = t
     return s
 
 
-def mender(k, taps=(), pick=4, nz=.74, squat=1.0, hold=None, name="mender", keys=None, ham=True, warm=None, back=None):
-    """kneels at the gate, hammer in the near hand, the other hand on the wood"""
-    F, ts = k.F, k.ts; x, y, yaw = MEND; c = k.char(name, x, y, yaw); c.feet_at(0, x, y, yaw, width=.12)
-    q = np.broadcast_to(np.asarray(squat, float), k.n)
-    c.T["hip_h"].dense(ts, A.STAND_H + (.50 - A.STAND_H) * q); c.T["hip_off"].dense(ts, np.stack([-.13 * q, 0 * q, 0 * q], -1)); c.T["lean"].dense(ts, 4 + 23 * q); c.T["head_p"].dense(ts, 14 + 6 * q); c.key(0, head_y=8)
-    if keys:
-        keys(c)
-    G = [gate_pose(f)[:2] for f in F]; nail = np.array([o + M @ np.array([PICK[4], -.038, nz]) for o, M in G]); s = hammer_time(F, taps) if len(taps) else np.full(k.n, .3)
-    ds = A.unit(np.array([-.55, .60, .30])); du = A.unit(np.array([.25, -.05, 1.0])); d = A.unit(du + (ds - du) * s[:, None])
-    on = nail - ds * .235 - np.cross(ds, [0, 0, 1.0]) * 0 - np.array([0, .045, 0]); off = np.array([3.47, 2.30, 1.17 - .0]) + (np.array([0, 0, .25]) * (1 - q)[:, None]); pos = off + (on - off) * s[:, None]
-    c.T["handLw"].dense(ts, pos); c.key(0, wL=1.0, elbowL=[-.1, .7, -.6])
-    hr = np.array([o + M @ np.array([PICK[5] + .02, -.10, .50]) for o, M in G]) if hold is None else np.broadcast_to(np.asarray(hold, float), (k.n, 3))
-    c.T["handRw"].dense(ts, hr); c.key(0, wR=1.0, elbowR=[-.1, -.7, -.6])
-    if back is not None:
-        back(c)
+KNEEL = dict(hip=.491, back=-.314, front=.44, heel=.155, toe=-60.0)      # one knee down (toes tucked), the other foot flat, that knee at a right angle
+KN = np.array([3.62, 2.20]); YAW = MEND[2]             # where the hips are while he kneels
+FW = np.array([math.cos(math.radians(YAW)), math.sin(math.radians(YAW))]); LV = np.array([-FW[1], FW[0]])
+HF, HH_ = .066, .235                                   # hammer: striking face and height of the head on the handle
+
+
+def mat(d, n):
+    """hammer matrix: handle along d, striking face towards n"""
+    d = A.unit(np.asarray(d, float)); n = np.asarray(n, float); n = A.unit(n - np.sum(n * d, -1, keepdims=True) * d); return np.stack([np.cross(n, d), n, d], -1)
+
+
+def turn(M0, M1, e):
+    """shortest turn between two matrices, e = 0..1 per frame"""
+    from scipy.spatial.transform import Rotation as R
+    a, b = R.from_matrix(M0), R.from_matrix(M1); return (R.from_rotvec((b * a.inv()).as_rotvec() * np.asarray(e)[:, None]) * a).as_matrix()
+
+
+TOP = (.22, .30, .15)                                  # hand at the top of the swing: ahead, to the near side, up from the shoulders
+D_TOP, N_TOP = (-.10, -.42, .90), (-.25, .85, .42)
+D_HIT = (-.86, .06, .50)
+
+
+def kneel(c, k, KN=KN):
+    """the still pose: every contact with the ground is exact"""
+    c.T["breathe"].k.clear(); c.key(0, breathe=0.0, hip_h=KNEEL["hip"], lean=15, head_p=15, head_y=10, koL=0)
+    c.key(0, footL=np.r_[KN + FW * KNEEL["back"] + LV * .085, g + KNEEL["heel"]], fpitchL=KNEEL["toe"], footR=np.r_[KN + FW * KNEEL["front"] - LV * .10, g + A.ANK], fpitchR=0.0, fyawL=YAW, fyawR=YAW)
+
+
+def mender(k, taps=(), pick=4, nz=.74, keys=None, ham=True, warm=None, back=None, at=KN):
+    """kneels at the gate, hammer in the near hand, the other hand holds the top of the plank.  pick: a number, or [(frame, number), ...]"""
+    F, ts = k.F, k.ts; c = k.char("mender", *at, YAW); c.T["koL"] = A.Track(0.0); kneel(c, k, at)
+    if keys: keys(c)
+    G = [gate_pose(f) for f in F]; st = [gate_state(f)[2] for f in F]
+    def spot(i, q, z, dy, rail=False):                             # a point on plank i (or on the frame while the plank is not up)
+        o, M, P = G[q]; on = i not in LOOSE or st[q][LOOSE.index(i)] >= .999; p, R = P[i] if on else (o + M @ np.array([PICK[i], -.022, 0]), M)
+        if rail and not on: z, dy = NAIL_Z[1], -.080        # no plank there yet: the hand rests on the bare rail
+        return p + R @ np.array([0, dy, z])
+    pk = [(0, pick)] if np.isscalar(pick) else pick; mix = lambda fn: sum((np.array([fn(i, q) for q in range(k.n)]) * ((u_(F, f - 4, f + 4) if j else np.ones(k.n)) * (1 - (u_(F, pk[j + 1][0] - 4, pk[j + 1][0] + 4) if j + 1 < len(pk) else 0)))[:, None]) for j, (f, i) in enumerate(pk))
+    nail = mix(lambda i, q: spot(i, q, nz, -.0170)); hr = mix(lambda i, q: spot(i, q, nz + .203, -.011 - .084, True))
+    s = hammer_time(F, taps) if len(taps) else np.full(k.n, IDLE); r0 = c.evaluate(ts)
+    M1 = np.tile(mat(D_HIT, (0, 1, 0)), (k.n, 1, 1)); M0 = np.tile(mat(D_TOP, N_TOP), (k.n, 1, 1)); M = turn(M0, M1, s)
+    on = nail - np.einsum("nij,j->ni", M1, np.array([0, HF, HH_])); top = r0["S"] + r0["fb"] * TOP[0] + r0["lb"] * TOP[1] + Z * TOP[2]
+    pos = top + (on - top) * s[:, None] + (np.array([-.02, -.05, .02])) * np.sin(np.pi * s)[:, None]
+    c.T["handLw"].k.clear(); c.T["handLw"].dense(ts, pos); c.key(0, wL=1.0, elbowL=[-.35, .75, -.55]); c.T["handRw"].k.clear(); c.T["handRw"].dense(ts, hr); c.key(0, wR=1.0, elbowR=[-.2, -.75, -.60])
+    if back is not None: back(c)
     r = c.evaluate(ts); n = np.zeros(k.n) if warm is None else warm
-    if ham:
-        M = d if ham is True else ham(r, d); k.prop("hammer", r["handL"], d=M, hint=(-.6, .7, -.3), name="hammer")
+    if ham: k.prop("hammer", r["handL"], M=M if ham is True else ham(r, M), name="hammer")
     kw = dict(alive=np.clip(n, 0, 1), beat=np.clip(n, 0, 1) * beat(F) * .8); return k.done(c, **kw)
 
 
@@ -288,14 +319,22 @@ def shot1():
     crack_fx(k, he, HIT[:1], (-.3, -.6, 0)); one = np.ones(k.n); lights(k, (X + .3, Y - .1), warm=1.0, cool=.35)
     k.done(he, alive=one, beat=beat(F - 1) * .8); k.done(w, **dead(k))
     # behind them: the gate comes away in someone's hands
-    sq = curve([(1, 0), (15, .10), (21, .0), (46, 0), (62, .85)], F)
-    def ks(c):
-        [c.T[q].k.clear() for q in ('lean', 'head_p', 'head_y')]
-        for f, l, p, y_ in ((1, 9, 16, 6), (14, 13, 18, 6), (25, -4, 8, 4), (32, -2, 26, 6), (42, 4, 32, 6), (60, 22, 26, 8)): c.key(T(f), lean=l, head_p=p, head_y=y_)
+    sq = curve([(1, 0), (15, .10), (21, .0)], F); G0, G1 = 46, 62
+    def ks(c):                                         # stands, pulls, looks round; then steps forward and goes down on one knee
+        p0 = np.array(MEND[:2]); dn = u_(F, G0 + 1, G1); [c.T[q].k.clear() for q in ("lean", "head_p", "head_y", "hip_h", "footL", "footR", "fpitchL", "root")]
+        for f, l, p, y_ in ((1, 9, 16, 6), (14, 13, 18, 6), (25, -4, 8, 4), (32, -2, 26, 6), (42, 4, 32, 6), (54, 17, 24, 8), (62, 15, 15, 10)): c.key(T(f), lean=l, head_p=p, head_y=y_)
+        c.T["breathe"].k.clear(); c.T["breathe"].dense(k.ts, 1 - dn)
+        h = A.STAND_H + (.50 - A.STAND_H) * sq; c.T["hip_h"].dense(k.ts, h + (KNEEL["hip"] - h) * dn); c.T["root"].dense(k.ts, p0 + (KN - p0) * u_(F, G0, G1 - 4)[:, None])
+        c.T["hip_off"].dense(k.ts, np.stack([-.13 * sq, 0 * sq, 0 * sq], -1))
+        for sd, t0, t1, to, z1, p1 in (("R", G0, G0 + 8, KN + FW * KNEEL["front"] - LV * .10, A.ANK, 0), ("L", G0 + 6, G0 + 13, KN + FW * KNEEL["back"] + LV * .085, KNEEL["heel"], KNEEL["toe"])):
+            fr = p0 + LV * (.12 if sd == "L" else -.12); u = u_(F, t0, t1); c.T["foot" + sd].k.clear(); c.T["foot" + sd].dense(k.ts, np.c_[fr + (to - fr) * u[:, None], g + A.ANK + (z1 - A.ANK) * u + .06 * np.sin(np.pi * u)]); c.T["fpitch" + sd].k.clear(); c.T["fpitch" + sd].dense(k.ts, p1 * u)
     def bk(c):
-        top = np.array([gate_pose(f)[0] + gate_pose(f)[1] @ np.array([.62, -.05, .98]) for f in F]); a = u_(F, 17, 29)[:, None]; hd = np.array([MEND[0] - .08, MEND[1] - .20, 1.95]); up = u_(F, 30, 40)[:, None] * (1 - u_(F, 48, 58))[:, None]
-        away = np.array([3.45, 2.16, 1.30]); c.T["handLw"].k.clear(); c.T["handLw"].dense(k.ts, (top * (1 - a) + away * a) * (1 - up) + hd * up); t2 = top + np.array([-.16, 0, 0]); aw = np.array([3.42, 2.44, 1.28]); c.T["handRw"].k.clear(); c.T["handRw"].dense(k.ts, t2 * (1 - a) + aw * a)
-    mender(k, squat=sq, keys=ks, back=bk, ham=False)
+        top = np.array([gate_pose(f)[0] + gate_pose(f)[1] @ np.array([.62, -.05, .98]) for f in F]); a = u_(F, 17, 29)[:, None]; hd = np.array([MEND[0] - .08, MEND[1] - .20, 1.95]); up = u_(F, 30, 40)[:, None] * (1 - u_(F, 48, 58))[:, None]; e = u_(F, 47, 61)[:, None]
+        away = np.array([3.45, 2.16, 1.30]); t2 = top + np.array([-.16, 0, 0]); aw = np.array([3.42, 2.44, 1.28])
+        for q, old in (("handLw", (top * (1 - a) + away * a) * (1 - up) + hd * up), ("handRw", t2 * (1 - a) + aw * a)):
+            nw = c.T[q].sample(k.ts); c.T[q].k.clear(); c.T[q].dense(k.ts, old * (1 - e) + nw * e)
+        for q, sg in (("elbowL", 1), ("elbowR", -1)): v = c.T[q].at(0).copy(); c.T[q].k.clear(); c.T[q].dense(k.ts, np.array([-.1, .7 * sg, -.6]) * (1 - e) + v * e)
+    mender(k, pick=4, keys=ks, back=bk, ham=False)
     return k.finish(k.camera(CAM18, focus=np.tile([X + .3, Y - .1, 1.5], (k.n, 1)), fstop=.8), win=.9, wstep=7.0)
 
 
@@ -335,7 +374,7 @@ def visit_a():
     hw = w.evaluate(k.ts)["handL"]; d0 = A.unit(D0 * [-1, 1, 1]); m_ = F < 88; fl["p"][m_] = (hw + d0 * .068)[m_]; fl["vis"] = F >= 61
     H.pivot(w, T(100), T(110), 176, maxstep=100); H.unwrap_feet(w)
     crack_fx(k, he, HIT[1:2], (.4, -.7, 0)); lights(k, (X - .3, Y - .1), warm=1.0, cool=.35, side=-1); one = np.ones(k.n)
-    k.done(he, alive=one, beat=beat(F - 1) * .8); k.done(w, **dead(k)); mender(k, taps=(), pick=2, squat=1.0, hold=None)
+    k.done(he, alive=one, beat=beat(F - 1) * .8); k.done(w, **dead(k)); mender(k, taps=(), pick=4)
     return k.finish(k.camera([(61, (X - .36, Y - .05, 1.48), 600, 17, 4), (110, (X - .36, Y - .05, 1.48), 612, 17, 4)], focus=np.tile([X - .2, Y - .1, 1.5], (k.n, 1)), fstop=.7), win=.88, wstep=9.0)
 
 
@@ -408,8 +447,7 @@ def shot3():
         import stage_v12 as G
         ac = dict(name=f"crowd{s}", a=AC[0][0], b=AC[0][1], h=AC[0][2], prev=AC[-1], next=AC[1], dtv=2 * HH, fr=FR, vis=vis, **dead(k)); G.quats(ac); k.act.append(ac); k.prop("flower", fp + Z * .05, d=(0.05, -.2, 1), vis=fv)
     # behind the crowd: planks go up one by one
-    tp = np.arange(216, 420, 11.0); q = curve([(211, 1), (290, 1), (294, .55), (300, 1), (368, 1), (372, 1.12), (382, .85), (420, .9)], F)
-    mender(k, taps=tp, pick=3, squat=q); lights(k, (x, y), warm=.8 * life, cool=1 - .65 * life, rim=.8, back=.9)
+    tp = np.arange(216, 420, 11.0); mender(k, taps=tp, pick=[(0, 2), (276, 3)]); lights(k, (x, y), warm=.8 * life, cool=1 - .65 * life, rim=.8, back=.9)
     return k.finish(k.camera([(211, (x - .02, y, 1.42), 565, 7, 2)], focus=np.tile([x, y - .05, 1.5], (k.n, 1)), fstop=.7), win=curve([(211, .85), (420, .5)], F), wstep=(F - 211) / 14.0) | dict(shutter=.24)
 
 
@@ -427,7 +465,7 @@ def shot4():
     hw = w.evaluate(k.ts)["handR"]; e = u_(F, T99 - 6, T99)[:, None]; dd = A.unit(A.unit(D0) * (1 - e) + sl[NB][1] * e); k.prop("flower", np.where((F < T99)[:, None], (hw + dd * .02) * (1 - e) + sl[NB][0] * e, sl[NB][0]), d=dd)
     for i in range(NB):
         k.prop("flower", sl[i][0], d=sl[i][1])
-    k.pile(98 - NB); crack_fx(k, he, [DROP99], (-.3, -.7, 0)); lights(k, (x + .3, y - .1), warm=0, cool=1.0, rim=1.0, back=1.1); k.done(he, **dead(k)); k.done(w, **dead(k)); mender(k, taps=(430, 452, 474, 500), pick=3, nz=.74)
+    k.pile(98 - NB); crack_fx(k, he, [DROP99], (-.3, -.7, 0)); lights(k, (x + .3, y - .1), warm=0, cool=1.0, rim=1.0, back=1.1); k.done(he, **dead(k)); k.done(w, **dead(k)); mender(k, taps=(430, 452, 474, 500), pick=3)
     return k.finish(k.camera([(421, (x + .35, y - .05, 1.47), 572, 8, 1.5), (510, (x + .31, y - .05, 1.47), 585, 8, 1.5)], focus=np.tile([x + .2, y - .1, 1.5], (k.n, 1)), fstop=.7), win=.5, wstep=23.0)
 
 
@@ -444,7 +482,7 @@ def shot5():
         t0 = LET - 3 + [0, 2, 1, 4, 3, 6, 5, 7, 9, 8, 11, 10, 14, 12][i] * 1.0; j = int(t0 - 511); p0, dd0 = sl[i][0][j], sl[i][1][j]; sp, sd = SPOT[98 - NB + i]; tl = math.sqrt(2 * max(p0[2] - sp[2], .1) / 9.81) * 30 * 1.12; u = np.clip((F - t0) / tl, 0, 1)
         q = F - t0 - tl; hop = np.where((q > 0) & (q < 6), .022 * np.sin(np.pi * np.clip(q / 6, 0, 1)), 0); p = np.stack([p0[0] + (sp[0] - p0[0]) * u, p0[1] + (sp[1] - p0[1]) * u, p0[2] + (sp[2] - p0[2]) * u ** 2 + hop], -1); d = A.unit(dd0 * (1 - u[:, None]) + sd * u[:, None] + np.array([0, 0, .25]) * np.sin(np.pi * u)[:, None]); m = F < t0; p[m], d[m] = sl[i][0][m], sl[i][1][m]
         hn = A.unit(np.array([0, -1, .15]) * (1 - u[:, None]) + np.array([0, 0, 1.0]) * u[:, None]); k.prop("flower", p, d=d, hint=hn)
-    k.pile(98 - NB); set_heart(k, []); lights(k, (x, y), warm=0, cool=.85, rim=.9, back=.5); k.done(he, **dead(k)); mender(k, taps=(), pick=4, nz=.74)
+    k.pile(98 - NB); set_heart(k, []); lights(k, (x, y), warm=0, cool=.85, rim=.9, back=.5); k.done(he, **dead(k)); mender(k, taps=(), pick=4, at=KN + [.10, 0])
     return k.finish(k.camera([(511, (x - .02, y, 1.42), 565, 10, 4), (600, (x - .02, y, 1.45), 628, 8, 3)], focus=np.tile([x, y - .1, 1.5], (k.n, 1)), fstop=.7), win=.28, wstep=23.0)
 
 
@@ -458,14 +496,19 @@ def shot6():
     he.key(0, **REST); he.key(T(660), handL=REST["handL"]); he.key(T(668), handL=[.23, .24, -.36]); he.key(T(677), handL=[.20, .03, -.25], elbowL=[0, .8, -.6]); k.pile(99)
     wave = curve([(WARM + 2, -.12), (674, .35), (690, 2.2), (705, 2.2)], F, A.sstep); hb = curve([(WARM, 0), (669, 1.6), (677, 1.0), (705, 1)], F, A.sstep); BT = beat(F - 665)
     set_heart(k, []); k.heal = curve([(WARM - 4, 0), (676, 1), (705, 1)], F, A.sstep); k.done(he, alive=np.clip(hb, 0, 1), chill=wave, beat=hb * BT * .8)
-    sq = curve([(601, 1), (646, 1), (661, 0), (705, 0)], F); wm = curve([(672, 0), (690, 1), (705, 1)], F, A.sstep)
-    def ks(c):
-        [c.T[q].k.clear() for q in ('head_p', 'head_y')]
-        for f, hp, hy in ((601, 20, 8), (644, 20, 8), (660, 24, 8), (672, 24, 8), (688, 4, 62), (705, 6, 66)): c.key(T(f), head_p=hp, head_y=hy)
-    def bk(c):                                                                # up, hammer down, one step back
-        mx, my, yw = MEND; c.T["wL"].k.clear(); c.T["wR"].k.clear(); c.T["wL"].dense(k.ts, 1 - u_(F, 645, 660)); c.T["wR"].dense(k.ts, 1 - u_(F, 643, 667)); c.key(0, **{q: REST[q] for q in ("handL", "handR")})
-        a = math.radians(yw); lv = np.array([-math.sin(a), math.cos(a)]); p0 = np.array([mx, my]); p1 = p0 + [.17, -.13]; H.foot_step(c, "L", T(664), T(672), p1 + lv * .12, yw); H.foot_step(c, "R", T(671), T(679), p1 - lv * .12, yw); c.T["root"].k.clear(); c.T["root"].dense(k.ts, p0 + (p1 - p0) * u_(F, 664, 680)[:, None])
-    dn = u_(F, 645, 660)[:, None]; GO, GM = gate_pose(601)[:2]; mender(k, taps=(618, 630, FULL), pick=4, nz=.74, squat=sq, keys=ks, back=bk, warm=wm, hold=GO + GM @ np.array([PICK[5] + .02, -.09, .93]), ham=lambda r, d: A.unit(d * (1 - dn) + np.array([-.30, .05, -.95]) * dn + np.array([.10, 1.6, .2]) * np.sin(np.pi * dn)))
+    wm = curve([(672, 0), (690, 1), (705, 1)], F, A.sstep); K8 = KN + [.10, 0]; UP = K8 + FW * .34; END = K8 + FW * .06
+    def ks(c):                                         # weight on to the front foot, up, the back foot comes beside it, one step back
+        [c.T[q].k.clear() for q in ("lean", "head_p", "head_y", "hip_h", "footL", "footR", "fpitchL", "root")]
+        for f, hp, hy in ((601, 15, 10), (644, 15, 10), (660, 18, 8), (672, 20, 8), (688, 4, 62), (705, 6, 66)): c.key(T(f), head_p=hp, head_y=hy)
+        for f, l in ((601, 15), (644, 15), (653, 24), (660, 17), (668, 5), (676, 3), (705, 4)): c.key(T(f), lean=l)
+        c.T["hip_h"].dense(k.ts, KNEEL["hip"] + (A.STAND_H - KNEEL["hip"]) * u_(F, 648, 668)); c.T["root"].dense(k.ts, K8 + (UP - K8) * u_(F, 645, 665)[:, None] + (END - UP) * u_(F, 669, 687)[:, None])
+        fL, fR = K8 + FW * KNEEL["back"] + LV * .085, K8 + FW * KNEEL["front"] - LV * .10; mL, eL, eR = UP + FW * .02 + LV * .11, END + LV * .11, END - LV * .10
+        a1, a2 = u_(F, 655, 666), u_(F, 669, 678); b1 = u_(F, 677, 686); hl = u_(F, 648, 656)
+        c.T["footL"].dense(k.ts, np.c_[fL + (mL - fL) * a1[:, None] + (eL - mL) * a2[:, None], g + KNEEL["heel"] + (A.ANK - KNEEL["heel"]) * a1 + .05 * np.sin(np.pi * a1) + .05 * np.sin(np.pi * a2)]); c.T["fpitchL"].dense(k.ts, KNEEL["toe"] * (1 - a1))
+        c.T["footR"].dense(k.ts, np.c_[fR + (eR - fR) * b1[:, None], g + A.ANK + .05 * np.sin(np.pi * b1)])
+    def bk(c):
+        c.T["wL"].k.clear(); c.T["wR"].k.clear(); c.T["wL"].dense(k.ts, 1 - u_(F, 644, 660)); c.T["wR"].dense(k.ts, 1 - u_(F, 646, 658)); c.key(0, handL=[.10, .24, -.52], handR=REST["handR"]); e = u_(F, 643, 651)[:, None]; c.T["elbowR"].k.clear(); c.T["elbowR"].dense(k.ts, np.array([-.2, -.75, -.6]) * (1 - e) + np.array([-.62, -.15, -.80]) * e)
+    dn = u_(F, 644, 660); mender(k, taps=(618, 630, FULL), pick=4, at=K8, keys=ks, back=bk, warm=wm, ham=lambda r, M: turn(M, mat(r["fb"] * .45 + r["lb"] * .12 - Z * .88, r["fb"] * .88 + Z * .45), dn))
     wk = curve([(FULL, 0), (656, .3), (676, 1), (705, 1)], F, A.sstep); lights(k, (x, y), warm=wk, cool=1 - .7 * wk, rim=.9, back=.6)
     k.lights.append(dict(loc=(2.3, 1.2, 2.9), aim=(3.2, GY, .8), col=(1.0, .80, .58), e=25, size=.6, k=curve([(612, .15), (634, .55), (FULL, .8), (656, 1), (705, 1)], F), only="gate"))
     he_f, ga = np.array([x, y - .1, 1.5]), np.array([3.25, 2.6, .95]); fc = curve([(601, he_f), (627, he_f), (639, ga), (654, ga), (664, he_f), (705, he_f)], F)
