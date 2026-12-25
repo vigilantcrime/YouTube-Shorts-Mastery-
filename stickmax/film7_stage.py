@@ -19,7 +19,7 @@ class Stage(G.Stage):
     def __init__(self, spp=24, res=(1080, 1920)):
         reset(); self.rig = B.Rig(); P.materials(); _unused_nodes(); self.park, self.leaves = Q.park(V); self.fig = G.body_mat(); self.skin = G.body_mat("hero"); self.cold = [q for nd in self.skin.node_tree.nodes if nd.type == "MIX" for q in nd.inputs if q.type == "RGBA" and not q.links and np.allclose(tuple(q.default_value)[:3], G.COLD, atol=1e-4)]; assert len(self.cold) == 1; self.sky = Q.sky()
         self.snow = G.add_snow(["gravel", "lawn", "plank", "kerb", "hedge", "bark"]); sc = S.render_setup(res, spp, 0.0); self.sc = sc; c = sc.cycles; c.adaptive_threshold = .012; c.max_bounces = 6; c.diffuse_bounces = 3; c.glossy_bounces = 3; c.transmission_bounces = 4
-        c.denoising_input_passes = 'RGB_ALBEDO_NORMAL'; c.sample_clamp_indirect = 6.0; c.seed = 7; c.use_light_tree = True; sc.render.use_motion_blur = True; sc.render.motion_blur_shutter = .5; sc.render.use_persistent_data = False
+        c.denoising_input_passes = 'RGB_ALBEDO_NORMAL'; c.denoising_prefilter = 'FAST'; c.sample_clamp_indirect = 6.0; c.seed = 7; c.use_light_tree = True; sc.render.use_motion_blur = True; sc.render.motion_blur_shutter = .5; sc.render.use_persistent_data = False
         sc.view_layers[0].use_pass_z = True; s = sc.render.image_settings; s.media_type = 'MULTI_LAYER_IMAGE'; s.file_format = 'OPEN_EXR_MULTILAYER'; s.color_depth = '16'; s.exr_codec = 'ZIP'
         cd = bpy.data.cameras.new("cam"); self.cam = bpy.data.objects.new("cam", cd); sc.collection.objects.link(self.cam); sc.camera = self.cam; self.cam.rotation_mode = 'QUATERNION'; cd.dof.use_dof = True; cd.clip_start = .05; cd.dof.aperture_blades = 9
         self.F = collection("Figures"); self.shot = None; self.coin = self.coin2 = None; self.fist = {"L": Q.fist(1), "R": Q.fist(-1)}
@@ -42,10 +42,10 @@ class Stage(G.Stage):
             self.cup = Q.cup(self.F); [fc.objects.link(o) for o in self.cup]
 
     def frame(self, i):
-        sh = self.shot; n = sh["n"]; wn = float(V.winter(sh["year"][i])); sun = float(sh["sun"][i]); self.leaves.set(sh["year"][i]); self.sky.nodes["cold"].outputs[0].default_value = wn; self.sky.nodes["bg"].inputs[1].default_value = .55 + .10 * wn
+        sh = self.shot; n = sh["n"]; wn = float(V.winter(sh["year"][i])); sun = float(sh["sun"][i]); self.leaves.set(sh["year"][i]); self.sky.nodes["cold"].outputs[0].default_value = wn; self.sky.nodes["bg"].inputs[1].default_value = .95 - .30 * wn
         for d in self.act:
             if "deep" in d["ac"]: q = float(d["ac"]["deep"][i]); self.cold[0].default_value = (*(np.array(LIGHT) * (1 - q) + np.array(G.COLD) * q), 1)
-        l = self.sun.data; l.energy = 3.4 * sun; l.color = (1.0, .74 + .08 * wn, .46 + .30 * wn)
+        l = self.sun.data; l.energy = (5.6 - 2.2 * wn) * sun; l.color = (1.0, .74 + .08 * wn, .46 + .30 * wn)
         for d, o in self.th:
             ac = d["ac"]; sd, am = ac["thumb"]; v0, v1, F = self.fist[sd]; a = float(np.clip(am[i], 0, 1)); o.hide_render = a < .02; fr = ac["fr"]
             if a < .02: continue
