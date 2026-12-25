@@ -42,7 +42,7 @@ export function missing(env = process.env, cfg = config) {
 export async function stripe(path, params, env = process.env) {
   const r = await fetch('https://api.stripe.com/v1/' + path, {
     method: params ? 'POST' : 'GET',
-    headers: { authorization: 'Bearer ' + env.STRIPE_SECRET_KEY, 'stripe-version': '2024-06-20', ...(params && { 'content-type': 'application/x-www-form-urlencoded' }) },
+    headers: { authorization: 'Bearer ' + env.STRIPE_SECRET_KEY, 'stripe-version': '2025-09-30.clover', ...(params && { 'content-type': 'application/x-www-form-urlencoded' }) },
     body: params ? new URLSearchParams(params).toString() : undefined,
     signal: AbortSignal.timeout(10000),
   });

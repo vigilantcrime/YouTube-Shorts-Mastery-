@@ -12,6 +12,7 @@ const symbol = { gbp: '£', usd: '$', eur: '€' }[cfg.currency];
 if (!symbol) throw new Error('Add a symbol for currency ' + cfg.currency);
 const vars = {
   price: symbol + (cfg.price % 100 ? (cfg.price / 100).toFixed(2) : cfg.price / 100),
+  site: ((process.env.SITE_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? 'https://' + process.env.VERCEL_PROJECT_PRODUCTION_URL : '')).replace(/\/$/, '') + '/').replace(/^\/$/, ''),
   pages: cfg.pages, supportEmail: esc(cfg.supportEmail), refundDays: cfg.refundDays,
   seller: cfg.sellerName ? esc(cfg.sellerName) + (cfg.sellerAddress ? ', ' + esc(cfg.sellerAddress) : '') + '<br>' : '',
   sellerBlock: cfg.sellerName ? `${esc(cfg.sellerName)}, ${esc(cfg.sellerAddress)}` : 'the seller, whose name and address appear here before the shop opens',

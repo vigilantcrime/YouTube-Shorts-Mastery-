@@ -27,9 +27,16 @@ test('checkout stays shut until every setting is in', async () => {
 test('checkout asks Stripe for the price in the settings', async () => {
   open(); mock(200, { url: 'https://checkout.stripe.com/c/x' }); const r = await call(checkout, { method: 'POST' });
   assert.equal(r.json.url, 'https://checkout.stripe.com/c/x'); const p = new URLSearchParams(sent[0][1].body);
-  assert.equal(p.get('line_items[0][price_data][unit_amount]'), String(config.price)); assert.equal(p.get('line_items[0][price_data][currency]'), 'gbp'); assert.equal(p.get('mode'), 'payment'); assert.equal(sent[0][1].headers['stripe-version'], '2024-06-20');
+  assert.equal(p.get('line_items[0][price_data][unit_amount]'), String(config.price)); assert.equal(p.get('line_items[0][price_data][currency]'), 'gbp'); assert.equal(p.get('mode'), 'payment'); assert.equal(sent[0][1].headers['stripe-version'], '2025-09-30.clover');
   assert.equal(p.get('success_url'), 'https://shop.example/delivered.html?session_id={CHECKOUT_SESSION_ID}'); assert.equal(p.get('metadata[product]'), config.product);
   mock(500, { error: { message: 'secret detail' } }); const bad = await call(checkout, { method: 'POST' }); assert.equal(bad.status, 502); assert.ok(!bad.raw.includes('secret'));
+});
+test('checkout wears our name, and still opens if Stripe refuses the styling', async () => {
+  open(); mock(200, { url: 'https://checkout.stripe.com/c/x' }); await call(checkout, { method: 'POST' }); let p = new URLSearchParams(sent[0][1].body);
+  assert.equal(p.get('branding_settings[display_name]'), config.name); assert.ok(('TUBEGPT* ' + p.get('payment_intent_data[statement_descriptor_suffix]')).length <= 22); assert.match(p.get('branding_settings[icon][url]'), /^https:\/\/shop\.example\/img\/icon\.png$/);
+  await call(checkout, { method: 'POST', headers: { host: 'localhost:4173' } }); assert.equal(new URLSearchParams(sent[1][1].body).get('branding_settings[icon][url]'), null);
+  sent = []; globalThis.fetch = async (u, o) => { sent.push([String(u), o]); const plain = !o.body.includes('branding_settings'); return { ok: plain, status: plain ? 200 : 400, json: async () => (plain ? { url: 'https://checkout.stripe.com/c/y' } : { error: { message: 'no' } }) }; };
+  const r = await call(checkout, { method: 'POST' }); assert.equal(r.json.url, 'https://checkout.stripe.com/c/y'); assert.equal(sent.length, 2); p = new URLSearchParams(sent[1][1].body); assert.equal(p.get('line_items[0][price_data][unit_amount]'), String(config.price)); assert.equal(p.get('metadata[product]'), config.product);
 });
 test('files open for a paid order and nothing else', async () => {
   open(); mock(200, order()); assert.deepEqual((await get({ session_id: ID })).json, { ok: true });
