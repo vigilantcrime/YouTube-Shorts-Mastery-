@@ -183,26 +183,39 @@ def warmed(k, v=1.0):
 
 
 # ------------------------------------------------------------------ shot 1 and the last one: an umbrella passes between two people
+STAND = 1.63
+
+
 def walk_track(k):
     """one walk used by both: it starts in the last frames of the film and runs on through frame 1"""
     x0 = X1 - V * (1 / 30.0 - TW - RA / 2); Tt = 3.2; D = V * (Tt - RA / 2); ra = RA / Tt
     c = k.char("he", x0, WY, 0); c.feet_at(-50, x0, WY, 0, width=.10); c.key(-50, **REST)
-    c.walk(TW, TW + Tt, [(x0, WY), (x0 + D, WY)], step=.70, lift=.09, first="R", lean=6, arm_swing=24, speed_curve=lambda u: np.where(u < ra, u * u / (2 * ra), u - ra / 2) / (1 - ra / 2)); return c
+    c.walk(TW, TW + Tt, [(x0, WY), (x0 + D, WY)], step=.70, lift=.09, first="R", lean=6, arm_swing=24, speed_curve=lambda u: np.where(u < ra, u * u / (2 * ra), u - ra / 2) / (1 - ra / 2))
+    # he stands and sets off well clear of the cardboard; from frame 32 on it is the old walk, step for step
+    from scipy.interpolate import PchipInterpolator as PI
+    fx = lambda a, b: (lambda x, g_=PI(a, b): x + (float(g_(x)) - x if x < a[-1] else 0) if x > a[0] else b[0] + (x - a[0]))
+    for nm, m in (("footL", fx([x0, 2.55], [STAND, 2.55])), ("footR", fx([x0, 1.89, 3.21], [STAND, 2.08, 3.21])), ("root", fx([x0, 1.50, 2.0, 2.45, 2.78], [STAND, 1.71, 2.11, 2.48, 2.78]))):
+        tr = c.T[nm].k
+        for t in list(tr): v = np.array(tr[t], float); v[0] = m(v[0]); tr[t] = v
+    return c
 
 
 STK = dict(handR=[.215, -.03, -.22], elbowR=[-.2, -.75, -.6])        # papers held to the chest
 
 
+OVER, ODIR, HIGH = [1.228, 1.26, g + .71], [-.142, .03, 1.0], .52      # umbrella in the hand-over; his hand is this far up the shaft
+
+
 def pass_over(k, c, s, t):
     """umbrella and the two hands on it; t = film frame, may be negative (end of the film)"""
     cl = lambda a, b: A.ease((t - a) / (b - a)); wk = c.evaluate(k.ts)
-    over = np.array([1.085, 1.225, g + .80]); drag = np.clip(t + 1, 0, 8) * .026; pull = np.array([.08, -.02, .0])
-    p = over + np.outer(cl(-2, 6), pull); p = p + np.outer(cl(5, 24), US - (over + pull)); d = np.array([-.25, .24, 1.0]) + np.outer(cl(4, 24), UD_SIT - np.array([-.25, .24, 1.0]))
+    over, od, pull = np.array(OVER), np.array(ODIR), np.array([.05, .0, .0])          # high, in the open between them, the handle hanging free
+    p = over + np.outer(cl(-9, 5), pull); p = p + np.outer(cl(5, 26), US - (over + pull)); d = od + np.outer(cl(4, 26), UD_SIT - od)
     sw = np.exp(-np.clip(t - 12, 0, 99) / 7.0) * np.sin(np.clip(t - 12, 0, 99) * .55) * .07; d = d + np.stack([sw, 0 * sw, 0 * sw], -1); U = umbrella(k, p, d)
-    hp = U["p"] + U["d"] * GRIP; return U, hp
+    k.low = (.22 - .18 * cl(5, 28))[:, None]; hp = U["p"] + U["d"] * HIGH; return U, hp
 
 
-TWS = [(-9, 28), (1, 38), (6, 32)]                       # his chest follows the hand with the umbrella
+TWS = [(-9, 28), (1, 44), (6, 34)]                       # his chest follows the hand with the umbrella
 
 
 def shot1():
@@ -235,8 +248,8 @@ def shot1():
     for f, hy in ((-6, 40), (1, 45), (7, 35), (18, 0), (37, 0)): c.key(T(f), head_y=hy)
     c.smooth(("handL", "handR", "lean", "hip_h", "head_p", "yaw", "root"), 34, 64, 1.5); c.smooth(("wR", "elbowR", "handR"), 35, 60, 2.2); c.within("L", k.ts); ac = k.done(c, **warmed(k))
     # ---- the one on the cardboard: takes hold, looks up, looks after him
-    s.T["handLw"].dense(k.ts, U["p"] + U["d"] * .04); s.key(0, elbowL=[.1, .9, -.4]); s.T["wL"].k.clear(); s.T["wL"].dense(k.ts, np.ones(k.n))
-    for f, hp_, hy, ln in ((1, -8, 18, 4), (12, -12, 16, 2), (24, -2, 32, 5), (40, 6, 46, 8), (72, 8, 48, 9)): s.key(T(f), head_p=hp_, head_y=hy, lean=ln)
+    s.T["handLw"].dense(k.ts, U["p"] + U["d"] * k.low); s.key(0, elbowL=[.1, .9, -.4]); s.T["wL"].k.clear(); s.T["wL"].dense(k.ts, np.ones(k.n))
+    for f, hp_, hy, ln in ((1, -14, 16, 20), (8, -14, 16, 18), (14, -12, 16, 9), (24, -2, 32, 5), (40, 6, 46, 8), (72, 8, 48, 9)): s.key(T(f), head_p=hp_, head_y=hy, lean=ln)
     k.done(s)
     r = ac["fr"]; src = r["S"][int(38 - 1)] + r["fb"][37] * .2 - Z * .15; k.sheets = sheets(F, src)
     import char3d as C
@@ -254,13 +267,14 @@ def shot12():
     c.T["handR"].k.clear(); c.T["elbowR"].k.clear(); c.key(T(-80), **STK); c.key(T(-2), elbowL=[-.1, .8, -.6])
     U, hp = pass_over(k, c, s, t)
     # before the handing over he holds it over both of them
-    q = 1 - A.ease((t + 44) / 26.0); p = U["p"] + np.outer(np.exp(-((t + 12) / 6.0) ** 2), [-.035, 0, 0]) + np.outer(q, [-.11, .04, .06]); d = U["d"] + np.outer(q, [.06, -.04, 0]); U = umbrella(k, p, d); hp = U["p"] + U["d"] * GRIP
+    q = 1 - A.ease((t + 44) / 26.0); p = U["p"] + np.outer(np.exp(-((t + 12) / 6.0) ** 2), [-.035, 0, 0]) + np.outer(q, [.0, .03, .03]); d = U["d"] + np.outer(q, [.03, 0, 0]); U = umbrella(k, p, d); hp = U["p"] + U["d"] * HIGH
     c.T["handLw"].dense(k.ts, hp); c.T["wL"].dense(k.ts, np.ones(k.n))
     c.re("twist", [(-68, 40), (-20, 36)] + TWS)
     for f, hy in ((-68, 50), (-20, 52), (-8, 46), (1, 45)): c.key(T(f), head_y=hy)
     for f, ln, p_ in ((-68, 5, 16), (-46, 6, 20), (-34, 7, 24), (-22, 7, 24), (-11, 2, 16), (0, 2, 6)): (c.key(T(f), lean=ln) if f < -9 else 0, c.key(T(f), head_p=p_))
-    k.done(c, **warmed(k)); w = A.ease((t + 40) / 18.0); s.T["handLw"].dense(k.ts, U["p"] + U["d"] * .04); s.T["wL"].dense(k.ts, w); s.key(0, elbowL=[.1, .9, -.4])
-    for f, hp_, hy, ln in ((-68, 0, 24, 6), (-44, -8, 26, 3), (-20, -10, 22, 3), (1, -8, 18, 4)): s.key(T(f), head_p=hp_, head_y=hy, lean=ln)
+    k.done(c, **warmed(k)); w = A.ease((t + 40) / 18.0); s.T["handLw"].dense(k.ts, U["p"] + U["d"] * k.low); s.T["wL"].dense(k.ts, w); s.key(0, elbowL=[.1, .9, -.4])
+    for q_ in ("lean", "head_p", "head_y"): s.T[q_].k.clear()
+    for f, hp_, hy, ln in ((-68, 0, 24, 6), (-44, -8, 26, 3), (-20, -13, 18, 18), (1, -14, 16, 20)): s.key(T(f), head_p=hp_, head_y=hy, lean=ln)
     k.done(s, **warmed(k)); r = k.act[0]["fr"]
     import char3d as C
     k.stack = dict(p=r["S"] + r["fb"] * .150 - r["sp"] * .235, q=C.quat_frame(r["fb"], r["sp"]), vis=np.ones(k.n, bool)); F_ = k.F; k.F = t; cam = k.camera(CAM1, fstop=2.0, focus=np.tile([1.3, 1.1, 1.2], (k.n, 1))); k.F = F_

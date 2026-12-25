@@ -34,7 +34,7 @@ jobs:
     timeout-minutes: 340
     strategy:
       fail-fast: false
-      max-parallel: 7          # several films share the same twenty machines
+      max-parallel: 20         # several films share the same twenty machines
       matrix: ${{ fromJSON(needs.plan.outputs.m) }}
     name: frames ${{ matrix.frames }}
     env:
