@@ -12,7 +12,12 @@ export default async function handler(req, res) {
 
   let s;
   try {
-    s = await stripe(`checkout/sessions/${id}?expand[]=payment_intent.latest_charge`);
+    s = await stripe(`checkout/sessions/${id}?expand[]=payment_intent.latest_charge`).catch((e) => {
+      // The key may read orders but not charges: someone who has paid still gets their files. Refund checks are off until the key is fixed.
+      if (e.status !== 401 && e.status !== 403) throw e;
+      console.error('Refund check is off. Give the Stripe key read access to PaymentIntents and Charges:', e.message);
+      return stripe('checkout/sessions/' + id);
+    });
   } catch (e) {
     if (e.status === 404 || e.status === 400) return reply(res, 404, { error: 'not_found' });
     console.error('Order lookup failed:', e.message);

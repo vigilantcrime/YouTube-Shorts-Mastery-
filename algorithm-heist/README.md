@@ -6,7 +6,7 @@ The shop: one unbroken film that plays as you scroll, with the whole sales page 
 
 1. In Vercel, import this repository and set **Root Directory** to `algorithm-heist`.
 2. Fill in `sellerName` and `sellerAddress` in `site.config.json`. UK law requires both on a shop. This repository is public, so use a business address.
-3. Add two environment variables in Vercel: `STRIPE_SECRET_KEY` from Stripe, and `DELIVERY_KEY`, which was sent to you privately.
+3. Add two environment variables in Vercel: `STRIPE_SECRET_KEY` from Stripe, and `DELIVERY_KEY`, which was sent to you privately. A restricted Stripe key is safest: it needs **write** on Checkout Sessions, and **read** on Payment Intents and Charges. `npm run preflight` tells you if one is missing.
 4. Start with a Stripe **test** key. Buy it with card `4242 4242 4242 4242`, open all five files, refund it in Stripe and check that the link stops working.
 5. Swap in the live key and redeploy.
 

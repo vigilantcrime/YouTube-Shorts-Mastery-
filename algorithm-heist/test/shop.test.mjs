@@ -44,6 +44,11 @@ test('files open for a paid order and nothing else', async () => {
   for (const [o, s] of [[{ payment_status: 'unpaid' }, 402], [{ metadata: { product: 'other' } }, 404], [{ metadata: null }, 404], [{ payment_intent: { latest_charge: { refunded: true } } }, 403]]) { mock(200, order(o)); for (const f of [{}, { file: 'plan' }]) assert.equal((await get({ session_id: ID, ...f })).status, s); }
   mock(404, {}); assert.equal((await get({ session_id: ID })).status, 404); mock(500, {}); assert.equal((await get({ session_id: ID })).status, 502); mock(0, new Error('down')); assert.equal((await get({ session_id: ID })).status, 502);
 });
+test('a key that cannot read charges never locks out someone who paid', async () => {
+  open(); const refuse = (paid) => { sent = []; globalThis.fetch = async (u, o) => { sent.push([String(u), o]); const no = String(u).includes('expand'); return { ok: !no, status: no ? 403 : 200, json: async () => (no ? { error: { message: 'permission' } } : order({ payment_status: paid, payment_intent: 'pi_1' })) }; }; };
+  refuse('paid'); assert.equal((await get({ session_id: ID })).status, 200); assert.equal(sent.length, 2);
+  refuse('unpaid'); assert.equal((await get({ session_id: ID })).status, 402);
+});
 test('odd ids and file names never reach Stripe or the disk', async () => {
   open(); mock(200, order());
   for (const id of ['', 'x', 'cs_test_', '../customers', ID + '/../../charges', 'cs_test_abc?expand=1']) assert.equal((await get({ session_id: id })).status, 404);
