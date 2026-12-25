@@ -22,6 +22,7 @@ const vars = {
   marks: readFileSync(join(root, 'site/film/marks.json'), 'utf8').trim(),
   invert: esc(readFileSync(join(root, 'site/free/invert.md'), 'utf8').trim()),
 };
+vars.canonical = vars.site ? `<link rel="canonical" href="${vars.site}">\n<meta property="og:url" content="${vars.site}">\n` : '';
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 cpSync(join(root, 'site'), out, { recursive: true, filter: (p) => !/(drawers|marks)\.json$|\.md$/.test(p) });
