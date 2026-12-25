@@ -26,7 +26,9 @@ Price, currency, refund days and support email are in `site.config.json`.
 | Part | Where |
 |---|---|
 | Pages and free skill | `site/` |
-| The film: 237 frames each for wide and tall screens, sharper stills for the pauses, opening boxes, the dial and the gold name | `site/film/` |
+| The film: one photograph for each position, wide and tall, plus the building's real shape, cameras and moving parts | `site/film/` |
+| Moves between photographs by drawing the building itself, so there are no fades and no skipped frames; draws the lasers live | `site/scene.js` |
+| Ties the film, words, boxes, dial and sound to the scroll | `site/app.js` |
 | Builds `public/` | `npm run build` |
 | Starts Stripe Checkout | `api/checkout.js` |
 | Checks the order with Stripe, then opens a file | `api/deliver.js` |
