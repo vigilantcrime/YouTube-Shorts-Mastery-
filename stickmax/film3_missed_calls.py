@@ -157,8 +157,14 @@ def old(k, stoop=0.0, lap=0.0, **kw):
     c.T["lean"].dense(k.ts, 9 + 19 * st); c.T["head_p"].dense(k.ts, 6 + 38 * st)
     for q in ("head_y", "head_r"):
         if q in kw: c.T[q].dense(k.ts, np.broadcast_to(np.asarray(kw.pop(q), float), n))
+    chest = kw.pop("chest", False)
     if "lift" in kw:                                          # the head comes up
         l = kw.pop("lift"); c.T["lean"].k.clear(); c.T["head_p"].k.clear(); c.T["lean"].dense(k.ts, 9 + 19 * st - 14 * l); c.T["head_p"].dense(k.ts, 6 + 38 * st - 47 * l)
+    if chest:                                                 # both hands hold the silent phone up, just under the heart
+        r = c.evaluate(k.ts); sp, fb = r["sp"], r["fb"]; lt = A.unit(np.cross(sp, fb)); ctr = r["P"] + sp * .268 + fb * .250
+        for sd, s_ in (("L", 1), ("R", -1)):
+            q = c.T["hand%sw" % sd]; q.k.clear(); q.dense(k.ts, ctr + lt * s_ * .112 - fb * .012 - sp * .004); c.key(0, **{"w" + sd: 1.0, "elbow" + sd: [-.25, s_ * 1.0, -.45]})
+        nn = A.unit(sp * .80 - fb * .60); uu = A.unit(sp * .60 + fb * .80); k.prop("phone_old", o + (ctr - o) * OS, wxyz(rot(nn, uu)), s=.92); return c, k.done(c, grow=(OS, o), **kw)
     r = c.evaluate(k.ts); hs = np.cross(r["hu"], r["hf"]); ear = r["H"] + hs * (A.HEAD_R + .055) - r["hu"] * .045 + r["hf"] * .03       # the ear on the lamp side
     thigh = np.array([x, y - .20, SEAT_Z + .175]); lapR = np.tile(np.array([x - .075, thigh[1], thigh[2]]), (n, 1)); lapL = lapR + [.155, .01, 0]
     lapR, lapL = (o + (v - o) / OS for v in (lapR, lapL)); w = lp[:, None]
@@ -360,6 +366,7 @@ def shot8():
 
 
 # ---------------------------------------------------------------- not too late
+SIDE = 1
 def shot9():
     k = Take(9); F, T = k.F, lambda f: f / 30; sx, sy = SEAT2; from v4_helpers import pivot, unwrap_feet
     p0 = (2.36, 6.45); st = (sx, sy - .42); he = A.Character("he", *p0, 0, ground=g, dur=40); he.key(0, breathe=1.0, **REST); he.feet_at(0, *p0, 0)
@@ -372,9 +379,15 @@ def shot9():
     he.key(T(690), head_r=-4); he.key(T(664), head_r=0)
     lift = curve([(604, 0), (612, .10), (624, .82), (660, .80), (684, 1.0)], F); tn = curve([(606, 0), (626, 52), (652, 50), (705, 42)], F) * -1
     warm2 = curve([(LAMP, -.05), (676, .75), (697, 2.7)], F, A.sstep); hb2 = curve([(668, 0), (675, 1.5), (682, 1.0)], F, A.sstep); warm = curve([(TOUCH, -.05), (672, .5), (692, 2.7)], F, A.sstep); hb = curve([(664, 0), (671, 1.6), (678, 1.0)], F, A.sstep); BT = beat(F - LAMP); sp = curve([(LAMP - 3, 0), (LAMP, 1), (682, .8), (692, 0)], F)
-    c, o = old(k, 1.0, lap=1.0, lift=lift, head_y=tn, head_r=curve([(660, 0), (690, 7)], F), whand="R", warm=warm2, spark=sp, alive=np.clip(hb2, 0, 1), beat=hb2 * np.roll(BT, 4) * .8)
-    hr = o["fr"]["handR"]; tgt = hr + np.array([-.012, -.018, .100]); r = he.evaluate(k.ts); he.T["handLw"].dense(k.ts, tgt + Z * (.05 * np.sin(np.pi * u_(F, 650, TOUCH)))[:, None]); he.T["wL"].k.clear(); he.T["wL"].dense(k.ts, u_(F, 648, TOUCH)); he.key(T(591), elbowL=[-.4, .5, -.7]); he.key(T(645), handL=[.20, .16, -.36])
-    he.key(T(628), handR=REST["handR"]); he.T["handR"].clear(T(629), 99); he.key(T(652), handR=[.27, -.13, -.33], elbowR=[-.3, -.7, -.7]); he.key(T(705), handR=[.27, -.13, -.33])
+    c, o = old(k, 1.0, chest=True, lift=lift, head_y=tn, head_r=curve([(660, 0), (690, 7)], F), whand="S", warm=warm2, spark=sp, alive=np.clip(hb2, 0, 1), beat=hb2 * np.roll(BT, 4) * .8)
+    # his near arm goes up behind the old one and round the far shoulder; the other hand lies on the sofa beside him
+    for f, sd_ in ((644, 0), (656, 9), (705, 10)): he.key(T(f), side=sd_ * SIDE)
+    fr = o["fr"]; far = fr["shoL"] + fr["sp"] * .085 - fr["fb"] * .015 + fr["lb"] * .035; back = fr["S"] - fr["fb"] * .20 + fr["sp"] * .08 + np.array([-.16, 0, 0])
+    he.key(T(591), elbowL=[-.4, .5, -.7]); he.key(T(638), elbowL=[-.4, .5, -.7]); he.key(T(652), elbowL=[-.8, .5, -.3]); he.key(T(645), handL=[.20, .16, -.36])
+    he.key(T(628), handR=REST["handR"]); he.T["handR"].clear(T(629), 99); he.key(T(652), handR=[.27, -.16, -.33], elbowR=[-.3, -.9, -.5]); r = he.evaluate(k.ts)
+    a1, a2, a3 = (u_(F, *q)[:, None] for q in ((638, 648), (647, 654), (651, TOUCH))); p = r["handL"].copy(); side_ = r["shoL"] + np.array([.10, .22, -.06]); p = p * (1 - a1) + side_ * a1; p = p * (1 - a2) + back * a2; p = p * (1 - a3) + far * a3
+    he.T["handLw"].dense(k.ts, p); he.T["wL"].k.clear(); he.T["wL"].dense(k.ts, (F >= 638) * 1.0)
+    kn = np.tile([sx - .25, sy - .20, SEAT_Z + A.R_HAND * .9], (k.n, 1)); he.T["handRw"].dense(k.ts, kn); he.T["wR"].k.clear(); he.T["wR"].dense(k.ts, u_(F, 640, 655))
     k.done(he, whand="L", warm=warm, spark=sp, alive=np.clip(hb, 0, 1), beat=hb * BT * .8, snow=curve([(591, .5), (670, .4), (700, .0)], F))
     on = curve([(LAMP, 0), (LAMP + 5, 1.0)], F, A.sstep); mx = 3.95
     k.lights = [dict(loc=(2.45, 5.9, 2.15), aim=(4.0, 6.9, 1.0), col=COOL_KEY, e=24, size=.7, k=1 - .75 * on, set=1), dict(loc=(4.3, 3.4, 3.1), aim=(4.0, 6.9, 1.1), col=COOL_KEY, e=60, size=.8, k=1 - .8 * on),

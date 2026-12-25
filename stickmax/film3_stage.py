@@ -106,6 +106,13 @@ class Stage(G.Stage):
             L["_o"] = lo.name
         ld = bpy.data.lights.new("fx_phone", 'POINT'); ld.color = (.36, .52, 1.0); ld.shadow_soft_size = .05; self.pl = self._ob("fx_phone", ld); self.pl.visible_camera = False; self.pl.visible_glossy = False
 
+    def shade(self, ac, i, X):
+        """whand "S": the warmth enters at the far shoulder, where the arm lies"""
+        if ac.get("whand") != "S": return super().shade(ac, i, X)
+        rig = self.rig; keep = rig.path["L"]; rig.path["L"] = np.linalg.norm(rig.V0 - rig.V0[np.argmin(np.abs(keep - (keep.min() + A.UA + A.FA)))], axis=1)
+        try: return super().shade(dict(ac, whand="L"), i, X)
+        finally: rig.path["L"] = keep
+
     def frame(self, i):
         sh = self.shot; n = sh["n"]; rig = self.rig; sc = self.sc; dt = 1 / 30.0
         for d in self.act:

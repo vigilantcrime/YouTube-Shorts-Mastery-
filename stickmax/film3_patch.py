@@ -8,6 +8,8 @@ W, H, MARG = 1080, 1920, 70
 
 def box(f):
     u, sh, i = V.where(f); P = []
+    if u == 9:                               # the whole inside of the window: both figures and every shadow they throw
+        x0, x1, z0, z1 = V.WIN; q = np.array([V.project(sh, i, (x, V.YF, z))[:2] for x in (x0, x1) for z in (z0, z1)]); a, b = q.min(0) - 60, q.max(0) + 60; return [int(max(a[0], 0)), int(max(a[1], 0)), int(min(b[0], W)), int(min(b[1], H))]
     for p in sh["props"]:
         if p["kind"] != "phone" or not p["vis"][i]: continue
         for j in (max(i - 1, 0), i, min(i + 1, sh["n"] - 1)): P.append(V.project(sh, i, p["p"][j])[:2])
@@ -26,6 +28,7 @@ if __name__ == "__main__":
     for f in fr:
         t0 = time.time(); u, sh, i = V.where(f); x0, y0, x1, y1 = box(f)
         if u != cur: st.begin(sh); cur = u
+        o = G.bpy.data.objects["set_drawing"]; o.scale.x, o.location.x = (-1, 2 * 3.72) if u == 9 else (1, 0)          # the grown-up of the drawing hangs on the old one's side
         if u == 7:                       # a dead phone: no street lamp flashing over it while it drops
             for m in ("phone_body", "phone_back"):
                 for nd in G.bpy.data.materials[m].node_tree.nodes:
