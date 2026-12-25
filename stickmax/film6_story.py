@@ -93,7 +93,7 @@ def steps_round(k, c, ctr, r, ph, f0, f1, turn, n):
     bob = -.012 - .012 * np.cos(2 * math.pi * (tt - f0) / d); c.T["hip_h"].dense(T(tt), A.STAND_H + bob); c.T["side"].dense(T(tt), 5 * np.sin(math.pi * (tt - f0) / d))
 
 
-def run(c, f0, f1, pts, n, stance=.8, lift=.16, lean=12, swing=40, end_yaw=None, bent=1.0, first="R", still0=True, still1=True):
+def run(c, f0, f1, pts, n, stance=.8, lift=.16, lean=12, swing=40, end_yaw=None, bent=1.0, first="R", still0=True, still1=True, hx=.03):
     """brisk steps: n plants along the way, each foot flat and still while it carries the body, both in the air in between when stance < 1"""
     pts = np.asarray(pts, float); seg = np.linalg.norm(np.diff(pts, axis=0), axis=1); cum = np.r_[0, np.cumsum(seg)]; D = cum[-1]; T = lambda f: np.asarray(f) / 30.0; g = c.T["ground"].at(T(f0))[0]
     P = lambda s: np.stack([np.interp(s, cum, pts[:, 0]), np.interp(s, cum, pts[:, 1])], -1); hd = lambda s: np.degrees(np.unwrap(np.arctan2(*(P(s + .30) - P(s - .30) + 1e-9).T[::-1])))
@@ -115,7 +115,7 @@ def run(c, f0, f1, pts, n, stance=.8, lift=.16, lean=12, swing=40, end_yaw=None,
     c.T["root"].dense(T(ff), P(q)); c.T["yaw"].dense(T(ff), yaw); sp = np.clip(v, 0, 1); ph = np.interp(q, pl, np.arange(n)) if n > 1 else q * 0; sg = 1 if first == "R" else -1; sw = np.cos(math.pi * ph) * sp * sg
     c.T["lean"].dense(T(ff), L0 * (1 - w0) + (3 + (lean - 3) * sp) * w0); c.T["twist"].dense(T(ff), W0_ * (1 - w0) - 9 * sw * swing / 50 * w0); h0 = c.T["hip_h"].at(T(f0))[0]; c.T["hip_h"].clear(T(f0) + 1e-4, T(f1)); c.T["hip_h"].dense(T(ff), h0 - .035 * sp + .022 * sp * -np.cos(2 * math.pi * ph))
     for k, s2 in (("L", 1), ("R", -1)):
-        an = np.radians(swing) * sw * s2; b = bent * sp; rr = .56 - .20 * b; c.T["hand" + k].clear(T(f0) + 1e-4, T(f1)); c.T["hand" + k].dense(T(ff), np.stack([.03 + .10 * b + rr * np.sin(an), np.full(len(ff), s2 * (.165 - .02 * b)), -rr * np.cos(an) + .06 * b], -1) * w0[:, None] + hs0[k] * (1 - w0[:, None]))
+        an = np.radians(swing) * sw * s2; b = bent * sp; rr = .56 - .20 * b; c.T["hand" + k].clear(T(f0) + 1e-4, T(f1)); c.T["hand" + k].dense(T(ff), np.stack([hx + .10 * b + rr * np.sin(an), np.full(len(ff), s2 * (.165 - .02 * b)), -rr * np.cos(an) + .06 * b], -1) * w0[:, None] + hs0[k] * (1 - w0[:, None]))
     for nm in ("root", "yaw"): c.T[nm].key(T(f1) + .3, c.T[nm].at(T(f1)))
 
 
@@ -242,13 +242,12 @@ def shot14():
     tgt = np.array([TX, YG, FS + 1.6]); look(he, T(742), tgt, dp=2); look(he, T(748), tgt, dp=0)
     he.key(T(757), head_y=-62, head_p=16, head_r=0); H.pivot(he, T(757), T(775), -52, maxstep=80, direction=-1); H.unwrap_feet(he)
     he.key(T(772), head_y=20, head_p=22, twist=6, lean=6); he.key(T(784), head_y=22, head_p=24, twist=8, lean=8); he.key(T(810), head_y=22, head_p=24, twist=8, lean=8)
-    fx = XS + .50; o = np.array([fx, W0 - .74, FS]); fr = k.char("friend", fx, o[1], 172)
+    fx = XS + .66; o = np.array([fx, W0 - .62, FS]); fr = k.char("friend", fx, o[1], 172)
     fr.key(0, lean=5, head_p=-16, twist=0); fr.key(T(742), head_y=4); fr.key(T(810), head_y=2)
     # their hand rests on the small friend's shoulder, the friend's hand holds on to them
     r0 = fr.evaluate(k.ts); sh = o + (r0["H"] - o) * CHILD + A.unit(np.array([-.35, .1, 1.0])) * (A.HEAD_R * CHILD + A.R_HAND - .004); w = u_(F, 768, 786)
     he.T["handLw"].dense(k.ts, sh); he.T["wL"].dense(k.ts, w); he.key(0, elbowL=[-.2, .7, -.7]); press_off = 1 - u_(F, 744, 756)
     he.key(0, handRw=glass_pt(XS + .30, FS + 1.56)); he.T["wR"].dense(k.ts, press_off); he.key(0, elbowR=[-.25, -.75, -.75])
-    fr.key(T(742), handR=[.30, .02, .02], elbowR=[0, -.8, -.6]); fr.key(T(757), handR=[.34, .05, .06]); fr.key(T(775), handR=[.28, .06, -.10]); fr.key(T(810), handR=[.28, .06, -.10])
     BT = beat(F - 742); k.done(he, alive=1.0, beat=BT * .9, scarf=[(12, 8), .3]); k.done(fr, size=CHILD, at=o, alive=1.0, beat=np.roll(BT, 4) * .8, scarf=())
     # someone new comes to the rich window
     w = k.char("someone", TX - .72, YG + 1.3, -60); run(w, 758, 780, [(TX - .72, YG + 1.3), (TX - .10, YG + .46)], 3, stance=1.2, lift=.06, lean=5, swing=16, end_yaw=-74, bent=0); w.key(T(792), lean=9); w.key(T(810), lean=9)
@@ -303,7 +302,8 @@ def shot4():
     dz = FS + 1.30; push = curve([(196, W0 - .185), (203, W0 - .105)], F)
     for sd, s in (("L", -1), ("R", 1)):
         c.T["hand" + sd + "w"].dense(k.ts, np.stack([np.full(k.n, x0 + s * .17), push, np.full(k.n, dz)], -1)); c.T["w" + sd].dense(k.ts, 1 - u_(F, 207, 215)); c.key(0, **{"elbow" + sd: [-.25, -.75 * s, -.75]})
-    x1 = XS - .06; run(c, 221, 237, [(x0, y0), (x1, W0 - .47)], 2, stance=1.2, lift=.05, lean=10, swing=10, end_yaw=100, bent=0)
+    for sd, s in (("L", 1), ("R", -1)): c.key(T(206), **{"hand" + sd: c.T["hand" + sd].at(0)}); c.key(T(214), **{"hand" + sd: [-.09, s * .23, -.53]})
+    x1 = XS - .06; run(c, 221, 237, [(x0, y0), (x1, W0 - .47)], 2, stance=1.2, lift=.05, lean=10, swing=10, end_yaw=100, bent=0, hx=-.07); c.key(T(246), handL=V0.REST["handL"])
     for f, ln in ((249, 15), (255, 16)): c.key(T(f), lean=ln)
     look(c, T(212), (x0, W0, FS + .4)); c.key(T(219), head_y=0); look(c, T(249), LITTLE, dp=9, roll=8); look(c, T(255), LITTLE, dp=9, roll=8)
     p = glass_pt(x1 + .30, FS + 1.55); hw = c.T["handRw"]; old = hw.sample(k.ts); hw.k.clear(); hw.dense(k.ts, np.where((F >= 217)[:, None], p, old)); c.T["wR"].k.clear(); c.T["wR"].dense(k.ts, np.where(F < 217, 1 - u_(F, 207, 215), u_(F, 230, 241)))
@@ -437,28 +437,37 @@ PD = -.35                                       # middle of its door
 MEET = 666
 
 
+def fw_3(v, d): return np.array([v[0] * d, v[1] * d, 0.0])
+
+
+lf_3 = fw_3
+
+
 def shot10():
-    k = Take(10); F = k.F; T = lambda f: f / 30; hx, hy = PD, BACK + 1.35
-    he = k.char("he", PD, BACK - 1.75, 90); run(he, 622, 658, [(PD, BACK - 1.75), (hx, hy)], 4, stance=.95, lift=.10, lean=10, swing=30, end_yaw=8, still0=False)
-    he.key(T(652), head_p=8); he.key(T(664), head_p=26)
-    for f, ln, hp, hh in ((677, 15, 34, .885), (688, 16, 36, .880), (705, 15, 34, .882)): he.key(T(f), lean=ln, head_p=hp, hip_h=hh)
-    he.key(T(634), head_y=0); he.key(T(646), head_y=-24); he.key(T(660), head_y=-4); he.key(T(705), head_y=-4, head_r=-5); he.key(T(660), head_r=0)
+    k = Take(10); F = k.F; T = lambda f: f / 30; hx, hy = PD - .26, BACK + 1.25; KY = 10; fw = np.array([math.cos(math.radians(KY)), math.sin(math.radians(KY))]); lf = np.array([-fw[1], fw[0]]); KN = np.array([hx, hy]) + fw * .40
+    he = k.char("he", PD, BACK - 1.75, 90); run(he, 622, 653, [(PD, BACK - 1.75), (PD, BACK - .1), (hx, hy)], 4, stance=.95, lift=.10, lean=10, swing=16, end_yaw=KY, still0=False, bent=.35)
+    hp = he.T["hip_h"].at(T(652))[0]; g = curve([(652, 0), (667, 1)], F, A.sstep)            # both knees down: the toes stay where they are
+    he.T["root"].clear(T(652.5), 1e9); he.T["root"].dense(k.ts[F >= 653], (np.array([hx, hy]) + fw * (.40 * g)[:, None])[F >= 653]); he.T["hip_h"].clear(T(652.5), 1e9); he.T["hip_h"].dense(k.ts[F >= 653], (hp + (A.TH + .066 - hp) * np.sin(g * math.pi / 2) ** 1.2)[F >= 653])
+    for sd in "LR": he.T["fpitch" + sd].clear(T(652.5), 1e9); he.T["fpitch" + sd].dense(k.ts[F >= 653], (-62 * g)[F >= 653])
+    for f, ln, hd in ((656, 6, 10), (667, 5, 6), (680, 6, 8), (692, 7, 9), (705, 6, 8)): he.key(T(f), lean=ln, head_p=hd)
+    he.key(T(634), head_y=0); he.key(T(660), head_y=0, head_r=0); he.key(T(674), head_y=-6, head_r=-12); he.key(T(705), head_y=-6, head_r=-12)
     # the small friend jumps up from the window and runs to them
-    ex = np.array([hx + .40, hy + .06]); s0 = np.array([.46, W0 - .80]); o = np.array([ex[0], ex[1], FS]); q = lambda p: o[:2] + (np.asarray(p) - o[:2]) / CHILD
-    fr = k.char("friend", *q(s0), -150); run(fr, 640, MEET, [tuple(q(s0)), tuple(q((.34, W0 - 1.75))), tuple(ex)], 4, stance=.9, lift=.13, lean=12, swing=14, end_yaw=-172)
-    fr.key(T(634), head_y=20, head_p=-4); fr.key(T(644), head_y=0, head_p=-10); fr.key(T(660), head_p=-14); fr.key(T(672), lean=10, head_p=4, head_y=-26); fr.key(T(705), lean=10, head_p=4, head_y=-26)
-    rh = he.evaluate(k.ts); rf = fr.evaluate(k.ts); w = u_(F, 641, MEET - 1); w2 = u_(F, 661, MEET + 12)
-    for sd, s in (("L", 1), ("R", -1)):                       # small arms round their waist, their arms round the small back
-        p = rh["P"] + rh["sp"] * .16 + rh["lb"] * (-s) * .135 + rh["fb"] * .0; fr.T["hand" + sd + "w"].dense(k.ts, o + (p - o) / CHILD); fr.T["w" + sd].dense(k.ts, w); fr.key(0, **{"elbow" + sd: [.1, .9 * s, -.4]})
-        c0 = o + (rf["C"] - rf["fb"] * .125 - rf["sp"] * (.02 if sd == "L" else .0) - rf["lb"] * s * (.11 if sd == "L" else .15) - o) * CHILD + rh["lb"] * s * ((.20 if sd == "L" else .08) * np.sin(math.pi * np.clip((F - 663) / 16.0, 0, 1)))[:, None]; he.T["hand" + sd + "w"].dense(k.ts, c0); he.T["w" + sd].dense(k.ts, w2); he.key(0, **{"elbow" + sd: [.05, 1.3 * s, -.15]})
+    ex = KN + fw * 0.31 + lf * 0.115; s0 = np.array([.46, W0 - .80]); o = np.array([ex[0], ex[1], FS]); q = lambda p: o[:2] + (np.asarray(p) - o[:2]) / CHILD
+    fr = k.char("friend", *q(s0), -150); run(fr, 640, MEET, [tuple(q(s0)), tuple(q((.40, W0 - 1.65))), tuple(ex)], 4, stance=.9, lift=.13, lean=10, swing=14, end_yaw=KY + 180, bent=.5)
+    fr.key(T(634), head_y=20, head_p=-4); fr.key(T(644), head_y=0, head_p=-10); fr.key(T(660), head_p=-6, head_y=0, head_r=0); fr.key(T(674), lean=6, head_p=0, head_r=-10); fr.key(T(705), lean=6, head_p=0, head_r=-12)
+    rh = he.evaluate(k.ts); rf = fr.evaluate(k.ts); w = u_(F, 652, MEET + 3); w2 = u_(F, 640, 657); Cf = o + (rf["C"] - o) * CHILD
+    for sd, s in (("L", 1), ("R", -1)):                       # small arms round their neck, their arms round the small back
+        p = rh["C"] + rh["sp"] * .05 - rh["fb"] * .04 - rh["lb"] * s * .165; fr.T["hand" + sd + "w"].dense(k.ts, o + (p - o) / CHILD); fr.T["w" + sd].dense(k.ts, w); fr.key(0, **{"elbow" + sd: [.1, .9 * s, -.2]})
+        far = Cf + fw_3(fw, .10) + lf_3(lf, .30 * s) + [0, 0, .06]; near = Cf - rf["fb"] * .115 - rf["lb"] * s * .035 - rf["sp"] * (.02 if sd == "L" else .10); m_ = u_(F, 662, MEET + 8)[:, None]
+        he.T["hand" + sd + "w"].dense(k.ts, far * (1 - m_) + near * m_ + lf_3(lf, s) * (.07 * np.sin(math.pi * m_))); he.T["w" + sd].dense(k.ts, w2); he.key(0, **{"elbow" + sd: [.05, 1.3 * s, -.15]})
     warm = curve([(MEET, -.05), (674, .45), (688, 1.3), (702, 2.7)], F, A.sstep); hb = curve([(670, 0), (677, 1.6), (685, 1)], F, A.sstep); BT = beat(F - MEET)
     k.done(he, whand="B", warm=warm, spark=curve([(MEET, 0), (MEET + 4, .8), (690, .5), (700, 0)], F), alive=np.clip(hb, 0, 1), beat=hb * BT * .9, scarf=[(12, 8), .4], snow=curve([(634, .8), (690, .25)], F))
     k.done(fr, size=CHILD, at=o, alive=1.0, beat=np.roll(BT, 4) * .8, scarf=())
     ang = curve([(634, 20), (643, 100), (705, 106)], F, A.ease); k.rigid.append(dict(kind="plain_leaf", p=np.tile([PD - .45, BACK, FS], (k.n, 1)), q=np.stack([np.cos(np.radians(-ang) / 2), 0 * F, 0 * F, np.sin(np.radians(-ang) / 2)], -1)))
-    glow = curve([(MEET, 0), (694, 1)], F, A.sstep); m = np.array([hx, hy, FS])
+    glow = curve([(MEET, 0), (694, 1)], F, A.sstep); m = np.array([KN[0], KN[1], FS])
     k.lights += [dict(loc=m + [2.0, 2.4, 2.3], aim=m + [0, 0, 1.1], col=WARM_KEY, e=60, size=1.0, k=.15 + .85 * glow), dict(loc=m + [-1.6, 2.6, 2.3], aim=m + [0, 0, 1.1], col=COOL_KEY, e=30, size=1.0, k=1 - .75 * glow),
                  dict(loc=m + [-1.2, -.9, 2.3], aim=m + [0, 0, 1.3], col=RIM, e=36, size=.6, k=np.ones(k.n)), dict(loc=m + [1.3, -.8, 2.3], aim=m + [0, 0, 1.2], col=(1.0, .5, .22), e=30, size=.6, k=.2 + .8 * glow)]
-    d = 1920 * 50 / 36 / 505; aim = np.array([PD + .36, hy + .1, FS + 1.30]); az = math.radians(16); loc = aim + d * np.array([math.sin(az), math.cos(az), .03])
+    d = 1920 * 50 / 36 / 505; aim = np.array([PD + .36, BACK + 1.45, FS + 1.22]); az = math.radians(16); loc = aim + d * np.array([math.sin(az), math.cos(az), .03])
     cam = dict(loc=np.tile(loc, (k.n, 1)), aim=np.tile(aim, (k.n, 1)), lens=np.full(k.n, 50.0), focus=np.full(k.n, d), fstop=np.full(k.n, 2.8))
     return k.out(cam, "plain_back", {}, lamp=1.0, glow=glow)
 

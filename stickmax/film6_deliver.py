@@ -33,4 +33,4 @@ if __name__ == "__main__":
             e.stdin.close(); assert e.wait() == 0
     subprocess.run(enc(f"{a.out}/film6_effects-only.mp4", f"{HERE}/out/film6/sfx_only.wav", A), check=True)
     im = cv2.imread(f"{a.png}/{a.cover:04d}.png")[..., ::-1].astype(np.float32) / 255; im = np.ascontiguousarray(im); w = Words(a.handle, "A"); w(im, a.cover); cv2.imwrite(f"{a.out}/cover.png", (np.clip(im, 0, 1) * 255 + .5).astype(np.uint8)[..., ::-1])
-    open(f"{a.out}/caption.txt", "w").write("Everybody at a window thinks somebody else has the best life. Send this to the one who makes your room feel like home.\n")
+    open(f"{a.out}/caption.txt", "w").write("Everybody at a window thinks somebody else has the best life. Send this to the one who makes your room feel like home.\nFollow for the next question.\n")
