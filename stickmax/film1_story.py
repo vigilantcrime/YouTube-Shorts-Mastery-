@@ -189,9 +189,9 @@ def rest_far(fig, r, sd, fwd=.27):
 
 
 def near_rest(fig, fwd=.31, y=-.20):
-    """a waiting hand: his on the table edge, hers in her lap, so nothing ever covers her plate"""
+    """a waiting hand: his on the table edge, hers on the table behind her plate, so nothing covers it and no hand lies in a lap"""
     if fig.name == "she":
-        return np.stack([np.full(fig.k.n, -HX + .172), np.full(fig.k.n, -.150), SEAT + .080 * fig.s + .128 * fig.s], -1)
+        return np.stack([np.full(fig.k.n, -HX + .275), np.full(fig.k.n, .030), TOP + .068 * fig.s], -1)
     x = np.sign(-fig.o[0]); return np.stack([np.full(fig.k.n, fig.o[0] + x * fwd), np.full(fig.k.n, y), TOP + .068 * fig.s], -1)
 
 
@@ -231,7 +231,7 @@ def shot4():
     # she: push, wave, push, wave ... slower and lower every year
     she.pose([(151, 11, 12, 0), (230, 14, 18, 0), (300, 20, 27, 0), (360, 24, 34, 0)], ("lean", "head_p", "twist")); r = she.ev(); st = np.array([-.03, HIS[1], TOP]); fr = (ph * .5) % 1; en = curve([(200, 1), (345, .35)], F)
     ps = push_point(st + np.array([1, 0, 0]) * (.10 * en * np.sin(np.clip(fr / .38, 0, 1) * np.pi / 2))[:, None], -1)(she.s); wv = she.at(r, .36 + .080 * en * np.sin((fr - .45) / .5 * 4 * np.pi), -.20, .17 - .16 * (1 - en)); w = A.sstep((fr - .36) / .12) * (1 - A.sstep((fr - .90) / .10)); H = ps * (1 - w)[:, None] + wv * w[:, None]
-    old = u_(F, 326, 350)[:, None]; H = smooth(H, 1.0) * (1 - old) + near_rest(she, .30, -.21) * old; H = H + Z * (.13 * np.sin(np.pi * old)); she.hand("R", H); rest_far(she, r, "L", .24)
+    old = u_(F, 326, 350)[:, None]; H = smooth(H, 1.0) * (1 - old) + near_rest(she, .30, -.21) * old; H = H + (Z * .02 - np.array([0, .05, 0])) * np.sin(np.pi * old); she.hand("R", H); she.c.T["elbowR"].k.clear(); [she.key(q_, elbowR=p_) for q_, p_ in ((151, [-.2, -.9, .05]), (326, [-.2, -.9, .05]), (342, [-.45, -.75, .30]), (360, [-.45, -.75, .30]))]; rest_far(she, r, "L", .24)
     # he: spoon, mouth, spoon, mouth, and a bigger man each time
     he.pose([(151, 9, 16, 0), (360, 8, 12, 0)], ("lean", "head_p", "twist")); per = T_ * .75; q = (F - 151) / per; ea = .5 - .5 * np.cos(2 * np.pi * q); ea = A.sstep(ea); nod = curve([(151, 24), (360, 24)], F) * (1 - ea) + 6 * ea; he.c.T["head_p"].k.clear(); he.c.T["head_p"].dense(k.ts, nod)
     r = he.ev(); s = he.s[:, None]; ds, dm = A.unit(he.f * .55 - Z * .84), A.unit(-he.f * .80 + Z * .12 + np.array([0, .30, 0])); D = A.unit(ds * (1 - ea)[:, None] + dm * ea[:, None]); sc = HIS + Z * .036 - ds * SP * s; mh = r["H"] + (r["hf"] * .19 - r["hu"] * .055) * s - dm * SP * s
@@ -250,8 +250,8 @@ def shot4():
 # ------------------------------------------------------------------ shot 5: he leaves
 def shot5():
     import v4_helpers as H
-    k = Take(5); F = k.F; she = Fig(k, "she", -HX, 0, -12, OLD); she.sit(); she.key(0, elbowR=[-.25, -.8, -.35], elbowL=[-.2, .7, -.5])
-    she.pose([(361, 23, 30, 0), (369, 21, 12, 0), (380, 18, 0, 0), (405, 18, 0, 0), (420, 23, 20, 0)], ("lean", "head_p", "twist")); r = she.ev(); w = (u_(F, 361, 376) * (1 - u_(F, 398, 414)))[:, None]; she.hand("R", near_rest(she, .30, -.21) * (1 - w) + wave(she, r, F, 374, 398, 12, amp=.075) * w - she.f * (.09 * np.sin(np.pi * w)) + Z * (.05 * np.sin(np.pi * w))); rest_far(she, r, "L", .24)
+    k = Take(5); F = k.F; she = Fig(k, "she", -HX, 0, -12, OLD); she.sit(); she.key(0, elbowR=[-.45, -.75, .30], elbowL=[-.2, .7, -.5])
+    she.pose([(361, 23, 30, 0), (369, 21, 12, 0), (380, 18, 0, 0), (405, 18, 0, 0), (420, 23, 20, 0)], ("lean", "head_p", "twist")); r = she.ev(); w = (u_(F, 361, 376) * (1 - u_(F, 398, 414)))[:, None]; she.hand("R", near_rest(she, .30, -.21) * (1 - w) + wave(she, r, F, 374, 398, 12, amp=.075) * w + (she.f * .03 - np.array([0, .05, 0])) * np.sin(np.pi * w)); rest_far(she, r, "L", .24)
     x0, y0 = .74, -.46; he = Fig(k, "he", x0, y0, 184); c = he.c; c.feet_at(0, 0, 0, 184, width=.10); c.key(0, hip_h=A.STAND_H)
     he.pose([(361, 7, 22, 0), (374, 6, 20, 0), (381, 9, 33, 0), (388, 5, 18, 0), (396, 5, 16, 0)], ("lean", "head_p", "twist")); H.pivot(c, 390 / 30, 403 / 30, 12, maxstep=100, direction=1); c.walk(403 / 30, 452 / 30, [(0, 0), (.6, .06), (2.5, .5)], step=.58, lift=.07, lean=4, arm_swing=22, settle=.1); H.unwrap_feet(c)
     c.key(403 / 30, head_p=12); c.key(420 / 30, head_p=16); c.T["handL"].k.clear(); c.key(0, handL=[.04, .20, -.555]); c.key(0, handR=[-.10, -.17, -.53]); c.key(390 / 30, handR=[-.10, -.17, -.53]); r = he.ev(); hR = r["handL"]; fw = r["fb"] * [1, 1, 0]; tl = np.cumsum(np.r_[0, np.diff(hR[:, 0])]) * 0
@@ -296,7 +296,7 @@ def shot7():
     he.pose([(541, 13, 16, 0), (547, 14, 17, -4), (566, 25, 24, -16), (577, 8, 6, 0), (584, 5, 3, 3), (602, 6, 8, 2), (612, 7, 12, 0), (655, 7, 12, 0), (668, 15, 18, -8), (690, 15, 17, -8)], ("lean", "head_p", "twist"))
     she.pose([(541, 23, 36, 0), (562, 23, 36, 0), (571, 21, 38, 0), (586, 17, 1, 0), (600, 16, -2, 0), (607, 9, -6, 0), (613, 12, 10, 0), (622, 20, 30, 6), (634, 10, 8, 0), (645, 12, 18, 0), (652, 9, 8, 0), (660, 16, 24, 4), (673, 9, 8, 0), (686, 7, 2, 0), (690, 7, 1, 0)], ("lean", "head_p", "twist"))
     r = he.ev(); hp = push_point(q, 1)(he.s); wv = wave(he, r, F, 577, 602, 11); a = u_(F, 566, 577)[:, None]; b = u_(F, 601, 612)[:, None]; H = hp * (1 - a) + wv * a; H = H * (1 - b) + near_rest(he, .30, -.21) * b
-    rr = she.ev(); wait = near_rest(she, .30, -.21); P, D, L, inh = eat_path(she, rr, F, [(622, HER_EAT - 1, 646), (660, 673, 686)], q, wait); she.hand("R", P)
+    rr = she.ev(); wait = near_rest(she, .30, -.21); P, D, L, inh = eat_path(she, rr, F, [(622, HER_EAT - 1, 646), (660, 673, 686)], q, wait); she.hand("R", P); she.c.T["elbowR"].k.clear(); [she.key(q_, elbowR=p_) for q_, p_ in ((541, [-.45, -.75, .30]), (606, [-.45, -.75, .30]), (622, [-.2, -.9, .05]), (690, [-.2, -.9, .05]))]
     she.hand("L", rest_pt(she, .24) * (1 - (m := u_(F, 648, 662)[:, None])) + np.array([-.095, .165, TOP + .066 * OLD]) * m + Z * .05 * np.sin(np.pi * m)); he.hand("L", H)      # and across the table their other hands find each other
     c = u_(F, 654, 670)[:, None]; he.hand("R", rest_pt(he, .30) * (1 - c) + np.array([-.022, .150, TOP + .150]) * c + Z * .06 * np.sin(np.pi * c))
     rr = she.ev(); lay = (q + np.array([-.145, -.060, .034]), A.unit(np.array([.62, .28, .10]))); spoon(k, rr["handR"], D, L, she.s, inh * 1.0, lay)
