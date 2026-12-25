@@ -1,1 +1,1 @@
-{"render": "film2_patch_render.py", "finish": "film2_patch_pack.py", "spp": 24, "scale": 1.0, "jobs": ["1:27", "28:54", "55:81", "82:108", "109:135", "136:162", "163:189", "190:210,706:717"]}
+{"render": "film2_patch_render.py", "finish": "film2_patch_pack.py", "spp": 24, "scale": 1.0, "jobs": ["601:635", "636:670", "671:705"]}

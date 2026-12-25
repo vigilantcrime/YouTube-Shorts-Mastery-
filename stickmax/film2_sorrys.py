@@ -465,7 +465,7 @@ def shot6():
     def bk(c):                                                                # up, hammer down, one step back
         mx, my, yw = MEND; c.T["wL"].k.clear(); c.T["wR"].k.clear(); c.T["wL"].dense(k.ts, 1 - u_(F, 645, 660)); c.T["wR"].dense(k.ts, 1 - u_(F, 643, 667)); c.key(0, **{q: REST[q] for q in ("handL", "handR")})
         a = math.radians(yw); lv = np.array([-math.sin(a), math.cos(a)]); p0 = np.array([mx, my]); p1 = p0 + [.17, -.13]; H.foot_step(c, "L", T(664), T(672), p1 + lv * .12, yw); H.foot_step(c, "R", T(671), T(679), p1 - lv * .12, yw); c.T["root"].k.clear(); c.T["root"].dense(k.ts, p0 + (p1 - p0) * u_(F, 664, 680)[:, None])
-    dn = u_(F, 645, 660)[:, None]; mender(k, taps=(618, 630, FULL), pick=4, nz=.74, squat=sq, keys=ks, back=bk, warm=wm, ham=lambda r, d: A.unit(d * (1 - dn) + np.array([-.30, .05, -.95]) * dn + np.array([-.5, 0, 0]) * np.sin(np.pi * dn)))
+    dn = u_(F, 645, 660)[:, None]; GO, GM = gate_pose(601)[:2]; mender(k, taps=(618, 630, FULL), pick=4, nz=.74, squat=sq, keys=ks, back=bk, warm=wm, hold=GO + GM @ np.array([PICK[5] + .02, -.09, .93]), ham=lambda r, d: A.unit(d * (1 - dn) + np.array([-.30, .05, -.95]) * dn + np.array([.10, 1.6, .2]) * np.sin(np.pi * dn)))
     wk = curve([(FULL, 0), (656, .3), (676, 1), (705, 1)], F, A.sstep); lights(k, (x, y), warm=wk, cool=1 - .7 * wk, rim=.9, back=.6)
     k.lights.append(dict(loc=(2.3, 1.2, 2.9), aim=(3.2, GY, .8), col=(1.0, .80, .58), e=25, size=.6, k=curve([(612, .15), (634, .55), (FULL, .8), (656, 1), (705, 1)], F), only="gate"))
     he_f, ga = np.array([x, y - .1, 1.5]), np.array([3.25, 2.6, .95]); fc = curve([(601, he_f), (627, he_f), (639, ga), (654, ga), (664, he_f), (705, he_f)], F)
