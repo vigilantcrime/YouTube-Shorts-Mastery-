@@ -161,10 +161,10 @@ def old(k, stoop=0.0, lap=0.0, **kw):
     if "lift" in kw:                                          # the head comes up
         l = kw.pop("lift"); c.T["lean"].k.clear(); c.T["head_p"].k.clear(); c.T["lean"].dense(k.ts, 9 + 19 * st - 14 * l); c.T["head_p"].dense(k.ts, 6 + 38 * st - 47 * l)
     if chest:                                                 # both hands hold the silent phone up, just under the heart
-        r = c.evaluate(k.ts); sp, fb = r["sp"], r["fb"]; lt = A.unit(np.cross(sp, fb)); ctr = r["P"] + sp * .268 + fb * .250
+        c.T["lean"].k.clear(); c.T["lean"].dense(k.ts, 9 + 11 * st - 7 * l); r = c.evaluate(k.ts); sp, fb = r["sp"], r["fb"]; lt = A.unit(np.cross(sp, fb)); fh = A.unit(fb * [1, 1, 0]); ctr = r["P"] + sp * .335 + fh * .235; ctr[:, 2] -= .088
         for sd, s_ in (("L", 1), ("R", -1)):
-            q = c.T["hand%sw" % sd]; q.k.clear(); q.dense(k.ts, ctr + lt * s_ * .112 - fb * .012 - sp * .004); c.key(0, **{"w" + sd: 1.0, "elbow" + sd: [-.25, s_ * 1.0, -.45]})
-        nn = A.unit(sp * .80 - fb * .60); uu = A.unit(sp * .60 + fb * .80); k.prop("phone_old", o + (ctr - o) * OS, wxyz(rot(nn, uu)), s=.92); return c, k.done(c, grow=(OS, o), **kw)
+            q = c.T["hand%sw" % sd]; q.k.clear(); q.dense(k.ts, ctr + lt * s_ * .112 - fh * .012); c.key(0, **{"w" + sd: 1.0, "elbow" + sd: [-.25, s_ * 1.0, -.45]})
+        nn = A.unit(Z * .92 - fh * .39); uu = A.unit(Z * .39 + fh * .92); k.prop("phone_old", o + (ctr - o) * OS, wxyz(rot(nn, uu)), s=.92); return c, k.done(c, grow=(OS, o), **kw)
     r = c.evaluate(k.ts); hs = np.cross(r["hu"], r["hf"]); ear = r["H"] + hs * (A.HEAD_R + .055) - r["hu"] * .045 + r["hf"] * .03       # the ear on the lamp side
     thigh = np.array([x, y - .20, SEAT_Z + .175]); lapR = np.tile(np.array([x - .075, thigh[1], thigh[2]]), (n, 1)); lapL = lapR + [.155, .01, 0]
     lapR, lapL = (o + (v - o) / OS for v in (lapR, lapL)); w = lp[:, None]
