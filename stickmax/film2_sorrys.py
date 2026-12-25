@@ -99,9 +99,10 @@ SPOT = pile_spots()
 SIDE = 2.3                                             # the big bunch: one hand, out at the side, the other arm hangs
 
 
-def slots(r, side, n=NB + 1):
+def slots(r, side, n=NB + 1, fwd=.205, low=-.475):
+    side = np.asarray(side, float) if np.ndim(side) == 0 else np.asarray(side, float)[:, None]
     """flowers in the arms.  Returns hand point and, per slot, hold point and direction"""
-    fb, lb = r["fb"], r["lb"]; base = r["S"] + fb * .205 + lb * (.055 * side) + Z * -.475; ax = A.unit(Z * .88 + fb * .42 + lb * (.20 * side)); e2 = np.cross(ax, lb); out = []
+    fb, lb = r["fb"], r["lb"]; base = r["S"] + fb * fwd + lb * (.055 * side) + Z * low; ax = A.unit(Z * .88 + fb * .42 + lb * (.20 * np.clip(side, -SIDE, SIDE))); e2 = np.cross(ax, lb); out = []
     for i in range(n):
         s, a = .17 * math.sqrt(i), i * 2.39996 + .6; d = A.unit(ax + s * (math.cos(a) * lb + math.sin(a) * e2)); out.append((base + d * (.035 * math.sin(i * 2.1)), d))
     return base, out
@@ -200,9 +201,10 @@ def give(k, he, hs, w, ws, M, tg, slot, d0, settle=16, start=None, reach=9, away
     F, ts = k.F, k.ts; d0 = A.unit(np.asarray(d0, float)); ax = A.unit(np.r_[w.T["root"].at(ts[0]) - he.T["root"].at(ts[0]), 0])
     gw, gh = M - d0 * .068 + ax * .012, M + d0 * .068 - ax * .012; sp, sd = slot
     arr = u_(F, tg - reach, tg) if start is None else np.ones(k.n); go = u_(F, tg + 3, tg + 3 + settle); sg = 1 if hs == "L" else -1
-    rest = sp + sd * .02                                                     # his free hand waits at the bunch
-    h = rest + (gh - rest) * (arr * (1 - go))[:, None] + Z * (.05 * np.sin(np.pi * arr) + .05 * np.sin(np.pi * go))[:, None]
-    he.T["hand" + hs + "w"].k.clear(); he.T["hand" + hs + "w"].dense(ts, h); he.key(0, **{"w" + hs: 1.0, "elbow" + hs: [-.35, .62 * sg, -.75]})
+    rest = sp + sd * .02; free = (np.ones(k.n) if start is not None else u_(F, tg - reach - 6, tg)) * (1 - u_(F, tg + 7 + settle, tg + 19 + settle)); arr = np.ones(k.n); over = Z * .20 * (0 if start is not None else 1 - u_(F, tg - reach - 6, tg))[:, None] if start is None else 0 * Z        # his free hand hangs at his side before and after
+    h = rest + (gh - rest) * (arr * (1 - go))[:, None] + Z * (.05 * np.sin(np.pi * arr) + .05 * np.sin(np.pi * go))[:, None] + over
+    r0 = he.evaluate(ts); out = r0["S"] + r0["fb"] * .20 + r0["lb"] * (.25 * sg) + Z * -.36; bk = u_(F, tg + 1 + settle, tg + 12 + settle); h = h + (out - h) * bk[:, None] + (Z * .07 + r0["fb"] * .05) * np.sin(np.pi * bk)[:, None]
+    he.T["hand" + hs + "w"].k.clear(); he.T["hand" + hs + "w"].dense(ts, h); he.T["w" + hs].k.clear(); he.T["w" + hs].dense(ts, free); he.key(0, **{"hand" + hs: REST["hand" + hs], "elbow" + hs: [-.35, .62 * sg, -.75]})
     w.T["hand" + ws + "w"].k.clear(); w.T["hand" + ws + "w"].key(0, gw); w.T["w" + ws].k.clear(); w.T["w" + ws].dense(ts, 1 - u_(F, tg + 1, tg + 1 + away)); sg = 1 if ws == "L" else -1; w.key(0, **{"elbow" + ws: [-.3, .6 * sg, -.7]})
     hw, hh = w.evaluate(ts)["hand" + ws], he.evaluate(ts)["hand" + hs]
     pre = hw + d0 * .068 - ax * .012; post0 = hh - d0 * .068 + ax * .012; e = go[:, None]; dd = A.unit(d0 * (1 - e) + sd * e); post = post0 * (1 - e) + sp * e
@@ -214,7 +216,8 @@ def hero(k, x, y, yaw, keys, hold, n0):
     he = k.char("he", x, y, yaw); he.feet_at(0, x, y, yaw, width=.105)
     for f, kw in keys:
         he.key(k.T(f), **kw)
-    base, sl = slots(he.evaluate(k.ts), 1 if hold == "L" else -1); he.T["hand" + hold + "w"].dense(k.ts, base); he.key(0, **{"w" + hold: 1.0, "elbow" + hold: [-.45, .62 * (1 if hold == "L" else -1), -.75]})
+    near = max((np.exp(-((k.F - m) / 6.5) ** 2) for m in (27, 102, 134, 184)), key=lambda v: v.max())        # it comes in to meet the new flower
+    base, sl = slots(he.evaluate(k.ts), (5.6 - 2.4 * near) * (1 if hold == "L" else -1), fwd=.04 + .10 * near[:, None], low=-.42 + .11 * near[:, None]); he.T["hand" + hold + "w"].dense(k.ts, base); he.T["w" + hold].k.clear(); he.T["w" + hold].dense(k.ts, np.ones(k.n) if n0 else u_(k.F, 8, 24)); he.key(0, **{"hand" + hold: REST["hand" + hold], "elbow" + hold: [-.75, .62 * (1 if hold == "L" else -1), -.75]})
     for i in range(n0):
         k.prop("flower", sl[i][0], d=sl[i][1])
     return he, sl
