@@ -1,9 +1,9 @@
 (()=>{'use strict';
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)],root=document.documentElement,clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
 /* date-aware words: true before and after the change */
-const LOCK=Date.UTC(2027,1,1),left=Math.ceil((LOCK-Date.now())/864e5),after=left<=0;
+const LOCK=Date.UTC(2027,1,1),left=Math.floor((LOCK-Date.now())/864e5),after=Date.now()>=LOCK;
 $$('[data-before]').forEach(e=>e.textContent=e.dataset[after?'after':'before']);
-if(!after){const c=$('#clock');c.textContent=left===1?'One day left on the old terms.':left+' days left on the old terms.';c.hidden=false}
+if(!after){const c=$('#clock');c.textContent=left<1?'Last day on the old terms.':left===1?'One day left on the old terms.':left+' days left on the old terms.';c.hidden=false}
 /* ---------- one room behind the whole page */
 const world=$('#world'),stage=$('#stage'),film=$('#film'),still=matchMedia('(prefers-reduced-motion:reduce)').matches;let cv=$('#cv');
 const PLATE=226,WALL=166,LAST=236,HI=new Set([0,24,31,40,60,72,96,132,142,152,166,188,200,211,218,236]),MARKS=JSON.parse($('#marks').textContent),port=matchMedia('(max-aspect-ratio: 1/1)'),fine=matchMedia('(hover:hover) and (pointer:fine)'),P=MARKS.pos,K=P.length,CUT=P.indexOf(97),Q=P.map((p,i)=>i).filter(i=>P[i]%1===0),QI=[];Q.forEach((i,q)=>QI[i]=q);
@@ -11,7 +11,7 @@ const PLATE=226,WALL=166,LAST=236,HI=new Set([0,24,31,40,60,72,96,132,142,152,16
 const num=i=>parseFloat(i.value.replace(/,/g,''))||0,tidy=i=>{let t=i.value.trim();const z=t.match(/^([\d.,]+)\s*([kmb])$/i);if(!z&&/^\d{1,3}\.\d{0,2}$/.test(t))return;const left=z?99:t.slice(0,i.selectionStart).replace(/\D/g,'').length;if(z)t=String(Math.round(parseFloat(z[1].replace(/,/g,''))*{k:1e3,m:1e6,b:1e9}[z[2].toLowerCase()]));t=t.replace(/\D/g,'').slice(0,10);const v=t?(+t).toLocaleString('en-GB'):'';if(v===i.value)return;i.value=v;if(document.activeElement===i){let p=0,n=0;while(n<left&&p<v.length)if(/\d/.test(v[p++]))n++;i.setSelectionRange(p,p)}};
 const segs=$$('.seg',world).map(el=>({el,map:(el.dataset.map||'').split(' ').filter(Boolean).map(p=>p.split(':')),acts:$$('.act',el)})),tags=$$('.tags li'),keys=$$('.keys button');
 let fx=()=>{},pick=()=>{},ring=null,U=8,cur=0,tgt=0,vel=0,F=0;
-if(still)root.classList.add('still');
+if(still){root.classList.add('still');$('.turn').textContent='Type your numbers from YouTube Studio.'}
 else{
  const ease=x=>x*x*(3-2*x),join=y=>y>=97?y-1:y,part=y=>y>96?y+1:y;/* the two halves of the film meet on one frame */
  /* scroll position, in hundredths of a screen, to a place in the film; speed never jumps */
@@ -40,7 +40,7 @@ else{
  const rest={v:72*(Math.log10(4e6)-4),s:60*(Math.log10(1200)-1)},dial={v:rest.v,s:rest.s,tv:rest.v,ts:rest.s};
  const beat=t=>{/* eight beats a second, each one struck and held, as a Swiss lever does */const b=t*8,n=Math.floor(b),f=Math.min(1,(b-n)*2.6);return(n+(1-Math.pow(1-f,3)*Math.cos(f*4.2)))/8};
  const flats=()=>{if(Math.abs(F-PLATE)>.02)return[];const p=pic(`dial/${kind}/plate.webp`),v=pic(`dial/${kind}/views.webp`),s=pic(`dial/${kind}/subs.webp`),c=MARKS[kind].dial.c;return p&&v&&s?[{src:p,at:[0,0,1,1]},{src:v,at:[0,0,1,1],c,a:-dial.v*Math.PI/180},{src:s,at:[0,0,1,1],c,a:-dial.s*Math.PI/180}]:[]};
- const teeth=now=>{const m=MARKS[kind].tick;if(Math.abs(F-LAST)>.02||!m)return null;const v=beat(now/1e3)*6%24,a=Math.floor(v/3)*3,p=n=>pic(`tick/${kind}/${String(n%24).padStart(2,'0')}.webp`),A=p(a),B=p(a+3);p(a+6);return A&&B?{n:24,v,a,b:a+3,A,B,rect:m}:null};
+ const teeth=now=>{const m=MARKS[kind].tick;if(Math.abs(F-LAST)>.02||!m)return null;const v=beat(Date.now()%4e3/1e3)*6%24,a=Math.floor(v/3)*3,p=n=>pic(`tick/${kind}/${String(n%24).padStart(2,'0')}.webp`),A=p(a),B=p(a+3);p(a+6);return A&&B?{n:24,v,a,b:a+3,A,B,rect:m}:null};
  const OPEN=[0,16,44,74,98,112],leaf=i=>[0,1,2,3,4].map(n=>pic(`box/${kind}/${i}${n}.webp`)),swing=()=>{if(door<0||phase<=0||Math.abs(F-WALL)>.02)return null;const v=112*ease(phase),L=leaf(door);if(!L.every(Boolean))return null;let j=0;while(j<4&&OPEN[j+1]<v)j++;return{door,v,a:OPEN[j],b:OPEN[j+1],A:j?L[j-1]:null,B:L[j],rect:MARKS[kind].door[door]}};
  let drawn='',ids=new WeakMap,idn=0,seen=0;const uid=o=>{if(!o)return 0;if(!ids.has(o))ids.set(o,++idn);return ids.get(o)};
  function draw(now){
@@ -130,7 +130,7 @@ addEventListener('pointermove',e=>{const b=e.target.closest?.('.btn');if(!b)retu
  new IntersectionObserver(e=>{vis=e[0].isIntersecting;if(vis&&!im.length)for(let i=0;i<K;i++){const m=im[i]=new Image;m.onload=()=>{m.ok=1;go()};m.src=`film/name/${String(i).padStart(2,'0')}.webp`}go()},{rootMargin:'60%'}).observe(box);
  addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){q=clamp(e.clientX/innerWidth);go()}},{passive:true});addEventListener('scroll',()=>{if(!fine.matches){const r=box.getBoundingClientRect();q=clamp(1-(r.top+r.height/2)/innerHeight);go()}},{passive:true});addEventListener('resize',go)}}
 /* ---------- the countdown */
-const count=$('#count');if(!after){count.hidden=false;const c=k=>$(`[data-c=${k}]`,count),tickC=()=>{const s=Math.max(0,Math.floor((LOCK-Date.now())/1e3));c('d').textContent=Math.floor(s/86400);c('h').textContent=pad2(s/3600%24);c('m').textContent=pad2(s/60%60);c('s').textContent=pad2(s%60)},pad2=n=>String(Math.floor(n)).padStart(2,'0');tickC();setInterval(()=>{tickC();pick.beat?.()},1000)}
+const count=$('#count');if(!after){count.hidden=false;const c=k=>$(`[data-c=${k}]`,count),tickC=()=>{const s=Math.max(0,Math.floor((LOCK-Date.now())/1e3));c('d').textContent=Math.floor(s/86400);c('h').textContent=pad2(s/3600%24);c('m').textContent=pad2(s/60%60);c('s').textContent=pad2(s%60)},pad2=n=>String(Math.floor(n)).padStart(2,'0');const beatC=()=>{tickC();pick.beat?.();setTimeout(beatC,1002-Date.now()%1000)};tickC();setTimeout(beatC,1002-Date.now()%1000)}   // on the true second, so it never skips one
 /* ---------- one answer always showing */
 const wide=matchMedia('(min-width:900px)');$$('.faq details').forEach(d=>$('summary',d).addEventListener('click',e=>{if(d.open&&wide.matches)e.preventDefault()}));
 /* ---------- the gate */
