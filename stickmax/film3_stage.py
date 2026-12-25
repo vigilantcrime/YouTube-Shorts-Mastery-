@@ -108,10 +108,12 @@ class Stage(G.Stage):
 
     def shade(self, ac, i, X):
         """whand "S": the warmth enters at the far shoulder, where the arm lies"""
-        if ac.get("whand") != "S": return super().shade(ac, i, X)
-        rig = self.rig; keep = rig.path["L"]; rig.path["L"] = np.linalg.norm(rig.V0 - rig.V0[np.argmin(np.abs(keep - (keep.min() + A.UA + A.FA)))], axis=1)
-        try: return super().shade(dict(ac, whand="L"), i, X)
+        rig = self.rig; keep = rig.path["L"]
+        if ac.get("whand") == "S": rig.path["L"] = np.linalg.norm(rig.V0 - rig.V0[np.argmin(np.abs(keep - (keep.min() + A.UA + A.FA)))], axis=1)
+        try: st, hg, sn, off = super().shade(dict(ac, whand="L") if ac.get("whand") == "S" else ac, i, X)
         finally: rig.path["L"] = keep
+        if ac.get("whand"): st[:, 2] *= np.where(np.abs(rig.V0[:, 0]) < .22, np.clip((rig.V0[:, 2] - 1.12) / .14, 0, 1), 1)          # no bright edge below the waist
+        return st, hg, sn, off
 
     def frame(self, i):
         sh = self.shot; n = sh["n"]; rig = self.rig; sc = self.sc; dt = 1 / 30.0

@@ -388,7 +388,10 @@ def shot9():
     a1, a2, a3 = (u_(F, *q)[:, None] for q in ((638, 648), (647, 654), (651, TOUCH))); p = r["handL"].copy(); side_ = r["shoL"] + np.array([.10, .22, -.06]); p = p * (1 - a1) + side_ * a1; p = p * (1 - a2) + back * a2; p = p * (1 - a3) + far * a3
     he.T["handLw"].dense(k.ts, p); he.T["wL"].k.clear(); he.T["wL"].dense(k.ts, (F >= 638) * 1.0)
     kn = np.tile([sx - .25, sy - .20, SEAT_Z + A.R_HAND * .9], (k.n, 1)); he.T["handRw"].dense(k.ts, kn); he.T["wR"].k.clear(); he.T["wR"].dense(k.ts, u_(F, 640, 655))
-    k.done(he, whand="L", warm=warm, spark=sp, alive=np.clip(hb, 0, 1), beat=hb * BT * .8, snow=curve([(591, .5), (670, .4), (700, .0)], F))
+    ah = k.done(he, whand="L", warm=warm, spark=sp, alive=np.clip(hb, 0, 1), beat=hb * BT * .8, snow=curve([(591, .5), (670, .4), (700, .0)], F))
+    d0 = A.unit(-ah["fr"]["sp"] * .93 + ah["fr"]["lb"] * .36)                       # the raised arm rolls with the shoulder, so the skin does not wring at the armpit
+    for b_ in (3, 4, 5):
+        d1 = A.unit(ah["b"][:, b_] - ah["a"][:, b_]) if b_ < 5 else d1; v = np.cross(d0, d1); c_ = np.sum(d0 * d1, -1, keepdims=True); L_ = ah["fr"]["lb"]; ah["h"][:, b_] = L_ * c_ + np.cross(v, L_) + v * np.sum(v * L_, -1, keepdims=True) / np.maximum(1 + c_, .05)
     on = curve([(LAMP, 0), (LAMP + 5, 1.0)], F, A.sstep); mx = 3.95
     k.lights = [dict(loc=(2.45, 5.9, 2.15), aim=(4.0, 6.9, 1.0), col=COOL_KEY, e=24, size=.7, k=1 - .75 * on, set=1), dict(loc=(4.3, 3.4, 3.1), aim=(4.0, 6.9, 1.1), col=COOL_KEY, e=60, size=.8, k=1 - .8 * on),
                 dict(loc=(3.2, 3.6, 2.6), aim=(3.95, 6.9, 1.2), col=WARM_KEY, e=95, size=.9, k=on), dict(loc=(4.9, 7.8, 2.4), aim=(4.0, 6.9, 1.2), col=RIM, e=26, size=.5, k=1 - .6 * on), dict(loc=(4.62, 7.35, 2.0), aim=(3.95, 6.9, 1.2), col=(1.0, .62, .32), e=38, size=.35, k=on)]
