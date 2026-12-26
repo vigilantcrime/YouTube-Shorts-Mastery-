@@ -1,0 +1,8 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><title>Ask for a refund, The Algorithm Heist</title><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#000000"><link rel="icon" href="img/icon.png" type="image/png"><link rel="stylesheet" href="style.css"></head>
+<body><main class="doc"><p><a href="index.html">The Algorithm Heist</a></p>
+<h1 id="h" tabindex="-1">Ask for a refund</h1><p id="p" role="status">You’ve got {{refundDays}} days from paying. You get all {{price}} back and you don’t have to say why.</p>
+<form id="f"><label for="em">The email address you paid with</label><input id="em" name="email" type="email" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" maxlength="200" required><label for="why">Anything you want to tell me (you can leave this empty)</label><textarea id="why" name="why" rows="4" maxlength="1000"></textarea><div class="go"><button class="btn" type="submit">Ask for a refund</button></div></form>
+<h2>What happens next</h2><p>You’ll get an email to say it’s arrived. The money goes back the way you paid within 14 days, and your download link closes when it does.</p>
+<p>If the email doesn’t come, write to <a href="mailto:{{supportEmail}}">{{supportEmail}}</a>. That counts as asking too. The full wording is in the <a href="legal/refunds.html">refund policy</a>.</p>
+</main><script src="help.js" data-to="api/refund"></script></body></html>

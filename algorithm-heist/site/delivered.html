@@ -4,21 +4,13 @@
 <h1 id="h">Checking your order</h1><p id="p" role="status">This takes a second.</p>
 <div id="ok" hidden>
 <ul class="files">
-<li><span><b>Control Room</b>Start here. It holds your 30 days, the skills and the prompts.</span><a class="btn" data-f="room" target="_blank">Open it</a></li>
+<li><span><b>Control Room</b>Start here, with Day 1. It opens in your browser.</span><a class="btn" data-f="room" target="_blank" rel="noopener">Open it</a></li>
 <li><span><b>The plan</b>PDF, {{pages}} pages</span><a class="btn" data-f="plan">Download</a></li>
 <li><span><b>The Ledger</b>For Excel or Google Sheets</span><a class="btn" data-f="ledger">Download</a></li>
-<li><span><b>Nine skills</b>One zip for each, ready to upload</span><a class="btn" data-f="skills">Download</a></li>
+<li><span><b>Nine skills</b>One zip for each, plus nine optional extras</span><a class="btn" data-f="skills">Download</a></li>
 <li><span><b>Everything</b>One zip with all of it</span><a class="btn" data-f="all">Download</a></li>
 </ul>
-<h2>Save this page</h2><p>Bookmark it now. It’s how you get back to your files, and the link is yours alone, so don’t share it.</p><div class="go"><button class="lnk" id="cp" type="button">Copy this link</button></div>
+<h2>Keep this link</h2><p>It’s how you get back to your files. It’s yours alone, so don’t pass it on. If you lose it, <a href="recover.html">I can send it again</a>.</p><div class="go"><button class="lnk" id="cp" type="button">Copy this link</button></div>
 </div>
-<h2>Need help?</h2><p>Email <a href="mailto:{{supportEmail}}">{{supportEmail}}</a> from the address you paid with. You can ask for a refund within {{refundDays}} days.</p>
-</main><script>
-(async()=>{const id=new URLSearchParams(location.search).get('session_id')||'',$=i=>document.getElementById(i),say=(h,p)=>{$('h').textContent=h;$('p').textContent=p};
-const M={404:['We can’t find that order','Check that you’ve got the whole link. If it still fails, email us and we’ll sort it out.'],402:['Your payment hasn’t cleared','Some banks take a few minutes. Refresh this page to check again.'],403:['This order was refunded','The files are closed. If that’s wrong, email us.']};
-if(!id)return say(...M[404]);
-try{const r=await fetch('api/deliver?session_id='+encodeURIComponent(id));if(!r.ok)return say(...(M[r.status]||['We couldn’t open your files','Your payment is safe. Refresh in a minute, or email us.']));
-document.querySelectorAll('[data-f]').forEach(a=>a.href='api/deliver?file='+a.dataset.f+'&session_id='+encodeURIComponent(id));$('ok').hidden=false;say('You’re in','Thank you. Everything is below.')}
-catch{say('We couldn’t reach the server','Your payment is safe. Check your connection and refresh.')}})();
-document.getElementById('cp').addEventListener('click',async e=>{try{await navigator.clipboard.writeText(location.href);e.target.textContent='Copied'}catch{e.target.textContent='Copy it from the address bar'}});
-</script></body></html>
+<h2>Something wrong?</h2><p>Email <a href="mailto:{{supportEmail}}">{{supportEmail}}</a> from the address you paid with. If it isn’t for you, <a href="refund.html">ask for a refund</a> within {{refundDays}} days.</p>
+</main><script src="files.js"></script></body></html>

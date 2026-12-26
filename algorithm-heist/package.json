@@ -8,6 +8,7 @@
     "dev": "node scripts/build.mjs && node scripts/dev.mjs",
     "test": "node --test test/*.test.mjs",
     "preflight": "node scripts/preflight.mjs",
-    "seal": "node scripts/seal.mjs"
+    "seal": "node scripts/seal.mjs",
+    "orders": "node scripts/orders.mjs"
   }
 }
