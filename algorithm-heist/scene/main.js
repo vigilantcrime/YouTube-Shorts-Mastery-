@@ -180,25 +180,35 @@ const load = async (f, k4) => {
     i = await createImageBitmap(b, { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
   return dress(new T.Texture(i));
 };
-// hands a picture to the graphics chip a strip at a time, one strip a frame, so no frame waits for a whole picture
+// hands a picture to the graphics chip a strip at a time, one strip a frame, so no frame waits for a whole picture.
+// The pictures queue: however many are wanted at once, a frame only ever cuts and sends one strip.
 const tick1 = () => new Promise((ok) => (document.hidden ? setTimeout(ok, 16) : requestAnimationFrame(ok)));
 const STRIP = 3e5;
-async function strips(t) {
+let line = Promise.resolve();
+const strips = (t) => {
+  const p = line.then(() => send(t));
+  line = p.catch(() => {});
+  return p;
+};
+async function send(t) {
   const img = t.image,
     w = img.width,
     h = img.height,
     n = Math.ceil((w * h) / STRIP),
     step = Math.ceil(h / n);
-  const parts = await Promise.all(Array.from({ length: n }, (_, i) => createImageBitmap(img, 0, i * step, w, Math.min(step, h - i * step), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' })));
+  const cut = (i) => createImageBitmap(img, 0, i * step, w, Math.min(step, h - i * step), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+  let next = cut(0);
   t.source.dataReady = false;
   r.initTexture(t);
   t.generateMipmaps = false;
   const at = new T.Vector2();
   for (let i = 0; i < n; i++) {
     await tick1();
+    const part = await next;
     if (i === n - 1) t.generateMipmaps = true;
-    r.copyTextureToTexture(new T.Texture(parts[i]), t, null, at.set(0, i * step));
-    parts[i].close();
+    r.copyTextureToTexture(new T.Texture(part), t, null, at.set(0, i * step));
+    part.close();
+    if (i < n - 1) next = cut(i + 1);
   }
   t.source.dataReady = true;
   img.close();
@@ -733,7 +743,7 @@ let ring;
 function grab(o) {
   ring ??= $('#grab');
   if (!ring) return;
-  const on = keys[o.i]?.c.id === 'lock' && o.t < 0.2;
+  const on = keys[o.i]?.c.id === 'lock' && (o.t < 0.2 || o.t > 0.98);
   if (ring._on !== on) {
     ring._on = on;
     ring.hidden = !on;

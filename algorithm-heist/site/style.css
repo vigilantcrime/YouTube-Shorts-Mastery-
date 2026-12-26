@@ -132,3 +132,15 @@ h2+p,h1+p,.copy p,.buy+p{text-wrap:pretty}
 .lb{max-width:44rem;margin-top:1.5rem}.lb h4{font-size:.9rem;font-weight:600;margin:1.2rem 0 .3rem}.lb p{display:grid;grid-template-columns:6.4rem minmax(0,1fr) 4.4rem;align-items:center;gap:.8rem;margin:0;padding:.28rem 0;color:#ffffffb8;font-size:.95rem}.lb i{display:block;height:1.35rem;border-radius:4px;background:#ffffff3d}.lb h4+p i{background:var(--gold)}.lb b{color:#fff;font-variant-numeric:tabular-nums}
 h2:focus,h2:focus-visible,h3:focus,h3:focus-visible{outline:none}
 @media(min-width:701px){#lo{min-height:1.4em}.lb{margin-top:1.2rem}}
+/* shorter: tighter bands, and on a phone the long parts open when asked */
+.in{padding-top:4.5rem}:root{--gap:clamp(2.4rem,3vw,3rem)}.flat>section{scroll-margin-top:.9rem}
+#compare{height:114svh}#lock{height:122svh}
+.fo{display:none}.lc{min-width:0}.lc .strip{margin-top:1rem}.lc .note{margin-top:.8rem}#tmore:focus,#cf:focus,#hw:focus{outline:none}
+@media(max-width:700px){.in{padding-top:3.3rem;padding-bottom:2.3rem}.flat>section{scroll-margin-top:1.5rem}
+.js .fold:not(.open) .fb{display:none}.js .fold:not(.open) .fo{display:inline-block}.fold .ghost.fo{margin-top:1.2rem}#calc:not(.open) .split{gap:0}
+#tf .lnk.fo{margin:.7rem 0 .5rem}#tf:not(.open){border-bottom:0}.give .fo{margin:.7rem 0 .2rem}#gp{min-height:16rem}
+.js .give:not(.open):has(#g0[aria-selected=true]) #gp>ol li:nth-child(n+6){display:none}.js .give:not(.open):not(:has(#g0[aria-selected=true])) .fo{display:none}
+.lc{display:contents}.tw{order:1;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;margin-inline:calc(-1*var(--pad));padding-inline:var(--pad)}.tw::-webkit-scrollbar{display:none}.tiles{--c:25;--r:4;width:86rem}.tiles:focus-visible{outline-offset:-3px}.det{order:2}.lc .strip{order:3;margin-top:0}.lc .note{order:4;margin-top:0}
+.crp>[hidden]{display:none!important}}
+@media(min-width:1001px){#graph .big2{max-width:36em}}
+@media(min-width:1200px) and (min-height:600px){html:not(.tall) .ans .row{flex-wrap:nowrap;width:max-content;gap:1.25rem}}
