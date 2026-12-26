@@ -473,16 +473,22 @@ totalEmissiveRadiance=e*gain+on*(beam*(1.-smoothstep(.0008,.0032,dd))*4.+beam*ex
     dial,
   );
   // engraving
-  const tag = canvas(2048, 512, (g, w, h) => {
+  const cutIn = (name) => (g, w, h) => {
     g.fillStyle = '#000';
     g.fillRect(0, 0, w, h);
     g.fillStyle = '#fff';
     g.textAlign = 'center';
-    g.font = '600 118px Archivo';
-    g.fillText('The Algorithm Heist', w / 2, 150);
+    // the name as large as the plate allows; with no name, the maker's line and the number
+    let px = name ? 236 : 118;
+    g.font = `600 ${px}px Archivo`;
+    const top = name || 'The Algorithm Heist',
+      over = g.measureText(top).width / (w * 0.94);
+    if (over > 1) g.font = `600 ${(px = Math.floor(px / over))}px Archivo`;
+    g.fillText(top, w / 2, name ? 150 + px * 0.36 : 150);
     g.font = '500 86px Archivo';
-    g.fillText('550,105,836', w / 2, 330);
-  });
+    g.fillText(name ? 'The Algorithm Heist' : '550,105,836', w / 2, name ? 400 : 330);
+  };
+  const tag = canvas(2048, 512, cutIn(''));
   tag.colorSpace = T.NoColorSpace;
   const eng = mesh(new T.PlaneGeometry(4.4, 1.1), P({ color: 0xb9b2a6, metalness: 0.9, roughness: 0.36, alphaMap: tag, transparent: true, depthWrite: false }), back);
   eng.position.set(0, -4.7, 0.4118);
@@ -569,5 +575,15 @@ totalEmissiveRadiance=e*gain+on*(beam*(1.-smoothstep(.0008,.0032,dd))*4.+beam*ex
     if (o.isMesh) o.castShadow = o.receiveShadow = o.material !== M.fluted;
   });
   back.children.forEach((o) => o.isMesh && (o.receiveShadow = true));
-  return { plates, phone, body, front, back, dial, u, scr, M, O };
+  // high: above the dial, where a phone screen has room for it
+  const engrave = (name, high) => {
+    const up = name && high;
+    eng.position.x = up ? -0.62 : 0;
+    eng.position.y = up ? 6.12 : -4.7;
+    eng.scale.setScalar(up ? 0.94 : name ? 1.22 : 1);
+    eng.material.color.set(name ? 0xf1e9da : 0xb9b2a6);
+    cutIn(name)(tag.image.getContext('2d'), 2048, 512);
+    tag.needsUpdate = true;
+  };
+  return { plates, phone, body, front, back, dial, u, scr, M, O, engrave };
 }

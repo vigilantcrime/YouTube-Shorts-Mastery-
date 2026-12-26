@@ -1,4 +1,5 @@
-// One object, held still in the middle of the page. Scroll turns it, lights it and opens it.
+// One object, held still while the page moves over it. The words scroll the way every page scrolls; this file never touches them.
+// Scroll only turns the object, lights it and opens it.
 import * as T from 'three';
 import { build, REIN, W, H, DW, DH } from './phone.js';
 import { studio, light } from './studio.js';
@@ -19,12 +20,12 @@ const GOLD = [0xff7410, 0xc81200],
   BLUE = [0x2f7dff, 0x1c12ff],
   VIOLET = [0x8c4dff, 0x3a08ff];
 // x and y are fractions of half the view, h is the phone's height as a fraction of the view. L: wide screens, P: phones.
-// vis: how much of the phone, from its top, has to stay in sight above the words on a phone screen
+// vis: how much of the phone, from its top, has to stay in sight above the panel on a phone screen
 const SC = [
   { id: 'top', word: 1, vis: 0.69, L: { x: 0.42, y: -0.05, h: 0.84, rx: 0.05, ry: -0.44, rz: 0 }, P: { x: 0, rx: 0.05, ry: -0.36, rz: 0 }, dr: 0.2 },
   { id: 'compare', vis: 0.62, L: { x: 0.47, y: -0.2, h: 1.0, rx: 0.02, ry: -0.3, rz: 0.015 }, P: { x: 0, rx: 0.02, ry: -0.24, rz: 0 }, dr: 0.3 },
   { id: 'lock', L: { x: 0.92, y: -0.04, h: 1.62, rx: 0.1, ry: PI + 0.42, rz: -PI / 2 }, P: { x: 0.9, y: 0.36, h: 1.0, rx: 0.08, ry: PI + 0.32, rz: -PI / 2 }, dr: -0.22 },
-  { id: 'inside', glow: 1.9, L: { x: 0.0, y: -0.19, h: 0.55, rx: 0.1, ry: 2 * PI - 0.92, rz: 0 }, P: { x: 0.0, y: 0.3, h: 0.32, rx: 0.1, ry: 2 * PI - 0.92, rz: 0 }, dr: 0.12, ex: 1 },
+  { id: 'inside', glow: 1.9, L: { x: 0.41, y: -0.1, h: 0.46, rx: 0.1, ry: 2 * PI - 0.92, rz: 0 }, P: { x: 0.0, y: 0.3, h: 0.32, rx: 0.1, ry: 2 * PI - 0.92, rz: 0 }, dr: 0.12, ex: 1 },
   { id: 'stick', vis: 0.72, L: { x: -0.42, y: -0.07, h: 0.84, rx: 0.03, ry: 2 * PI + 0.34, rz: 0 }, P: { x: 0, rx: 0.03, ry: 2 * PI + 0.26, rz: 0 }, dr: -0.24 },
   { id: 'close', word: 1, vis: 0.69, L: { x: 0.42, y: -0.05, h: 0.84, rx: 0.05, ry: 2 * PI - 0.44, rz: 0 }, P: { x: 0, rx: 0.05, ry: 2 * PI - 0.36, rz: 0 }, dr: 0.2 },
 ];
@@ -53,7 +54,6 @@ let r,
   wd,
   wm,
   key,
-  veil,
   portrait = false,
   vw = 1,
   vh = 1,
@@ -134,22 +134,6 @@ float sh=1.-.55*exp(-pow((w.x-px)/3.8,2.));o*=sh;float edge=exp(-abs(x-lit*1.01)
   wd = new T.Mesh(glyphs(), wm);
   wd.renderOrder = -8;
   s.add(wd);
-  veil = new T.Mesh(
-    new T.PlaneGeometry(2, 2),
-    new T.ShaderMaterial({
-      transparent: true,
-      depthTest: false,
-      depthWrite: false,
-      uniforms: { c: { value: new T.Color() }, y: { value: -2 }, s: { value: 0.2 } },
-      vertexShader: 'varying float h;void main(){h=position.y;gl_Position=vec4(position.xy,0.,1.);}',
-      fragmentShader:
-        NOISE +
-        'uniform vec3 c;uniform float y,s;varying float h;void main(){float a=1.-smoothstep(y+s*.3,y+s,h);gl_FragColor=vec4(pow(c,vec3(.4545))+(n21(gl_FragCoord.xy)-.5)/170.,a);}',
-    }),
-  );
-  veil.frustumCulled = false;
-  veil.renderOrder = 50;
-  s.add(veil);
   key = new T.DirectionalLight(0xffffff, 1.7);
   key.castShadow = true;
   key.shadow.mapSize.set(1024, 1024);
@@ -296,7 +280,6 @@ function measure() {
   portrait = vw / sv < 0.92;
   root.classList.toggle('tall', portrait);
   const y = scrollY;
-  morph = null;
   keys = [];
   for (const c of SC) {
     const e = document.getElementById(c.id);
@@ -305,31 +288,27 @@ function measure() {
       t = b.top + y,
       P = { ...(portrait ? c.P : c.L) };
     if (portrait) {
-      const cp = $('.copy', e),
-        // where two blocks take turns, the phone makes room for the one that is showing
-        box = $('.two>:not([hidden])', cp) || cp,
-        top = sv - parseFloat(getComputedStyle(cp.parentNode).paddingBottom) - box.offsetHeight,
-        wh = ((vw * 0.9) / word.w) * word.h,
-        r1 = top - 30;
-      let r0 = 70;
+      // the words sit on a solid panel. The phone stands behind its upper edge, as large as the space above allows
+      const edge = $('.copy', e).offsetTop,
+        bar = $('.bar').offsetHeight,
+        wh = ((vw * 0.9) / word.w) * word.h;
+      let r0 = bar + 16;
       if (c.word) {
-        wordY = 1 - (2 * (74 + wh / 2)) / vh;
-        r0 = 74 + wh * 0.62;
+        wordY = 1 - (2 * (bar + 14 + wh / 2)) / vh;
+        r0 = bar + 14 + wh * 0.6;
       }
-      let hp = Math.min((r1 - r0) * 0.96, vw * 1.3),
-        mid = (r0 + r1) / 2;
-      P.v = -1.4;
+      const room = edge - r0;
+      let hp = Math.min(room * 0.94, vw * 1.3),
+        mid = r0 + room / 2;
       if (c.vis) {
-        // as large as it can be with the part that matters above the words; the rest goes down into the dark
-        hp = Math.max((Math.min(vw * 0.6, 200) / W) * H, Math.min((r1 - r0) / c.vis, ((vw * 0.8) / W) * H));
-        mid = Math.max(r0, r1 - hp * 0.93) + hp / 2;
-        P.v = 1 - (2 * (r1 + 26)) / vh;
+        hp = Math.min(room / c.vis, ((vw * 0.82) / W) * H);
+        mid = hp > room ? r0 + hp / 2 : mid;
       }
       if (c.id === 'lock') {
-        hp = (Math.min((r1 - r0) * 0.92, vw * 1.02) / W) * H;
+        hp = (Math.min(room * 0.92, vw * 1.02) / W) * H;
         P.x = ((2.5 / H) * hp * Math.cos(0.32)) / (vw / 2);
       }
-      if (c.ex) hp = Math.min((r1 - r0) * 0.9, vw * 1.02);
+      if (c.ex) hp = Math.min(room * 0.86, vw * 1.02);
       P.h = hp / vh;
       P.y = 1 - (2 * mid) / vh;
     } else if (c.id === 'lock') {
@@ -343,15 +322,21 @@ function measure() {
       P.h *= c.vis ? 0.86 : 0.92; // a phone on its side: stay clear of the header
       P.y -= c.vis ? 0.1 : 0.06;
     }
-    P.v ??= -1.4;
-    keys.push({ c, a: Math.max(0, t), b: Math.max(0, t + b.height - sv), P });
+    // t: where the scene fills the window. u: how long it holds there
+    keys.push({ c, t, u: Math.max(0, b.height - sv), h: b.height, P });
   }
   flats = $$('.flat').map((e) => {
     const f = e.getBoundingClientRect();
     return [f.top + y, f.bottom + y];
   });
   // two scenes with flat page between them never meet: nothing travels from one to the other
-  keys.forEach((k, i) => (k.far = i > 0 && flats.some((f) => f[0] >= keys[i - 1].a && f[1] <= k.b + vh)));
+  keys.forEach((k, i) => (k.far = i > 0 && flats.some((f) => f[0] >= keys[i - 1].t && f[1] <= k.t + 2)));
+  // a scene next to flat page is in place from its first visible pixel to its last. Next to another scene, the turn from one to the other takes most of a screen
+  keys.forEach((k, i) => {
+    const n = keys[i + 1];
+    k.a = k.far ? k.t - vh : i ? k.t - 0.1 * vh : 0;
+    k.b = !n || n.far ? k.t + k.h : k.t + k.u + 0.1 * vh;
+  });
   if (r) {
     prRest = Math.min(3, Math.max(1.5, devicePixelRatio || 1), Math.max(1, Math.sqrt(8.9e6 / (vw * vh))));
     if (window.__pr) prRest = window.__pr;
@@ -375,7 +360,6 @@ let flats = [],
   ty = 0,
   intro = still ? 1 : 0,
   t0 = 0,
-  morph = null, // the phone moving to make room for different words
   swap = null, // the picture on the screen being changed: { id, from, to, t }
   hand = 0, // how far the dial has been turned by hand, in turns
   spin = 0, // and how fast it is still going, in turns a second
@@ -413,14 +397,16 @@ function pose(y) {
     L = (k) => lerp(a[k], b[k], e),
     q = (o, k, d) => o.c[k] ?? d;
   const o = {};
-  for (const k of ['x', 'y', 'rx', 'rz', 'v']) o[k] = L(k);
+  for (const k of ['x', 'y', 'rx', 'rz']) o[k] = L(k);
   o.h = Math.exp(lerp(Math.log(a.h), Math.log(b.h), e));
   const hA = still ? 0 : A === B ? hold - 0.5 : 0.5,
     hB = still ? 0 : A === B ? hold - 0.5 : -0.5;
   o.ry = lerp(a.ry + A.c.dr * hA, b.ry + B.c.dr * hB, e);
-  const lk = (K, h) => (K.c.id === 'lock' ? crack(still ? 1 : h + 0.5) : keys.indexOf(K) > LOCK() ? TURN[4] : 0);
-  o.dial = lerp(lk(A, hA), lk(B, hB), e);
-  o.open = A.c.id === 'lock' ? (still ? 4 : cracked(hA + 0.5)) : keys.indexOf(A) > LOCK() ? 4 : 0;
+  // the combination turns while its scene fills the window, and for a moment either side
+  const at = (K) => (still ? 1 : cl((y - K.t + 0.12 * vh) / (K.u + 0.2 * vh))),
+    lk = (K) => (K.c.id === 'lock' ? crack(at(K)) : keys.indexOf(K) > LOCK() ? TURN[4] : 0);
+  o.dial = lerp(lk(A), lk(B), e);
+  o.open = A.c.id === 'lock' ? cracked(at(A)) : keys.indexOf(A) > LOCK() ? 4 : 0;
   o.far = far;
   o.ex = lerp(q(A, 'ex', 0), q(B, 'ex', 0), A.c.id === 'lock' && !still ? ease(cl((t - 0.3) / 0.7)) : e);
   o.glow = lerp(q(A, 'glow', 1), q(B, 'glow', 1), e);
@@ -444,9 +430,9 @@ function pose(y) {
   // the word belongs to the page: it leaves with it
   const w = far ? ((t < 0.5 ? A : B).c.word ? (t < 0.5 ? A : B) : null) : A.c.word && A !== B ? A : B.c.word && A !== B ? B : A.c.word ? A : null;
   o.w = w ? 1 : 0;
-  if (w && !far) o.wordShift = ((y < w.a ? y - w.a : y > w.b ? y - w.b : 0) / vh) * 2;
+  if (w) o.wordShift = ((y < w.t ? y - w.t : y > w.t + w.u ? y - w.t - w.u : 0) / vh) * 2;
   o.i = A === B ? i : t < 0.5 ? i - 1 : i;
-  o.k = i;
+  o.id = keys[o.i].c.id;
   o.hold = hold;
   o.on = A === B;
   o.t = t;
@@ -467,7 +453,7 @@ function draw(now) {
   cam.position.set(tx * 0.9, ty * 0.6 + 0.4, d);
   cam.lookAt(0, 0, 0);
   ph.phone.position.set(px, py, 0);
-  ph.phone.rotation.set(o.rx + ty * 0.03, o.ry + tx * 0.06 + nod(I) * -0.42, o.rz);
+  ph.phone.rotation.set(o.rx + ty * 0.03, o.ry + tx * 0.06 + nod(I) * -0.42 + yaw + turned, o.rz);
   ph.dial.rotation.z = (o.dial + hand) * 2 * PI;
   // open it up: front, four pages, frame, back
   const ex = o.ex,
@@ -501,9 +487,6 @@ function draw(now) {
   back.material.uniforms.c.value.copy(col);
   back.material.uniforms.e.value.copy(deep);
   back.material.uniforms.k.value = o.glow;
-  veil.material.uniforms.y.value = o.v;
-  veil.material.uniforms.s.value = 190 / vh;
-  veil.material.uniforms.c.value.copy(deep).multiplyScalar(0.012 * o.glow);
   const fy = py - (Math.abs(Math.cos(o.rz)) * H) / 2 - (Math.abs(Math.sin(o.rz)) * W) / 2 - 1.0,
     op = 1 - ex * 0.35;
   // the pool of light and the shadow lie behind the object, so they never cut into it
@@ -538,7 +521,7 @@ function draw(now) {
   REIN.value = lerp(20, 120, ex);
   r.render(s, cam);
   labels(o);
-  words(o);
+  if (scene !== o.id) root.dataset.scene = scene = o.id;
   if (o.open !== openN) {
     openN = o.open;
     for (let i = 0; i < o.open; i++) find(i);
@@ -592,13 +575,6 @@ function frame(now) {
     if (swap.t >= 1) swap = null;
     want = true;
   }
-  if (morph) {
-    morph.t = cl(morph.t + dt / 0.42);
-    const e = ease(morph.t);
-    for (const k of ['x', 'y', 'h', 'v']) morph.k.P[k] = lerp(morph.f[k], morph.to[k], e);
-    if (morph.t >= 1) morph = null;
-    want = true;
-  }
   // the picture is always where the page is: no easing, no catching up
   const y = scrollY;
   if (y !== cur) {
@@ -610,6 +586,7 @@ function frame(now) {
     feed();
   }
   turn(dt);
+  twist(dt);
   if (Math.abs(mx - tx) + Math.abs(my - ty) > 0.0015) {
     const g = 1 - Math.exp(-dt * 16);
     tx += (mx - tx) * g;
@@ -624,7 +601,7 @@ function frame(now) {
     else return;
   } else if (pr > prMove && intro >= 1 && now - moved < 60) size(prMove);
   want = false;
-  if (covered) return words(null);
+  if (covered) return;
   draw(now);
 }
 const size = (v) => {
@@ -743,7 +720,8 @@ let ring;
 function grab(o) {
   ring ??= $('#grab');
   if (!ring) return;
-  const on = keys[o.i]?.c.id === 'lock' && (o.t < 0.2 || o.t > 0.98);
+  const K = keys[o.i],
+    on = K?.c.id === 'lock' && cur > K.t - 0.3 * vh && cur < K.t + K.u + 0.2 * vh;
   if (ring._on !== on) {
     ring._on = on;
     ring.hidden = !on;
@@ -759,58 +737,67 @@ function grab(o) {
     ring.style.width = ring.style.height = 2 * R + 'px';
   }
 }
-// ---- the words. Each block stands still; its lines are drawn up into place and drawn out again, in step with the object.
-// Nothing scrolls past anything else, and nothing fades.
-let sets = [],
-  openN = -1,
+let openN = -1,
   scene = null;
-function collect() {
-  sets = keys.map((k) => {
-    const cp = $('#' + k.c.id + ' .copy'),
-      ch = [...cp.children];
-    return { cp, ch, s: [] };
-  });
-}
-// p: -1 not here yet, 0 in place, 1 gone
-function put(S, p) {
-  const m = S.ch.length;
-  S.ch.forEach((e, i) => {
-    let q = p;
-    if (p < 0) q = -(1 - ease(cl((1 + p) * (1 + 0.16 * (m - 1)) - i * 0.16)));
-    else if (p > 0) q = ease(cl(p * (1 + 0.1 * (m - 1)) - i * 0.1));
-    q = Math.round(q * 1e4) / 1e4;
-    if (S.s[i] === q) return;
-    S.s[i] = q;
-    const a = (Math.abs(q) * 108).toFixed(2);
-    e.style.clipPath = q === 0 ? '' : q < 0 ? `inset(-6% -4% ${a}% -4%)` : `inset(${a}% -4% -6% -4%)`;
-    e.style.transform = q === 0 ? '' : `translate3d(0,${(-q * 108).toFixed(2)}%,0)`;
-  });
-  const on = p === 0;
-  if (S.on !== on) {
-    S.on = on;
-    S.cp.classList.toggle('on', on);
-  }
-}
-function words(o) {
-  let id = '';
-  sets.forEach((S, i) => {
-    let p = i === (o ? o.k : -9) ? 0 : 1;
-    if (o && !o.on) {
-      const t = o.t,
-        far = keys[o.k].far;
-      if (i === o.k - 1) p = still || far ? +(t > 0.5) : cl(t / (portrait ? 0.42 : 0.36));
-      else if (i === o.k) {
-        p = still || far ? -(t <= 0.5) : cl((t - (portrait ? 0.38 : 0.55)) / (portrait ? 0.5 : 0.42)) - 1;
-      } else p = 1;
+// ---- the phone in your hand. It turns exactly as far as it is pushed, runs on when let go, and comes round to face you again.
+let yaw = 0, // how far it has been turned by hand
+  yawV = 0,
+  gripped = false,
+  turned = 0, // and how far the page has turned it round, to show its back
+  turnTo = 0,
+  turnV = 0;
+function twist(dt) {
+  if (!gripped && (yaw || yawV)) {
+    // a spring to the nearest whole turn from where the push would carry it
+    const home = Math.round((yaw + yawV * 0.28) / (2 * PI)) * 2 * PI;
+    for (let k = 0; k < 4; k++) {
+      yawV += ((home - yaw) * 26 - yawV * 7.4) * (dt / 4);
+      yaw += yawV * (dt / 4);
     }
-    if (p === 0) id = keys[i].c.id;
-    put(S, p);
-  });
-  if (id !== scene) {
-    scene = id;
-    root.dataset.scene = id;
+    if (Math.abs(home - yaw) < 0.0008 && Math.abs(yawV) < 0.004) yaw = yawV = 0;
+    want = true;
+    moved = last;
+  }
+  if (turned !== turnTo) {
+    if (still) turned = turnTo;
+    for (let k = 0; k < 4; k++) {
+      turnV += ((turnTo - turned) * 34 - turnV * 9.6) * (dt / 4);
+      turned += turnV * (dt / 4);
+    }
+    if (Math.abs(turnTo - turned) < 0.0008 && Math.abs(turnV) < 0.004) (turned = turnTo), (turnV = 0);
+    want = true;
+    moved = last;
   }
 }
+export const hold = {
+  take() {
+    gripped = true;
+    yawV = 0;
+  },
+  // dx in pixels: dragging across the phone's own width turns it half way round
+  by(dx, dt) {
+    const w = ((pose(cur).h * vh) / H) * W,
+      d = (dx / Math.max(120, w)) * PI;
+    yaw += d;
+    if (dt > 0) yawV = lerp(yawV, cl(d / dt, -14, 14), 0.5);
+    want = true;
+  },
+  drop(idle) {
+    gripped = false;
+    if (idle > 0.08) yawV = 0;
+    want = true;
+  },
+  // show its back, or its face
+  back(on) {
+    turnTo = on ? PI : 0;
+    want = true;
+  },
+  // a name, cut into the metal
+  name(s) {
+    ph.engrave(s, portrait);
+    want = true;
+  },
+};
 export async function start() {
   const cv = $('#stage');
   blank = new T.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1);
@@ -832,7 +819,6 @@ export async function start() {
     on: false,
   }));
   measure();
-  collect();
   cur = scrollY;
   if (cur > vh * 0.5) intro = 1;
   const first = show[keys[pose(cur).i].c.id];
@@ -866,11 +852,6 @@ export async function start() {
   });
   root.classList.add('gl');
   measure();
-  // a link reached by keyboard brings its own scene with it
-  $('main')?.addEventListener('focusin', (e) => {
-    const i = sets.findIndex((S) => S.cp.contains(e.target));
-    if (i >= 0 && !sets[i].on) scrollTo(0, keys[i].c.id === 'close' ? keys[i].a : (keys[i].a + keys[i].b) / 2);
-  });
   requestAnimationFrame(frame);
   // the page can use the phone from here on; the other pictures follow as they are needed
   feed().then(() => (root.dataset.ready = '1'));
@@ -887,18 +868,13 @@ export async function screen(id, n) {
     if (!low[n]) await got;
     if (screen.next !== n) return;
   }
-  if (portrait && !still) {
-    const f = { ...k?.P };
-    measure();
-    const m = keys.find((k) => k.c.id === id);
-    if (m && Math.abs(m.P.h - f.h) + Math.abs(m.P.y - f.y) > 0.004) (morph = { k: m, f, to: { ...m.P }, t: 0 }), Object.assign(m.P, f);
-  } else measure();
+  measure();
   if (!still) swap = { id, from, to: n, t: 0 };
   want = true;
 }
 if (typeof STILL !== 'undefined' && STILL)
   ((window.__still = (c, textures) => {
-    keys = [{ c, a: 0, b: 0, P: c.P }];
+    keys = [{ c, a: 0, b: 0, t: 0, u: 0, h: 0, P: c.P }];
     vh = innerHeight;
     vw = innerWidth;
     cur = 0;
@@ -921,9 +897,9 @@ window.__heist = {
     tx = ty = mx = my = 0;
     return draw(0).i;
   },
-  keys: () => keys.map((k) => [k.c.id, k.a, k.b]),
+  keys: () => keys.map((k) => [k.c.id, k.a, k.b, k.t, k.u]),
   show: screen,
-  now: () => ({ show: { ...show }, tex: Object.keys(tex), pr, prMove, prRest, hand, found: [...found] }),
+  now: () => ({ show: { ...show }, tex: Object.keys(tex), pr, prMove, prRest, hand, yaw, turned, found: [...found] }),
   dial,
   intro: (v) => {
     intro = v;

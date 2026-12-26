@@ -2,7 +2,7 @@
 (() => {
   const $ = (i) => document.getElementById(i),
     F = $('first'),
-    [glow, word, phone, veil, big, small] = F.children,
+    [glow, word, phone, big, small] = F.children,
     W = __W__,
     H = __H__,
     ASP = __ASP__,
@@ -19,16 +19,16 @@
     let x = 0.42,
       y = -0.05,
       h = 0.84,
-      v = -400;
+      bar = 74;
     if (tall) {
-      const top = sv - parseFloat(getComputedStyle(cp.parentNode).paddingBottom) - cp.offsetHeight,
-        r0 = 74 + vw * 0.9 * ASP * 0.62,
-        r1 = top - 30,
-        hp = Math.max((Math.min(vw * 0.6, 200) / W) * H, Math.min((r1 - r0) / 0.69, ((vw * 0.8) / W) * H));
+      bar = document.querySelector('.bar').offsetHeight;
+      const wh = vw * 0.9 * ASP,
+        r0 = bar + 14 + wh * 0.6,
+        room = cp.offsetTop - r0,
+        hp = Math.min(room / 0.69, ((vw * 0.82) / W) * H);
       x = 0;
-      y = 1 - (2 * (Math.max(r0, r1 - hp * 0.93) + hp / 2)) / vh;
+      y = 1 - (2 * (hp > room ? r0 + hp / 2 : r0 + room / 2)) / vh;
       h = hp / vh;
-      v = r1 + 26;
     } else if (vw / vh < 1.45) (h *= 0.84), (x += 0.05);
     if (!tall && vh < 480) (h *= 0.86), (y -= 0.1);
     // where a point in the scene lands on the screen
@@ -50,7 +50,7 @@
       rx = ((1.3 * vh) / (tall ? 1.7 : 1.3)) * 1.7,
       p = at(x * hw, y * hh, 0),
       k = p[2] / b.k,
-      wy = tall ? 1 - (2 * (74 + (vw * 0.9 * ASP) / 2)) / vh : 0.5,
+      wy = tall ? 1 - (2 * (bar + 14 + (vw * 0.9 * ASP) / 2)) / vh : 0.5,
       D = d + 6,
       ww = tall ? 0.9 * 2 * D * TAN * (vw / vh) : Math.min((0.9 * 2 * D * TAN * vw) / vh, (2 * D * TAN * 0.36) / ASP),
       w = at(0, D * TAN * wy, -6);
@@ -58,7 +58,6 @@
     put(glow, { width: 2 * rx + 'px', height: 2.5 * rx + 'px', transform: `translate(${g[0] - rx}px,${g[1] - 1.25 * rx}px)` });
 put(word, { width: ww * w[2] * b.ww + 'px', transform: `translate(${w[0] + ww * w[2] * b.wx}px,${w[1] + ww * w[2] * b.wy}px)`, display: tall || vh >= 480 ? '' : 'none' });
     put(phone, { width: b.w * k + 'px', transform: `translate(${p[0] + b.x * k}px,${p[1] + b.y * k}px)` });
-    put(veil, { transform: `translateY(${v - 95}px)`, display: tall ? '' : 'none' });
     if (was !== tall) {
       was = tall;
       word.src = 'fb/word-' + (tall ? 'p' : 'w') + '.webp';
