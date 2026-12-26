@@ -20,7 +20,9 @@ $('#cp').addEventListener('click',async e=>{const t=e.currentTarget,s=$('#pr').t
 const days=$('.all'),more=$('#more');if(matchMedia('(max-width:680px)').matches){days.classList.add('short');more.hidden=false;more.addEventListener('click',()=>{days.classList.remove('short');more.hidden=true;const n=days.children[7];n.tabIndex=-1;n.focus({preventScroll:true})})}
 // ---- lasers: each one is struck once, when you reach it
 const io=new IntersectionObserver(es=>es.forEach(x=>{if(x.isIntersecting){x.target.classList.add('on');io.unobserve(x.target)}}),{rootMargin:'0px 0px -12% 0px'});$$('.lz li').forEach(l=>io.observe(l));
-// ---- the header's button steps aside while a bigger one is on screen
-const bar=$('.bar'),big=$$('.act .buy,.price .buy');const bo=new IntersectionObserver(es=>{es.forEach(x=>x.target._v=x.isIntersecting);bar.classList.toggle('calm',big.some(b=>b._v&&!(document.documentElement.classList.contains('gl')&&b.closest('.sc'))))},{threshold:.6});big.forEach(b=>bo.observe(b));
-// the header reads on black and on white
-const wh=$$('.w');let tick=0;const tone=()=>{tick=0;bar.classList.toggle('on-w',wh.some(w=>{const b=w.getBoundingClientRect();return b.top<30&&b.bottom>30}))};addEventListener('scroll',()=>{if(!tick)tick=requestAnimationFrame(tone)},{passive:true});tone();
+// ---- the header. Each flat section gets a copy in its own colours; the section's edge cuts it, so nothing flips
+const bar=$('.bar'),flats=$$('#flat>section,footer'),bars=[bar,...flats.map(f=>{const c=bar.cloneNode(true);c.setAttribute('aria-hidden','true');c.classList.add(f.classList.contains('w')?'on-w':'on-b');c.querySelectorAll('a,button').forEach(x=>x.tabIndex=-1);c.querySelector('[data-buy]')?.addEventListener('click',()=>$('[data-buy]',bar).click());f.append(c);return c})];document.documentElement.classList.add('hd');
+// its button steps aside while a bigger one is on screen
+const big=$$('.act .buy,.price .buy:not(.sm)');const bo=new IntersectionObserver(es=>{es.forEach(x=>x.target._v=x.isIntersecting);const on=big.some(b=>b._v&&!(document.documentElement.classList.contains('gl')&&b.closest('.sc')));bars.forEach(b=>b.classList.toggle('calm',on))},{threshold:.6});big.forEach(b=>bo.observe(b));
+// the first header sits underneath; it only comes forward, in the right colours, for someone using the keyboard
+let tick=0;const tone=()=>{tick=0;const e=flats.find(f=>{const b=f.getBoundingClientRect();return b.top<30&&b.bottom>30}),w=!!e?.classList.contains('w');bar.classList.toggle('on-w',w);bar.classList.toggle('on-b',!!e&&!w)};addEventListener('scroll',()=>{if(!tick)tick=requestAnimationFrame(tone)},{passive:true});tone();
