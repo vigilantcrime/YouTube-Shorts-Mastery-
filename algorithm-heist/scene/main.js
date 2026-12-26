@@ -7,9 +7,9 @@ const GOLD=0xff9a1f,RED=0xff2d12,WHITE=0xc9d4ea,BLUE=0x2f6bff,PINK=0xff2f7d;
 // x and y are fractions of half the view, h is the phone's height as a fraction of the view. L: wide screens, P: phones.
 const SC=[
  {id:'top',env:0.05,   scr:0,acc:GOLD, glow:1,  word:1, L:{x:.40,y:.0,h:.80,rx:.05,ry:-.46,rz:0},P:{x:.0,y:.27,h:.43,rx:.05,ry:-.42,rz:0},dr:.20},
- {id:'meal',env:0.42,  scr:1,acc:RED,  glow:.85,word:0, L:{x:.44,y:-.24,h:1.04,rx:.02,ry:-.30,rz:.02},P:{x:0,y:.36,h:.46,rx:.02,ry:-.26,rz:0},dr:.34},
- {id:'police',env:0.8,scr:2,acc:WHITE,glow:.55,word:0, L:{x:-.46,y:-.24,h:1.04,rx:.02,ry:.36,rz:-.02},P:{x:0,y:.36,h:.46,rx:.02,ry:.30,rz:0},dr:-.34},
- {id:'insta',env:1.19, scr:3,acc:PINK, glow:.6, word:0, L:{x:.44,y:-.20,h:1.0,rx:.04,ry:-.38,rz:.03},P:{x:0,y:.36,h:.46,rx:.04,ry:-.30,rz:0},dr:.34},
+ {id:'meal',env:0.42,  scr:1,acc:RED,  glow:.85,word:0, L:{x:.45,y:-.075,h:.855,rx:.02,ry:-.30,rz:.02},P:{x:0,y:.36,h:.46,rx:.02,ry:-.26,rz:0},dr:.34},
+ {id:'police',env:0.8,scr:2,acc:WHITE,glow:.55,word:0, L:{x:-.46,y:-.075,h:.855,rx:.02,ry:.36,rz:-.02},P:{x:0,y:.36,h:.46,rx:.02,ry:.30,rz:0},dr:-.34},
+ {id:'insta',env:1.19, scr:3,acc:PINK, glow:.6, word:0, L:{x:.45,y:-.075,h:.855,rx:.04,ry:-.38,rz:.03},P:{x:0,y:.36,h:.46,rx:.04,ry:-.30,rz:0},dr:.34},
  {id:'stick',env:1.57, scr:4,acc:BLUE, glow:1,  word:0, L:{x:-.42,y:-.06,h:.80,rx:.03,ry:.34,rz:0},P:{x:0,y:.37,h:.45,rx:.03,ry:.28,rz:0},dr:-.24},
  {id:'lock',env:2.0,  scr:7,acc:GOLD, glow:.8, word:0, L:{x:.92,y:-.07,h:1.62,rx:.10,ry:PI+.40,rz:-PI/2},P:{x:.9,y:.36,h:1.0,rx:.08,ry:PI+.34,rz:-PI/2},dr:-.4,dial:2.4},
  {id:'inside',env:2.5,scr:7,acc:WHITE,glow:.8, word:0, L:{x:.0,y:-.20,h:.57,rx:.10,ry:2*PI-.92,rz:0},P:{x:.0,y:.30,h:.32,rx:.10,ry:2*PI-.92,rz:0},dr:.12,dial:2.4,ex:1},
@@ -20,7 +20,7 @@ let r,s,cam,ph,back,floor,shade,wd,wm,key,portrait=false,vw=1,vh=1,sv=1,wordY=0,
 function glyphs(){const G=[];for(const g of word.g){const sp=new T.ShapePath();for(const[op,a]of g){if(op==='m')sp.moveTo(...a[0]);else if(op==='l')sp.lineTo(...a[0]);else if(op==='q'){for(let i=0;i<a.length-1;i++){const q=a[i],e=i===a.length-2?a[i+1]:[(q[0]+a[i+1][0])/2,(q[1]+a[i+1][1])/2];sp.quadraticCurveTo(...q,...e)}}else if(op==='c'&&a.length)sp.bezierCurveTo(...a[0],...a[1],...a[2])}G.push(...sp.toShapes())}const g=new T.ShapeGeometry(G,24);g.translate(-word.w/2,-word.h/2,0);return g}
 const NOISE='float n21(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}';
 function stage(){
-  s=new T.Scene();s.background=new T.Color(0);s.environment=studio(r);cam=new T.PerspectiveCamera(FOV,1,4,140);
+  s=new T.Scene();s.background=new T.Color(0);s.environment=studio(r);cam=new T.PerspectiveCamera(FOV,1,5,420);
   const V='varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
   back=new T.Mesh(new T.PlaneGeometry(1,1),new T.ShaderMaterial({depthWrite:false,uniforms:{c:{value:new T.Color()},k:{value:1},a:{value:new T.Vector2(1,1)}},vertexShader:V,fragmentShader:NOISE+'uniform vec3 c;uniform float k;uniform vec2 a;varying vec2 v;void main(){vec2 q=(v-.5)*a;float d=length(q*vec2(1.,.82));float g=exp(-d*d*13.)*.085+exp(-d*d*4.2)*.018;vec3 o=c*g*k;o=pow(o,vec3(.4545));o+=(n21(gl_FragCoord.xy)-.5)/200.;gl_FragColor=vec4(o,1.);}'}));back.renderOrder=-10;s.add(back);
   const pool=(c,p)=>new T.Mesh(new T.PlaneGeometry(1,1),new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{c:{value:new T.Color(c)},k:{value:1}},vertexShader:V,fragmentShader:NOISE+`uniform vec3 c;uniform float k;varying vec2 v;void main(){float d=length(v-.5)*2.;float g=pow(max(0.,1.-d),${p});gl_FragColor=vec4(pow(c,vec3(.4545)),clamp(g*k+(n21(gl_FragCoord.xy)-.5)/120.*step(.004,g),0.,1.));}`}));
@@ -38,7 +38,7 @@ function measure(){
   for(const c of SC){const e=document.getElementById(c.id);if(!e)continue;const b=e.getBoundingClientRect(),t=b.top+y,P={...(portrait?c.P:c.L)};
     if(portrait){const cp=$('.copy',e),top=sv-parseFloat(getComputedStyle(cp.parentNode).paddingBottom)-cp.offsetHeight,wh=vw*.90/word.w*word.h,r1=top-30;let r0=70;if(c.word){wordY=1-2*(74+wh/2)/vh;r0=74+wh*.62}
       let hp=Math.min((r1-r0)*.96,vw*1.3);if(c.id==='lock'){hp=Math.min((r1-r0)*.92,vw*1.02)/W*H;P.x=2.55/H*hp*Math.cos(.34)/(vw/2)}if(c.ex)hp=Math.min((r1-r0)*.84,vw*.86);P.h=hp/vh;P.y=1-(r0+r1)/vh}
-    else if(c.id==='lock')P.x=Math.max(P.x,.09+P.h*vh/vw*Math.cos(.4)*1.02);
+    else if(c.id==='lock'){P.h=Math.min(1.5,.80*vw/vh);P.x=.07+P.h*vh/vw*.94}
     keys.push({c,a:Math.max(0,t),b:Math.max(0,t+b.height-sv),P})}
   const f=$('#flat').getBoundingClientRect();flat=[f.top+y,f.bottom+y];
   if(r){r.setSize(vw,vh,false);cam.aspect=vw/vh;cam.updateProjectionMatrix()}want=true;

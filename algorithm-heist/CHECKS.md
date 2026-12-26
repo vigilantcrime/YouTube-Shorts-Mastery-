@@ -4,7 +4,7 @@
 |---|---|
 | Server tests (`npm test`) | 8 of 8 pass |
 | Whole purchase with Stripe replaced: closed, open, five files byte for byte, unpaid, refunded, unknown order | Pass |
-| Copy inside the screen and clear of the menu at 320×568, 375×667, 390×844, 430×932, 667×375, 844×390, 768×1024, 1024×768, 1366×768, 1440×900 and 1920×1080 | Pass |
+| Copy inside the screen and clear of the menu at 320×568, 360×640, 375×667, 390×844, 430×932, 667×375, 844×390, 768×1024, 1024×768, 1366×768, 1440×900, 1920×1080 and 2560×1440 | Pass |
 | Nothing wider than the screen at those sizes | Pass |
 | Keyboard: 29 stops, each visible when reached; Escape closes the dialog | Pass |
 | Reduced motion: scenes change without animation | Pass |
