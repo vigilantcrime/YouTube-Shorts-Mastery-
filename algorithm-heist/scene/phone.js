@@ -358,7 +358,7 @@ totalEmissiveRadiance=e*gain+on*(beam*(1.-smoothstep(.0008,.0032,dd))*4.+beam*ex
     for (let i = 0; i < p.count; i++) uv.setXY(i, (Math.floor(i / 2) / seg) * 9, Math.hypot(p.getX(i), p.getY(i)));
     return g;
   };
-  const nums = canvas(3072, 3072, (g, w) => {
+  const nums = canvas(2048, 2048, (g, w) => {
     g.fillStyle = '#000';
     g.fillRect(0, 0, w, w);
     g.translate(w / 2, w / 2);
@@ -369,9 +369,9 @@ totalEmissiveRadiance=e*gain+on*(beam*(1.-smoothstep(.0008,.0032,dd))*4.+beam*ex
       g.rotate((i / 100) * TAU);
       const b = i % 10 === 0,
         m = i % 5 === 0;
-      g.fillRect(-(b ? 8 : 3.4), -R * 0.975, b ? 16 : 6.8, b ? R * 0.115 : m ? R * 0.09 : R * 0.058);
+      g.fillRect(-(b ? 5.3 : 2.3), -R * 0.975, b ? 10.6 : 4.6, b ? R * 0.115 : m ? R * 0.09 : R * 0.058);
       if (b) {
-        g.font = '600 168px Archivo';
+        g.font = '600 112px Archivo';
         g.textAlign = 'center';
         g.textBaseline = 'middle';
         g.fillText(i, 0, -R * 0.775);
@@ -481,7 +481,7 @@ totalEmissiveRadiance=e*gain+on*(beam*(1.-smoothstep(.0008,.0032,dd))*4.+beam*ex
     g.font = '600 118px Archivo';
     g.fillText('The Algorithm Heist', w / 2, 150);
     g.font = '500 86px Archivo';
-    g.fillText('445,425,272', w / 2, 330);
+    g.fillText('550,105,836', w / 2, 330);
   });
   tag.colorSpace = T.NoColorSpace;
   const eng = mesh(new T.PlaneGeometry(4.4, 1.1), P({ color: 0xb9b2a6, metalness: 0.9, roughness: 0.36, alphaMap: tag, transparent: true, depthWrite: false }), back);
