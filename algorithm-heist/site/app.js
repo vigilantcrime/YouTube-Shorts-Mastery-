@@ -10,7 +10,7 @@ const PLATE=226,WALL=166,LAST=236,HI=new Set([0,24,31,40,60,72,96,132,142,152,16
 // big numbers read as 25,000,000; "1.5m" and "300k" work too
 const num=i=>parseFloat(i.value.replace(/,/g,''))||0,tidy=i=>{let t=i.value.trim();const z=t.match(/^([\d.,]+)\s*([kmb])$/i);if(!z&&/^\d{1,3}\.\d{0,2}$/.test(t))return;const left=z?99:t.slice(0,i.selectionStart).replace(/\D/g,'').length;if(z)t=String(Math.round(parseFloat(z[1].replace(/,/g,''))*{k:1e3,m:1e6,b:1e9}[z[2].toLowerCase()]));t=t.replace(/\D/g,'').slice(0,10);const v=t?(+t).toLocaleString('en-GB'):'';if(v===i.value)return;i.value=v;if(document.activeElement===i){let p=0,n=0;while(n<left&&p<v.length)if(/\d/.test(v[p++]))n++;i.setSelectionRange(p,p)}};
 const segs=$$('.seg',world).map(el=>({el,map:(el.dataset.map||'').split(' ').filter(Boolean).map(p=>p.split(':')),acts:$$('.act',el)})),tags=$$('.tags li'),keys=$$('.keys button');
-let fx=()=>{},pick=()=>{},ring=null,U=8,cur=0,tgt=0,vel=0,F=0;
+let fx=()=>{},pick=()=>{},ring=null,U=8,cur=0,tgt=0,vel=0,F=0,aim=0;
 if(still){root.classList.add('still');$('.turn').textContent='Type your numbers from YouTube Studio.'}
 else{
  const ease=x=>x*x*(3-2*x),join=y=>y>=97?y-1:y,part=y=>y>96?y+1:y;/* the two halves of the film meet on one frame */
@@ -22,7 +22,7 @@ else{
  /* photographs: rough pass first, then finer, always nearest the reader first */
  let kind='',img=[],bmp=new Map,busy=0,W=0,H=0,raf=0,ext={},E=null,g=null,ready=false,soft=1;const asked=new Set,lazy=navigator.connection?.saveData;
  const name=k=>String(P[k]).padStart(3,'0'),lev=P.map(p=>p%16===0?0:p%8===0?1:p%4===0?2:p%2===0?3:4),seat=f=>{let a=0,b=K-1;while(a<b){const m=(a+b+1)>>1;P[m]<=f?a=m:b=m-1}return a},half=k=>k>=CUT?1:0;
- function next(){if(busy>=6||!kind)return;let best=-1,bs=1e9;for(const i of Q)if(!asked.has(i)){const d=P[i]-F,l=lev[i];if(lazy&&l>3||l>2&&(d>64||d<-26))continue;const v=Math.abs(d)<1.6&&Math.abs(vel)<40?-9+Math.abs(d):l*22+(d<0?-d*1.7:d);/* wherever the reader stops, that place comes first */if(v<bs){bs=v;best=i}}if(best<0)return;asked.add(best);busy++;const mine=img,im=new Image,done=()=>{busy--;next()};im.decoding='async';im.onload=()=>{if(mine===img){img[best]=im;const o=bmp.get(best);if(o){o.close?.();bmp.delete(best)}if(Math.abs(P[best]-F)<17)kick()}done()};im.onerror=done;im.src=`film/${kind}/${!E&&MARKS.lit.includes(P[best])?'b':''}${name(best)}.webp`;next()}
+ function next(){if(busy>=6||!kind)return;let best=-1,bs=1e9;for(const i of Q)if(!asked.has(i)){const d=P[i]-aim,l=lev[i];if(lazy&&l>3||l>2&&(d>64||d<-26))continue;const v=Math.abs(d)<1.6&&Math.abs(vel)<40?-9+Math.abs(d):l*22+(d<0?-d*1.7:d);/* wherever the reader stops, that place comes first */if(v<bs){bs=v;best=i}}if(best<0)return;asked.add(best);busy++;const mine=img,im=new Image,done=()=>{busy--;next()};im.decoding='async';im.onload=()=>{if(mine===img){img[best]=im;const o=bmp.get(best);if(o){o.close?.();bmp.delete(best)}if(Math.abs(P[best]-aim)<17||Math.abs(P[best]-F)<17)kick()}done()};im.onerror=done;im.src=`film/${kind}/${!E&&MARKS.lit.includes(P[best])?'b':''}${name(best)}.webp`;next()}
  const pic=src=>{if(!ext[src]){const im=ext[src]=new Image;im.decoding='async';im.onload=()=>{const ok=b=>{im.ok=b;kick()};window.createImageBitmap?createImageBitmap(im,{premultiplyAlpha:'default'}).then(ok,()=>ok(im)):ok(im)};im.src='film/'+src}return ext[src].ok||null};
  function load(k){if(k===kind)return;kind=k;img=[];asked.clear();busy=0;bmp.forEach(b=>b.close?.());bmp.clear();ext={};E?.drop();ready=!E;if(E){const want=k;E.load(k).then(()=>{if(want===kind){ready=true;kick()}},plain)}next()}
  /* no graphics chip, or an old one: show the nearest true photograph, sharp */
@@ -32,10 +32,19 @@ else{
  const watch=c=>c.addEventListener('webglcontextlost',e=>{e.preventDefault();c.lost=1;if(c===cv){plain();revive()}});
  function revive(){if(document.hidden){document.addEventListener('visibilitychange',revive,{once:true});return}if(lives--<1)return;setTimeout(()=>{if(E)return;const c=cv.cloneNode(),k=kind;c.style.visibility='hidden';let N=null;try{N=window.Heist(c)}catch{}if(!N)return;watch(c);N.load(k).then(()=>{if(E||c.lost)return;if(k!==kind)return revive();old=cv;cv.after(c);cv=c;E=N;g=null;ready=true;drawn='';stage.classList.remove('flat');for(const i of Q)if(MARKS.lit.includes(P[i])){delete img[i];bmp.get(i)?.close?.();bmp.delete(i);asked.delete(i)}size();next()},()=>{})},500)}
  /* a small window of decoded photographs either side of the reader, so nothing stutters and memory stays low */
- function decode(){let c=seat(F);while(QI[c]===undefined)c--;c=QI[c];const ahead=vel<0?-1:1;for(const[i,b]of bmp){const d=(QI[i]-c)*ahead;if(d>14||d<-8){b.close?.();bmp.delete(i)}}for(let d=0;d<12;d++)for(const q of d<7?[c+d*ahead,c-d*ahead]:[c+d*ahead]){const i=Q[q];if(img[i]&&!bmp.has(i)){const mine=img;if(!window.createImageBitmap){bmp.set(i,img[i]);continue}bmp.set(i,0);createImageBitmap(img[i]).then(b=>{if(mine===img&&bmp.has(i)){bmp.set(i,b);kick()}else b.close()}).catch(()=>{})}}
-  if(E&&ready&&vel)for(let d=1;d<4;d++){const b=shot(Q[c+d*ahead]);if(b&&E.warm(b))break}}
+ const near=p=>{let c=seat(p);while(QI[c]===undefined)c--;return QI[c]};
+ function decode(){const c=near(F),z=near(aim),far=Math.abs(z-c)>5,ahead=(far?z<c:vel<0)?-1:1,keep=new Set;for(let d=0;d<(far?7:12);d++){keep.add(Q[c+d*ahead]);if(d<7&&!far)keep.add(Q[c-d*ahead]);if(far&&d<4){keep.add(Q[z+d]);keep.add(Q[z-d])}}if(far){let a=z,b=z+1;while(a>=0&&!img[Q[a]])a--;while(b<Q.length&&!img[Q[b]])b++;keep.add(Q[a]);keep.add(Q[b])}
+  for(const[i,b]of bmp)if(!keep.has(i)){const d=(QI[i]-c)*ahead;if(d>14||d<-8){b.close?.();bmp.delete(i)}}for(const i of keep)if(img[i]&&!bmp.has(i)){const mine=img;if(!window.createImageBitmap){bmp.set(i,img[i]);continue}bmp.set(i,0);createImageBitmap(img[i]).then(b=>{if(mine===img&&bmp.has(i)){bmp.set(i,b);kick()}else b.close()}).catch(()=>{})}
+  if(E&&ready&&vel)for(let d=1;d<4;d++){const b=shot(Q[near(F)+d*(vel<0?-1:1)]);if(b&&E.warm(b))break}}
  const box=()=>{const a=kind==='port'?648/1152:16/9,w=Math.max(W,H*a),h=w/a;return[(W-w)/2,(H-h)/2,w,h]};
  const shot=i=>{const p=P[i];if(HI.has(p)&&Math.abs(p-F)<9){const h=pic(`hi/${kind}/${String(p).padStart(3,'0')}.webp`);if(h)return h}return bmp.get(i)||null};
+ /* the film only ever stands where it has the photographs for. How far apart two may be was measured for every step of it. Where one is still on its way, the film holds on a true picture, then runs on to the reader */
+ function sure(p){const k=seat(p),h=half(k),lo=h?CUT:0,hi=h?K-1:CUT-1;let a=k,b=P[k]===p?k:Math.min(hi,k+1);while(a>=lo&&!shot(a))a--;while(b<=hi&&!shot(b))b++;if(a<lo||b>hi)return false;const g=P[b]-P[a],G=MARKS[kind].gap;if(g>1)for(let n=Math.floor(P[a]);n<P[b];n++)if(parseInt(G[n],17)<g)return false;return true}
+ let debt=0,dv=0,waited=0;function reach(dt){aim=at(cur);if(!E||!ready||!drawn){F=aim;debt=dv=waited=0;return false}
+  if(debt){const o=11,k=Math.exp(-o*dt),z=(dv+o*debt)*dt;dv=(dv-o*z)*k;debt=(debt+z)*k;if(Math.abs(debt)<.02&&Math.abs(dv)<.3)debt=dv=0}
+  const to=aim+debt,s=Math.sign(to-F);let p=F,stop=false;while(p!==to){const n=s>0?Math.min(to,Math.floor(p+1e-6)+1):Math.max(to,Math.ceil(p-1e-6)-1);if(!sure((p+n)/2)){stop=true;break}p=n}
+  if(!stop&&!sure(p))stop=true;F=p;if(!stop){waited=0;return debt!==0}
+  waited+=dt;dv=0;const gap=Math.abs(F-aim);if(waited>.12||gap>24){if(sure(aim)){F=aim;debt=waited=0;return false}const z=near(aim);let j=-1;for(let d=0;d<Q.length&&j<0;d++)for(const q of[z-d,z+d])if(j<0&&Q[q]!==undefined&&shot(Q[q]))j=Q[q];if(j>=0&&Math.abs(P[j]-aim)<gap-.5){F=P[j];waited=0}}debt=F-aim;return true}
  let slow=16,run=0,beatT=0,door=-1,phase=0,want=-1,lx=.7,ly=.4,tx=.7,ty=.4,lamp=0,lampOn=false,last=0,flare=[],lean=[0,0],px=-1,py=-1;
  const rest={v:72*(Math.log10(4e6)-4),s:60*(Math.log10(1200)-1)},dial={v:rest.v,s:rest.s,tv:rest.v,ts:rest.s};
  const beat=t=>{/* eight beats a second, each one struck and held, as a Swiss lever does */const b=t*8,n=Math.floor(b),f=Math.min(1,(b-n)*2.6);return(n+(1-Math.pow(1-f,3)*Math.cos(f*4.2)))/8};
@@ -45,7 +54,7 @@ else{
  let drawn='',ids=new WeakMap,idn=0,seen=0;const uid=o=>{if(!o)return 0;if(!ids.has(o))ids.set(o,++idn);return ids.get(o)};
  function draw(now){
   const[x,y,w,h]=box(),k0=seat(F),mid=F>96&&F<97,k=mid?(F<96.5?CUT-1:CUT):k0,t=mid?0:k<K-1&&half(k)===half(k+1)?(F-P[k])/(P[k+1]-P[k]):0;
-  if(E){if(!ready)return;const lo=half(k)?CUT:0,hi=half(k)?K-1:CUT-1,most=k===hi;let a=k,b=Math.min(hi,k+1);while(a>=lo&&!shot(a))a--;while(b<=hi&&!shot(b))b++;if(a<lo)a=b;if(b>hi)b=a;if(a>hi||a<lo||old&&P[b]-P[a]>1)return;
+  if(E){if(!ready)return;const lo=half(k)?CUT:0,hi=half(k)?K-1:CUT-1,most=k===hi;if(!mid&&!sure(F)||old&&!sure(F))return;let a=k,b=Math.min(hi,k+1);while(a>=lo&&!shot(a))a--;while(b<=hi&&!shot(b))b++;if(b>hi)b=a;if(a<lo)return;
    const o=teeth(now)||swing(),A=shot(a),B=shot(b),f=F-(half(k)?97:0),li=lamp>.01?[lx*W,(1-ly)*H,lamp*.36,Math.max(W,H)*.34]:null,fl=flats(),or=Math.abs(F-PLATE)<3?null:lean,hot=flare.some(v=>v>0);
    const sig=[F,a,b,uid(A),uid(B),W,H,o&&o.v,o&&o.door,li,or,fl.length,dial.v,dial.s,hot&&now].join();if(sig===drawn)return;drawn=sig;
    E.draw({part:half(k),k:most?k-lo-1:k-lo,t:most?1:t,ia:o?k-lo:a-lo,ib:o?k-lo:b-lo,mix:o?(o.v-o.a)/(o.b-o.a):a===b?0:clamp((F-P[a])/(P[b]-P[a])),A,B:o?A:B,box:[w,h],size:kind==='port'?[648,1152]:[1440,810],beam:!half(k)&&f>50&&f<81?1:0,flare,orbit:or,lamp:li,flats:fl,pose:o,pa:o?.A&&{src:o.A,rect:o.rect},pb:o?.B&&{src:o.B,rect:o.rect}});cv.style.visibility='visible';if(old){old.remove();old=null}return}
@@ -71,7 +80,7 @@ else{
   /* if the machine can't keep up, spend fewer pixels, never fewer frames */
   if(run&&real<250&&window.__soft!==1){slow+=(real-slow)*.06;if(run>14&&slow>25){if(soft>.55){soft*=.82;slow=17;run=1;size()}else if(slow>70&&E){plain();return}}}
   const d=cur-tgt;if(Math.abs(d)>420){cur=tgt;vel=0}else if(Math.abs(d)<.01&&Math.abs(vel)<.05){cur=tgt;vel=0}else{const o=14,k=Math.exp(-o*dt),z=(vel+o*d)*dt;vel=(vel-o*z)*k;cur=tgt+(d+z)*k;go=true}
-  if(intro<1){intro=Math.min(1,intro+dt/1.15);go=true}F=at(cur);words();
+  if(intro<1){intro=Math.min(1,intro+dt/1.15);go=true}if(reach(Math.min(.4,real>2e3?.016:real/1e3)))go=true;words();
   if(door!==want){if(phase>0){phase=Math.max(0,phase-dt/.42);go=true}else{door=want;if(door>=0){leaf(door);fx('open')}go=true}}else if(door>=0&&phase<1){if(leaf(door).every(Boolean)){phase=Math.min(1,phase+dt/1.15);go=true}}
   if(ring?.step(dt,dial,rest))go=true;
   const L=fine.matches&&lampOn?1:0,m=1-Math.exp(-dt*5),n=1-Math.exp(-dt*9);lamp+=(L-lamp)*m;lx+=(tx-lx)*n;ly+=(ty-ly)*n;const a=[lamp*(lx-.5)*-.034,lamp*(ly-.5)*-.022];if(Math.abs(L-lamp)>.004||Math.abs(tx-lx)+Math.abs(ty-ly)>.0008)go=true;lean=a;
@@ -83,9 +92,9 @@ else{
  function size(){U=$('.hold').clientHeight/100;const d=Math.min(2,devicePixelRatio||1,2560/cv.clientWidth)*(E?soft:1);$$('.flow .sit').forEach(s=>s.style.setProperty('--over',Math.min(0,U*100-s.offsetHeight)+'px'));W=cv.width=Math.round(cv.clientWidth*d);H=cv.height=Math.round(cv.clientHeight*d);if(g)g.imageSmoothingQuality='high';load(port.matches?'port':'land');chart();read()}
  tags.forEach(t=>{const b=$('b',t);b.innerHTML=`<i>${t.dataset.v}</i><i>${t.dataset.s}</i>`;const d=document.createElement('div');d.append(...t.childNodes);t.append(d);t.style.visibility='hidden'});
  cv.style.visibility='hidden';try{E=window.Heist?.(cv)||null}catch(e){E=null}if(!E){stage.classList.add('flat');const c=cv.cloneNode();cv.replaceWith(c);cv=c;g=cv.getContext('2d',{alpha:false})}else watch(cv);
- addEventListener('scroll',read,{passive:true});let wide_=0;const ro=new ResizeObserver(()=>{size();if(innerWidth!==wide_){wide_=innerWidth;[...rows.keys()].forEach(a=>{rig(a);if(!a.live)rows.delete(a)})}});ro.observe(stage);ro.observe(world);size();cur=tgt;if(cur>5)intro=1;F=at(cur);words();document.fonts?.ready.then(()=>{[...rows.keys()].forEach(rig);kick()});
+ addEventListener('scroll',read,{passive:true});let wide_=0;const ro=new ResizeObserver(()=>{size();if(innerWidth!==wide_){wide_=innerWidth;[...rows.keys()].forEach(a=>{rig(a);if(!a.live)rows.delete(a)})}});ro.observe(stage);ro.observe(world);size();cur=tgt;if(cur>5)intro=1;aim=F=at(cur);words();document.fonts?.ready.then(()=>{[...rows.keys()].forEach(rig);kick()});
  addEventListener('pointermove',e=>{const r=stage.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;touch(x,y);px=x;py=y;if(e.pointerType!=='mouse')return;tx=e.clientX/innerWidth;ty=e.clientY/innerHeight;lampOn=r.bottom>innerHeight*.5;kick()},{passive:true});addEventListener('pointerdown',e=>{const r=stage.getBoundingClientRect();px=-1;touch(e.clientX-r.left,e.clientY-r.top)},{passive:true});document.addEventListener('mouseleave',()=>{lampOn=false;px=-1;kick()});
- setInterval(()=>next(),700);if(window.__soft)window.__film={get F(){return F},get cur(){return cur},get tgt(){return tgt},get E(){return E},get soft(){return soft},set soft(v){soft=v;size()},get door(){return[door,phase]},jump(){read();cur=tgt;vel=0;intro=1;kick()},near(){let c=seat(F);while(QI[c]===undefined)c--;c=QI[c];return Q.slice(Math.max(0,c-2),c+3).filter(i=>!shot(i)).length},kick,has:i=>!!bmp.get(i)};
+ setInterval(()=>next(),700);if(window.__soft)window.__film={get F(){return F},get aim(){return aim},get D(){return debt},sure,get cur(){return cur},get tgt(){return tgt},get E(){return E},get soft(){return soft},set soft(v){soft=v;size()},get door(){return[door,phase]},jump(){read();cur=tgt;vel=0;intro=1;kick()},near(){let c=seat(aim);while(QI[c]===undefined)c--;c=QI[c];return Q.slice(Math.max(0,c-2),c+3).filter(i=>!shot(i)).length},kick,has:i=>!!bmp.get(i)};
  /* ---------- sound: made in the browser, off until asked for */
  const btn=$('#snd');let ac=null,on=false,was=null,hum=null;
  const D=[[.17,0],[.225,103],[.255,103],[.305,30],[.335,30],[.395,190],[.42,190]],ez=x=>x*x*x*(x*(6*x-15)+10);
