@@ -13,7 +13,7 @@ const segs=$$('.seg',world).map(el=>({el,map:(el.dataset.map||'').split(' ').fil
 let fx=()=>{},pick=()=>{},ring=null,U=8,cur=0,tgt=0,vel=0,F=0,aim=0;
 if(still){root.classList.add('still');$('.turn').textContent='Type your numbers from YouTube Studio.'}
 else{
- const ease=x=>x*x*(3-2*x),join=y=>y>=97?y-1:y,part=y=>y>96?y+1:y;/* the two halves of the film meet on one frame */
+ const ease=x=>x*x*(3-2*x),join=y=>y>=97?y-1:y,part=y=>{const f=y>96?y+1:y,n=Math.round(f);return Math.abs(f-n)<1e-4?n:f};/* the two halves of the film meet on one frame */
  /* scroll position, in hundredths of a screen, to a place in the film; speed never jumps */
  let X=[],Y=[],M=[];
  function chart(){U=$('.hold').clientHeight/100;const w=world.getBoundingClientRect().top;X=[];Y=[];for(const s of segs){const r=s.el.getBoundingClientRect();s.at=(r.top-w)/U;s.len=r.height/U;for(const[a,f]of s.map){const x=s.at+(a[0]==='-'?s.len+ +a:+a);if(!X.length||x>X[X.length-1]+.01){X.push(x);Y.push(join(+f))}}}
@@ -22,7 +22,7 @@ else{
  /* photographs: rough pass first, then finer, always nearest the reader first */
  let kind='',img=[],bmp=new Map,busy=0,W=0,H=0,raf=0,ext={},E=null,g=null,ready=false,soft=1;const asked=new Set,lazy=navigator.connection?.saveData;
  const name=k=>String(P[k]).padStart(3,'0'),lev=P.map(p=>p%16===0?0:p%8===0?1:p%4===0?2:p%2===0?3:4),seat=f=>{let a=0,b=K-1;while(a<b){const m=(a+b+1)>>1;P[m]<=f?a=m:b=m-1}return a},half=k=>k>=CUT?1:0;
- function next(){if(busy>=6||!kind)return;let best=-1,bs=1e9;for(const i of Q)if(!asked.has(i)){const d=P[i]-aim,l=lev[i];if(lazy&&l>3||l>2&&(d>64||d<-26))continue;const v=Math.abs(d)<1.6&&Math.abs(vel)<40?-9+Math.abs(d):l*22+(d<0?-d*1.7:d);/* wherever the reader stops, that place comes first */if(v<bs){bs=v;best=i}}if(best<0)return;asked.add(best);busy++;const mine=img,im=new Image,done=()=>{busy--;next()};im.decoding='async';im.onload=()=>{if(mine===img){img[best]=im;const o=bmp.get(best);if(o){o.close?.();bmp.delete(best)}if(Math.abs(P[best]-aim)<17||Math.abs(P[best]-F)<17)kick()}done()};im.onerror=done;im.src=`film/${kind}/${!E&&MARKS.lit.includes(P[best])?'b':''}${name(best)}.webp`;next()}
+ function next(){if(busy>=6||!kind||asked.size>7&&document.readyState!=='complete')return;/* the first few at once, the rest when the page itself has finished loading */let best=-1,bs=1e9;for(const i of Q)if(!asked.has(i)){const d=P[i]-aim,l=lev[i];if(lazy&&l>3||l>2&&(d>64||d<-26))continue;const v=Math.abs(d)<1.6&&Math.abs(vel)<40?-9+Math.abs(d):l*22+(d<0?-d*1.7:d);/* wherever the reader stops, that place comes first */if(v<bs){bs=v;best=i}}if(best<0)return;asked.add(best);busy++;const mine=img,im=new Image,done=()=>{busy--;next()};im.decoding='async';im.onload=()=>{if(mine===img){img[best]=im;const o=bmp.get(best);if(o){o.close?.();bmp.delete(best)}if(Math.abs(P[best]-aim)<17||Math.abs(P[best]-F)<17)kick()}done()};im.onerror=done;im.src=`film/${kind}/${!E&&MARKS.lit.includes(P[best])?'b':''}${name(best)}.webp`;next()}
  const pic=src=>{if(!ext[src]){const im=ext[src]=new Image;im.decoding='async';im.onload=()=>{const ok=b=>{im.ok=b;kick()};window.createImageBitmap?createImageBitmap(im,{premultiplyAlpha:'default'}).then(ok,()=>ok(im)):ok(im)};im.src='film/'+src}return ext[src].ok||null};
  function load(k){if(k===kind)return;kind=k;img=[];asked.clear();busy=0;bmp.forEach(b=>b.close?.());bmp.clear();ext={};E?.drop();ready=!E;if(E){const want=k;E.load(k).then(()=>{if(want===kind){ready=true;kick()}},plain)}next()}
  /* no graphics chip, or an old one: show the nearest true photograph, sharp */
@@ -55,9 +55,9 @@ else{
  function draw(now){
   const[x,y,w,h]=box(),k0=seat(F),mid=F>96&&F<97,k=mid?(F<96.5?CUT-1:CUT):k0,t=mid?0:k<K-1&&half(k)===half(k+1)?(F-P[k])/(P[k+1]-P[k]):0;
   if(E){if(!ready)return;const lo=half(k)?CUT:0,hi=half(k)?K-1:CUT-1,most=k===hi;if(!mid&&!sure(F)||old&&!sure(F))return;let a=k,b=Math.min(hi,k+1);while(a>=lo&&!shot(a))a--;while(b<=hi&&!shot(b))b++;if(b>hi)b=a;if(a<lo)return;
-   const o=teeth(now)||swing(),A=shot(a),B=shot(b),f=F-(half(k)?97:0),li=lamp>.01?[lx*W,(1-ly)*H,lamp*.36,Math.max(W,H)*.34]:null,fl=flats(),or=Math.abs(F-PLATE)<3?null:lean,hot=flare.some(v=>v>0);
+   const o=teeth(now)||swing(),at_=o?P.indexOf(Math.round(F))-lo:0,A=shot(a),B=shot(b),f=F-(half(k)?97:0),li=lamp>.01?[lx*W,(1-ly)*H,lamp*.36,Math.max(W,H)*.34]:null,fl=flats(),or=Math.abs(F-PLATE)<3?null:lean,hot=flare.some(v=>v>0);
    const sig=[F,a,b,uid(A),uid(B),W,H,o&&o.v,o&&o.door,li,or,fl.length,dial.v,dial.s,hot&&now].join();if(sig===drawn)return;drawn=sig;
-   E.draw({part:half(k),k:most?k-lo-1:k-lo,t:most?1:t,ia:o?k-lo:a-lo,ib:o?k-lo:b-lo,mix:o?(o.v-o.a)/(o.b-o.a):a===b?0:clamp((F-P[a])/(P[b]-P[a])),A,B:o?A:B,box:[w,h],size:kind==='port'?[648,1152]:[1440,810],beam:!half(k)&&f>50&&f<81?1:0,flare,orbit:or,lamp:li,flats:fl,pose:o,pa:o?.A&&{src:o.A,rect:o.rect},pb:o?.B&&{src:o.B,rect:o.rect}});cv.style.visibility='visible';if(old){old.remove();old=null}return}
+   E.draw({part:half(k),k:most?k-lo-1:k-lo,t:most?1:t,ia:o?at_:a-lo,ib:o?at_:b-lo,mix:o?(o.v-o.a)/(o.b-o.a):a===b?0:clamp((F-P[a])/(P[b]-P[a])),A:o?shot(at_+lo)||A:A,B:o?shot(at_+lo)||A:B,box:[w,h],size:kind==='port'?[648,1152]:[1440,810],beam:!half(k)&&f>50&&f<81?1:0,flare,orbit:or,lamp:li,flats:fl,pose:o,pa:o?.A&&{src:o.A,rect:o.rect},pb:o?.B&&{src:o.B,rect:o.rect}});cv.style.visibility='visible';if(old){old.remove();old=null}return}
   let i=k,j=k+1;while(i>=0&&!shot(i))i--;while(j<K&&!shot(j))j++;if(i<0||j<K&&Math.abs(P[j]-F)<Math.abs(P[i]-F))i=j;const s=i<K&&shot(i);if(!s)return;seen=P[i];const put=(im,r)=>g.drawImage(im,x+r[0]*w,y+r[1]*h,(r[2]-r[0])*w,(r[3]-r[1])*h),all=[0,0,1,1];put(s,all);
   const o=teeth(now)||swing();if(o){const n=o.v-o.a<(o.b-o.a)/2?o.A:o.B;if(n)put(n,o.rect)}
   for(const f of flats()){if(!f.a){put(f.src,f.at);continue}const cx=x+f.c[0]*w,cy=y+f.c[1]*h;g.save();g.translate(cx,cy);g.rotate(f.a);g.drawImage(f.src,x-cx,y-cy,w,h);g.restore()}
@@ -76,12 +76,12 @@ else{
  const topz=(f,i)=>{const{from:a,step:s,z}=MARKS.tops,q=clamp((f-a)/s,0,z.length-1.001),n=Math.floor(q);return z[n][i]+(z[n+1][i]-z[n][i])*(q-n)};
  /* cross a beam and it answers */
  const touch=(x,y)=>{if(!E||!ready||F<56||F>79)return;const k=seat(F),t=(F-P[k])/(P[k+1]-P[k]),[bx,by,w,h]=box(),d=W/cv.clientWidth,q=[x*d,y*d],p=px<0?q:[px*d,py*d];let hit=0;E.beams(0,k,t,lean).forEach((b,i)=>{if(!b||b[4]>9)return;const a=[bx+b[0]*w,by+b[1]*h],c=[bx+b[2]*w,by+b[3]*h],s=(o,r,u)=>(r[0]-o[0])*(u[1]-o[1])-(r[1]-o[1])*(u[0]-o[0]),L=Math.hypot(c[0]-a[0],c[1]-a[1])||1,near=Math.abs(s(a,c,q))/L<5*d&&(q[0]-a[0])*(c[0]-a[0])+(q[1]-a[1])*(c[1]-a[1])>0&&(q[0]-c[0])*(a[0]-c[0])+(q[1]-c[1])*(a[1]-c[1])>0;if(near||s(p,q,a)*s(p,q,c)<0&&s(a,c,p)*s(a,c,q)<0){if(!(flare[i]>.25))hit=1;flare[i]=1}});if(hit){fx('beam');kick()}};
- function frame(now){raf=0;const real=now-last,dt=Math.min(.05,real>250?.016:real/1e3);last=now;let go=false;
+ function frame(now){raf=0;const real=now-last,dt=Math.min(.05,real>250?.016:real/1e3),rt=Math.min(.4,real>2e3?.016:real/1e3);last=now;let go=false;
   /* if the machine can't keep up, spend fewer pixels, never fewer frames */
   if(run&&real<250&&window.__soft!==1){slow+=(real-slow)*.06;if(run>14&&slow>25){if(soft>.55){soft*=.82;slow=17;run=1;size()}else if(slow>70&&E){plain();return}}}
   const d=cur-tgt;if(Math.abs(d)>420){cur=tgt;vel=0}else if(Math.abs(d)<.01&&Math.abs(vel)<.05){cur=tgt;vel=0}else{const o=14,k=Math.exp(-o*dt),z=(vel+o*d)*dt;vel=(vel-o*z)*k;cur=tgt+(d+z)*k;go=true}
-  if(intro<1){intro=Math.min(1,intro+dt/1.15);go=true}if(reach(Math.min(.4,real>2e3?.016:real/1e3)))go=true;words();
-  if(door!==want){if(phase>0){phase=Math.max(0,phase-dt/.42);go=true}else{door=want;if(door>=0){leaf(door);fx('open')}go=true}}else if(door>=0&&phase<1){if(leaf(door).every(Boolean)){phase=Math.min(1,phase+dt/1.15);go=true}}
+  if(intro<1){intro=Math.min(1,intro+dt/1.15);go=true}if(reach(rt))go=true;words();
+  if(door!==want){if(phase>0){phase=Math.max(0,phase-rt/.42);go=true}else{door=want;if(door>=0){leaf(door);fx('open')}go=true}}else if(door>=0&&phase<1){if(leaf(door).every(Boolean)){phase=Math.min(1,phase+rt/1.15);go=true}}
   if(ring?.step(dt,dial,rest))go=true;
   const L=fine.matches&&lampOn?1:0,m=1-Math.exp(-dt*5),n=1-Math.exp(-dt*9);lamp+=(L-lamp)*m;lx+=(tx-lx)*n;ly+=(ty-ly)*n;const a=[lamp*(lx-.5)*-.034,lamp*(ly-.5)*-.022];if(Math.abs(L-lamp)>.004||Math.abs(tx-lx)+Math.abs(ty-ly)>.0008)go=true;lean=a;
   for(let i=0;i<flare.length;i++)if(flare[i]>.004){flare[i]*=Math.exp(-dt*3.4);go=true}else flare[i]=0;
@@ -94,7 +94,7 @@ else{
  cv.style.visibility='hidden';try{E=window.Heist?.(cv)||null}catch(e){E=null}if(!E){stage.classList.add('flat');const c=cv.cloneNode();cv.replaceWith(c);cv=c;g=cv.getContext('2d',{alpha:false})}else watch(cv);
  addEventListener('scroll',read,{passive:true});let wide_=0;const ro=new ResizeObserver(()=>{size();if(innerWidth!==wide_){wide_=innerWidth;[...rows.keys()].forEach(a=>{rig(a);if(!a.live)rows.delete(a)})}});ro.observe(stage);ro.observe(world);size();cur=tgt;if(cur>5)intro=1;aim=F=at(cur);words();document.fonts?.ready.then(()=>{[...rows.keys()].forEach(rig);kick()});
  addEventListener('pointermove',e=>{const r=stage.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;touch(x,y);px=x;py=y;if(e.pointerType!=='mouse')return;tx=e.clientX/innerWidth;ty=e.clientY/innerHeight;lampOn=r.bottom>innerHeight*.5;kick()},{passive:true});addEventListener('pointerdown',e=>{const r=stage.getBoundingClientRect();px=-1;touch(e.clientX-r.left,e.clientY-r.top)},{passive:true});document.addEventListener('mouseleave',()=>{lampOn=false;px=-1;kick()});
- setInterval(()=>next(),700);if(window.__soft)window.__film={get F(){return F},get aim(){return aim},get D(){return debt},sure,get cur(){return cur},get tgt(){return tgt},get E(){return E},get soft(){return soft},set soft(v){soft=v;size()},get door(){return[door,phase]},jump(){read();cur=tgt;vel=0;intro=1;kick()},near(){let c=seat(aim);while(QI[c]===undefined)c--;c=QI[c];return Q.slice(Math.max(0,c-2),c+3).filter(i=>!shot(i)).length},kick,has:i=>!!bmp.get(i)};
+ addEventListener('load',()=>{for(let i=0;i<6;i++)next()});setInterval(()=>next(),700);if(window.__soft)window.__film={get F(){return F},get aim(){return aim},get D(){return debt},sure,get cur(){return cur},get tgt(){return tgt},get E(){return E},get soft(){return soft},set soft(v){soft=v;size()},get door(){return[door,phase]},jump(){read();cur=tgt;vel=0;intro=1;kick()},near(){let c=seat(aim);while(QI[c]===undefined)c--;c=QI[c];return Q.slice(Math.max(0,c-2),c+3).filter(i=>!shot(i)).length},kick,has:i=>!!bmp.get(i)};
  /* ---------- sound: made in the browser, off until asked for */
  const btn=$('#snd');let ac=null,on=false,was=null,hum=null;
  const D=[[.17,0],[.225,103],[.255,103],[.305,30],[.335,30],[.395,190],[.42,190]],ez=x=>x*x*x*(x*(6*x-15)+10);
