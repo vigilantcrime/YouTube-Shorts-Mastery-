@@ -1,6 +1,6 @@
 # The Algorithm Heist
 
-The shop: one unbroken film that plays as you scroll, with the whole sales page on top of it, then Stripe Checkout and instant delivery. It has no dependencies.
+The shop: a live 3D phone that turns, unlocks and opens as you scroll, with the sales page around it, then Stripe Checkout and instant delivery. The server code has no dependencies.
 
 ## Open it
 
@@ -25,14 +25,16 @@ Price, currency, refund days and support email are in `site.config.json`.
 
 | Part | Where |
 |---|---|
-| Pages and free skill | `site/` |
-| The film: one photograph for each position, wide and tall, plus the building's real shape, cameras and moving parts | `site/film/` |
-| Moves between photographs by drawing the building itself, so there are no fades and no skipped frames; draws the lasers live | `site/scene.js` |
-| Ties the film, words, boxes, dial and sound to the scroll | `site/app.js` |
+| The page | `site/index.html`, `site/style.css`, `site/app.js` |
+| The 3D phone, its lighting, and how the words move with it | `scene/`, built into `site/main.js` |
+| What's on the phone's screen | `site/scr/` |
+| Still pictures for browsers that can't draw 3D | `site/fb/` |
 | Builds `public/` | `npm run build` |
 | Starts Stripe Checkout | `api/checkout.js` |
 | Checks the order with Stripe, then opens a file | `api/deliver.js` |
 | The paid files, encrypted | `vault/` |
+
+After changing anything in `scene/`, run `npm install` and `npm run build` in that folder.
 
 The paid files are encrypted because this repository is public. Never commit the originals or the key. To replace them, put the new files in a folder outside the repository and run:
 
@@ -44,4 +46,4 @@ The paid files are encrypted because this repository is public. Never commit the
     npm run dev                  # http://localhost:4173
     STRIPE_SECRET_KEY=... DELIVERY_KEY=... npm run preflight
 
-Fonts: Bodoni Moda and Instrument Sans, under the SIL Open Font License. The licences are in `site/fonts/`.
+three.js (MIT) and Archivo (SIL Open Font License) are credited in `site/licences.txt`.
