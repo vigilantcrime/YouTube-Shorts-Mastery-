@@ -27,7 +27,7 @@ Price, currency, refund days and support email are in `site.config.json`.
 |---|---|
 | The page | `site/index.html`, `site/style.css`, `site/app.js` |
 | The 3D phone, its lighting, and how the words move with it | `scene/`, built into `site/main.js` |
-| What's on the phone's screen | `site/scr/` |
+| What's on the phone's screen: `NAME-4k.webp` (1760×3824) for large screens, `NAME.webp` for phones | `site/scr/` |
 | Still pictures for browsers that can't draw 3D | `site/fb/` |
 | Builds `public/` | `npm run build` |
 | Starts Stripe Checkout | `api/checkout.js` |
